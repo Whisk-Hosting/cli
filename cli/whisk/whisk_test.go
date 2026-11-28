@@ -43,6 +43,10 @@ type result struct {
 func runCLI(t *testing.T, dir string, env map[string]string, store config.Store, args ...string) result {
 	t.Helper()
 	var out, errb bytes.Buffer
+	if store == nil {
+		// A test never reaches the computer's own keychain: on a desktop it can prompt or crash.
+		store = &memStore{m: map[string]config.Credential{}}
+	}
 	e := Env{Stdout: &out, Stderr: &errb, Dir: dir, ConfigDir: t.TempDir(), Store: store, Getenv: func(k string) string { return env[k] }}
 	code := Run(context.Background(), args, e)
 	r := result{Code: code, Stdout: out.String(), Stderr: errb.String()}

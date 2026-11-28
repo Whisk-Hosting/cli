@@ -87,5 +87,11 @@ func (c *Client) PostUpload(ctx context.Context, auth UploadAuthorisation, filen
 // ListUploads lists everything the app has authorised, newest first, page by page.
 // GET /orgs/:org/apps/:app/uploads.
 func (c *Client) ListUploads(ctx context.Context, org, app string) ([]Upload, error) {
-	return All(ctx, c, endpoints.ListUploads, org, app)
+	return c.ListEnvUploads(ctx, org, app, "")
+}
+
+// ListEnvUploads is ListUploads of one environment by its name, the uploads in its own files,
+// or of all when env is empty.
+func (c *Client) ListEnvUploads(ctx context.Context, org, app, env string) ([]Upload, error) {
+	return AllOf(ctx, c, endpoints.ListUploads, endpoints.ListUploadsQuery{Env: env}, org, app)
 }

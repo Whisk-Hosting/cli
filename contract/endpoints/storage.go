@@ -24,7 +24,10 @@ var (
 )
 
 // ListUploadsQuery is what ListUploads reads from the query: newest first, a page at a time.
+// Env, when set, is the name of one of the app's environments (production, preview:<branch>),
+// and only the uploads in its files are listed.
 type ListUploadsQuery struct {
 	Cursor string `query:"cursor"`
+	Env    string `query:"env"`
 	Limit  int    `query:"limit"`
 }

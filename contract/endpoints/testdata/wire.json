@@ -13314,6 +13314,9 @@
         "cursor": {
           "type": "string"
         },
+        "env": {
+          "type": "string"
+        },
         "limit": {
           "type": "integer"
         }

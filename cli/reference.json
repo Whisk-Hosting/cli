@@ -2140,8 +2140,14 @@
     ]
    },
    {
-    "usage": "whisk uploads list",
-    "short": "The app's uploads, newest first: scan, conversion and where each shows or plays"
+    "usage": "whisk uploads list [--env production|preview:\u003cbranch\u003e]",
+    "short": "The app's uploads, newest first: scan, conversion and where each shows or plays",
+    "flags": [
+     {
+      "name": "--env string",
+      "usage": "only the uploads in this environment's files: production or preview:\u003cbranch\u003e (default all)"
+     }
+    ]
    },
    {
     "usage": "whisk uploads rotate-key [--now]",

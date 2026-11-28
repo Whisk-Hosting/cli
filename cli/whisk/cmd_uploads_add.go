@@ -416,8 +416,9 @@ func addUpload(s *session, client *api.Client, org, app string, f uploadFile, vi
 
 // uploadsListCmd lists what the app has authorised, newest first.
 func uploadsListCmd(s *session) *cobra.Command {
-	return &cobra.Command{
-		Use:   "list",
+	var envName string
+	list := &cobra.Command{
+		Use:   "list [--env production|preview:<branch>]",
 		Short: "The app's uploads, newest first: scan, conversion and where each shows or plays",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -425,12 +426,15 @@ func uploadsListCmd(s *session) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			list, err := client.ListUploads(s.ctx, org, app)
+			list, err := client.ListEnvUploads(s.ctx, org, app, envName)
 			if err != nil {
 				return wrap(err)
 			}
 			s.printer.Result(map[string]any{"org": org, "app": app, "uploads": list}, func(w io.Writer) {
-				if len(list) == 0 {
+				switch {
+				case len(list) == 0 && envName != "":
+					fmt.Fprintf(w, "No uploads in %s yet.\n", envName)
+				case len(list) == 0:
 					fmt.Fprintln(w, "No uploads yet. Add one with whisk uploads add <file>.")
 				}
 				for _, u := range list {
@@ -440,6 +444,8 @@ func uploadsListCmd(s *session) *cobra.Command {
 			return nil
 		},
 	}
+	list.Flags().StringVar(&envName, "env", "", "only the uploads in this environment's files: production or preview:<branch> (default all)")
+	return list
 }
 
 // uploadsShowCmd reads one upload, following it with --wait until its scan and conversion are
