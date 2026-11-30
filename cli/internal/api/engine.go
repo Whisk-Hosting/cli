@@ -28,7 +28,13 @@ func (c *Client) DownloadEngine(ctx context.Context, goos, goarch, have string) 
 // DownloadEngineAt asks for one of Whisk's engines (commerce-engine, content-engine) for a
 // platform, as DownloadEngine does.
 func (c *Client) DownloadEngineAt(ctx context.Context, which, goos, goarch, have string) (Engine, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+"/v1/"+pathSeg(which)+"/"+pathSeg(goos)+"/"+pathSeg(goarch), nil)
+	return c.DownloadProgram(ctx, "/v1/"+pathSeg(which)+"/"+pathSeg(goos)+"/"+pathSeg(goarch), have)
+}
+
+// DownloadProgram asks for one of Whisk's programs at path, named by its digest as an engine is;
+// have is the digest of the one already kept, "" for none.
+func (c *Client) DownloadProgram(ctx context.Context, path, have string) (Engine, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+path, nil)
 	if err != nil {
 		return Engine{}, err
 	}

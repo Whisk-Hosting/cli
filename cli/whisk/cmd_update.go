@@ -31,6 +31,9 @@ func updateCmd(s *session) *cobra.Command {
 		Short: "Self-update from the platform, with checksum and signature verification",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if done, err := privateUpdate(s, check); done || err != nil {
+				return err
+			}
 			base := s.releaseBase()
 			served, err := s.fetchText(base + "/VERSION")
 			if err != nil {

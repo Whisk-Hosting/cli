@@ -16,3 +16,6 @@ func privateCmds(*session) []*cobra.Command { return nil }
 func privateFeedbackCmds(*session, *cobra.Command, *api.FeedbackQuery) []*cobra.Command {
 	return nil
 }
+
+// privateUpdate leaves whisk update to the public release in the public CLI (CLI.md §2).
+func privateUpdate(*session, bool) (bool, error) { return false, nil }
