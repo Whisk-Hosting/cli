@@ -1644,6 +1644,26 @@
   ]
  },
  {
+  "name": "packages",
+  "short": "Check the package versions a change adds before deploying them",
+  "commands": [
+   {
+    "usage": "whisk packages check",
+    "short": "Refuse package versions under a week old, from outside their registry, or without a hash",
+    "flags": [
+     {
+      "name": "--base string",
+      "usage": "the commit to measure from (default HEAD)"
+     },
+     {
+      "name": "--head string",
+      "usage": "the commit holding the change (default the working tree)"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "name": "pause",
   "short": "Pause a managed app: it sleeps and does no work until resumed",
   "commands": [

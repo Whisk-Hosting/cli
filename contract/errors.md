@@ -2464,6 +2464,54 @@ name is right, nothing needs doing.
 {"error":{"code":"PACKAGE_LOOKALIKE","message":"expresss 4.18.2 in package-lock.json looks like the popular package express (one letter added) and is not popular itself; check it is the package you meant.","fix":"Check each package in details.packages is the one you meant. If it is a typo, put the popular package in its place, update the lockfile and deploy again, and since the look-alike may already have run on a laptop or in an earlier build, set new values for the app's secrets. If the name is right, nothing needs doing.","details":{"count":1,"packages":[{"package":"expresss","ecosystem":"npm","version":"4.18.2","path":"package-lock.json","like":"express","why":"one letter added"}]},"docs":"https://skill.whisk.run/errors/PACKAGE_LOOKALIKE"}}
 ```
 
+## PACKAGE_TOO_NEW
+
+Status: - · Surface: deploy, cli
+
+When: a package version the deploy adds was published under 7 days ago. New releases wait a week, since a poisoned release is usually found and pulled within that time. `details.package` names it and `details.ready` says when it can deploy.
+
+Fix: Pick a version published at least 7 days ago and commit the lockfile. Only when a newer version fixes a security hole that cannot wait, add a file under .whisk/new-packages/ with the line `NAME@VERSION why it cannot wait`.
+
+```json
+{"error":{"code":"PACKAGE_TOO_NEW","message":"npm vite@8.4.0 in package-lock.json was published 2026-11-26T10:59:36Z, under 7 days ago.","fix":"Pick a version published at least 7 days ago and commit the lockfile. Only when a newer version fixes a security hole that cannot wait, add a file under .whisk/new-packages/ with the line `NAME@VERSION why it cannot wait`.","details":{"package":{"ecosystem":"npm","name":"vite","version":"8.4.0","lockfile":"package-lock.json"},"published":"2026-11-26T10:59:36Z","ready":"2026-12-03T10:59:36Z"},"docs":"https://skill.whisk.run/errors/PACKAGE_TOO_NEW"}}
+```
+
+## PACKAGE_SOURCE_UNTRUSTED
+
+Status: - · Surface: deploy, cli
+
+When: a package the deploy adds installs from a git repository, a URL or a path instead of its registry.
+
+Fix: Install it from its registry instead and commit the lockfile, or copy its code into the repository as your own.
+
+```json
+{"error":{"code":"PACKAGE_SOURCE_UNTRUSTED","message":"npm evil@1.0.0 in package-lock.json is fetched from https://example.com/evil.tgz instead of the registry.","fix":"Install it from its registry instead and commit the lockfile, or copy its code into the repository as your own.","details":{"package":{"ecosystem":"npm","name":"evil","version":"1.0.0","lockfile":"package-lock.json","source":"https://example.com/evil.tgz"}},"docs":"https://skill.whisk.run/errors/PACKAGE_SOURCE_UNTRUSTED"}}
+```
+
+## PACKAGE_UNVERIFIED
+
+Status: - · Surface: deploy, cli
+
+When: an npm package the deploy adds has no integrity hash in package-lock.json.
+
+Fix: Delete the package's entry from package-lock.json, run npm install and commit the lockfile.
+
+```json
+{"error":{"code":"PACKAGE_UNVERIFIED","message":"npm left-pad@1.3.0 in package-lock.json has no integrity hash.","fix":"Delete the package's entry from package-lock.json, run npm install and commit the lockfile.","details":{"package":{"ecosystem":"npm","name":"left-pad","version":"1.3.0","lockfile":"package-lock.json","no_hash":true}},"docs":"https://skill.whisk.run/errors/PACKAGE_UNVERIFIED"}}
+```
+
+## PACKAGE_AGE_UNKNOWN
+
+Status: - · Surface: deploy, cli
+
+When: the registry could not say when a package version the deploy adds was published.
+
+Fix: Deploy again. If the registry still does not list the version, pick one it does list, published at least 7 days ago.
+
+```json
+{"error":{"code":"PACKAGE_AGE_UNKNOWN","message":"npm left-pad@9.9.9 in package-lock.json: the npm registry lists no version 9.9.9 of left-pad.","fix":"Deploy again. If the registry still does not list the version, pick one it does list, published at least 7 days ago.","details":{"package":{"ecosystem":"npm","name":"left-pad","version":"9.9.9","lockfile":"package-lock.json"}},"docs":"https://skill.whisk.run/errors/PACKAGE_AGE_UNKNOWN"}}
+```
+
 ## FUNCTION_NOT_LIVE
 
 Status: 409 · Surface: api, cli
