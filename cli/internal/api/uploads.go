@@ -31,9 +31,9 @@ type UploadPart = apitypes.UploadPartState
 
 // AuthoriseUpload asks for a form for one file of size bytes, or with parts to upload it in
 // parts. POST /orgs/:org/apps/:app/uploads {filename, content_type, max_bytes, visibility, parts}.
-func (c *Client) AuthoriseUpload(ctx context.Context, org, app, filename, contentType, visibility string, size int64, parts bool) (UploadAuthorisation, error) {
+func (c *Client) AuthoriseUpload(ctx context.Context, org, app, filename, contentType, visibility string, size int64, parts bool, copies []string) (UploadAuthorisation, error) {
 	return Send(ctx, c, endpoints.AuthoriseUpload, apitypes.AuthoriseUploadRequest{Filename: filename, ContentType: contentType,
-		MaxBytes: size, Visibility: visibility, Parts: parts}, org, app)
+		MaxBytes: size, Visibility: visibility, Parts: parts, Copies: copies}, org, app)
 }
 
 // UploadPartsOf reads where an upload in parts stands, with fresh URLs for the parts still to

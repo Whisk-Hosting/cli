@@ -40,10 +40,10 @@ var uploadRetry = 2 * time.Second
 // authorised with this sign-in, posted straight to the store and then scanned and, for video,
 // audio and pictures, made ready to show, exactly as a file a visitor uploads through the app.
 func uploadsAddCmd(s *session) *cobra.Command {
-	var public, wait, keepPaths bool
+	var public, wait, keepPaths, transcode bool
 	var contentType, sitePath string
 	c := &cobra.Command{
-		Use:   "add <file|folder>... [--public] [--keep-paths | --path <path>] [--content-type <type>] [--wait]",
+		Use:   "add <file|folder>... [--public] [--keep-paths | --path <path>] [--content-type <type>] [--transcode-locally] [--wait]",
 		Short: "Upload files from this computer to the app's storage, up to 5 GB each",
 		Long: `Uploads files from this computer into the app's storage, the way a visitor's upload through the
 app arrives: straight to the store, then virus-scanned, and video and audio converted for every
@@ -62,6 +62,11 @@ there once the new one is scanned; a file already at its path with the same size
 is not sent again, so a run that stopped part way carries on. --path names the path of a single file. The type comes from the file's name and contents; --content-type
 sets it for every file given. --wait follows each until its scan and conversion are done;
 whisk uploads show <id> --wait does it later.
+
+--transcode-locally makes the copies of each video or sound file on this computer, with the FFmpeg
+installed here and the same settings Whisk's servers use, and sends them with it. Whisk checks
+them and keeps them, so the file plays the same and nothing counts towards the month's
+transcoding allowance. Copies that do not pass are made on Whisk's servers instead.
 
 The virus scan reads files up to 100 MB. A larger file is stored without a scan (its status is
 unscanned): the app can still use it, and a file that must be scanned is split into pieces under
@@ -86,7 +91,7 @@ are left out.`,
 			if s.quiet || s.json {
 				log = io.Discard
 			}
-			out, err := addAll(s, client, org, app, files, visibility, wait, log)
+			out, err := addAll(s, client, org, app, files, visibility, wait, transcode, log)
 			if err != nil {
 				return err
 			}
@@ -110,12 +115,13 @@ are left out.`,
 	c.MarkFlagsMutuallyExclusive("keep-paths", "path")
 	c.Flags().StringVar(&contentType, "content-type", "", "the type of every file given, such as video/mp4 (default: from each file's name and contents)")
 	c.Flags().BoolVar(&wait, "wait", false, "follow each upload until its scan and conversion are done")
+	c.Flags().BoolVar(&transcode, "transcode-locally", false, "transcode video and sound here with FFmpeg, so it does not count towards the month's transcoding")
 	return c
 }
 
 // addAll uploads every file given. A file already at its site path, the same size and seen by the
 // same people, is not sent again, so a run that stopped part way carries on where it stopped.
-func addAll(s *session, client *api.Client, org, app string, files []uploadFile, visibility string, wait bool, log io.Writer) ([]api.Upload, error) {
+func addAll(s *session, client *api.Client, org, app string, files []uploadFile, visibility string, wait, transcode bool, log io.Writer) ([]api.Upload, error) {
 	var held []api.Upload
 	if anySitePath(files) {
 		var err error
@@ -130,7 +136,7 @@ func addAll(s *session, client *api.Client, org, app string, files []uploadFile,
 			out = append(out, u)
 			continue
 		}
-		u, err := addOne(s, client, org, app, &files[i], visibility, wait, log)
+		u, err := addOne(s, client, org, app, &files[i], visibility, wait, transcode, log)
 		if err != nil {
 			return nil, err
 		}
@@ -194,8 +200,17 @@ func closeUploads(files []uploadFile) {
 	}
 }
 
-// addOne uploads one file, names its site path, and follows it with wait.
-func addOne(s *session, client *api.Client, org, app string, f *uploadFile, visibility string, wait bool, log io.Writer) (api.Upload, error) {
+// addOne uploads one file, with the copies transcode makes of a video or sound file here, names
+// its site path, and follows it with wait.
+func addOne(s *session, client *api.Client, org, app string, f *uploadFile, visibility string, wait, transcode bool, log io.Writer) (api.Upload, error) {
+	if transcode && isMediaType(f.contentType) {
+		copies, dir, err := transcodeHere(s.ctx, *f, os.TempDir(), log)
+		if err != nil {
+			return api.Upload{}, err
+		}
+		defer os.RemoveAll(dir)
+		f.copies = copies
+	}
 	if f.file == nil {
 		var err error
 		if f.file, err = os.Open(f.path); err != nil {
@@ -247,6 +262,9 @@ type uploadFile struct {
 	sitePath    string
 	size        int64
 	contentType string
+	// copies are the copies of a video or sound file made on this computer (--transcode-locally), by
+	// name, each the path of a file; nil for none.
+	copies map[string]string
 }
 
 // openUploads opens every file given and works out its type, refusing the lot before anything
@@ -392,9 +410,12 @@ func addUpload(s *session, client *api.Client, org, app string, f uploadFile, vi
 	if f.size > partsFrom {
 		return addInParts(s, client, org, app, f, visibility, log)
 	}
-	auth, err := client.AuthoriseUpload(s.ctx, org, app, f.name, f.contentType, visibility, f.size, false)
+	auth, err := client.AuthoriseUpload(s.ctx, org, app, f.name, f.contentType, visibility, f.size, false, copyNames(f.copies))
 	if err != nil {
 		return api.Upload{}, wrap(err)
+	}
+	if err := sendCopies(s, client, auth, f, log); err != nil {
+		return api.Upload{}, err
 	}
 	if note := uploadScanNote(f, auth.ScanMaxBytes); note != "" {
 		fmt.Fprintln(log, note)

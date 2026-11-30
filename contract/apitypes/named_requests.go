@@ -90,6 +90,12 @@ type AuthoriseUploadRequest struct {
 	// scanned, clean upload of that content, type and visibility, the answer is that upload,
 	// with stored true and no form, and nothing is sent.
 	SHA256 string `json:"sha256,omitempty"`
+	// Copies names the copies of a video or sound file made elsewhere that come with it, such as
+	// by whisk uploads add --transcode-locally: for a video, poster.jpg and at least one of 1080.mp4,
+	// 720.mp4 and 480.mp4; for a sound file, audio.m4a. Each gets a form of its own, to send
+	// before the file itself. Copies that pass Whisk's check are kept as they are, and nothing is
+	// transcoded or counted towards the month's transcoding.
+	Copies []string `json:"copies,omitempty"`
 }
 
 // LinkUploadsRequest is the body of POST /v1/orgs/{org}/apps/{app}/uploads/links.

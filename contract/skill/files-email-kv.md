@@ -53,7 +53,14 @@ status, duration, size and sources; `PATCH /v1/orgs/<org>/apps/<app>/uploads/<id
 `{"visibility": "public"}` changes who may watch. The largest copy Whisk makes is 1080p, so when a site already has a
 1080p encode of a video, upload that rather than a 4K original: it plays the same and goes up
 many times faster. Transcoding video counts towards a monthly allowance of minutes, and audio
-never counts; past it, new videos play as they were recorded until the month turns.
+never counts; past it, new videos play as they were recorded until the month turns. Copies made
+on your person's computer never count: `whisk uploads add <file> --transcode-locally` makes them with
+the FFmpeg installed there (it needs ffmpeg and ffprobe on the PATH) and uploads them with the
+file. To send your own, name them in the authorisation as `"copies": ["poster.jpg", "1080.mp4",
+"720.mp4", "480.mp4"]` (a video needs the poster and at least one MP4; a sound file takes
+`["audio.m4a"]`), post each copy to its form in the answer's `copies`, then the file itself.
+Whisk checks them (H.264 and AAC in MP4, each the size its name says, all the same length) and
+transcodes the file itself if they fail, saying why in the media's detail.
 
 **Images.** Never resize pictures in your app or serve the original of a photo. Authorise the
 upload as above with its real `content_type` (`image/jpeg`, `image/png`, `image/heic`…), `public`

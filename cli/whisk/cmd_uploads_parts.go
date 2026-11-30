@@ -104,9 +104,12 @@ func addInParts(s *session, client *api.Client, org, app string, f uploadFile, v
 		}
 	}
 	if id == "" {
-		auth, err := client.AuthoriseUpload(s.ctx, org, app, f.name, f.contentType, visibility, f.size, true)
+		auth, err := client.AuthoriseUpload(s.ctx, org, app, f.name, f.contentType, visibility, f.size, true, copyNames(f.copies))
 		if err != nil {
 			return api.Upload{}, wrap(err)
+		}
+		if err := sendCopies(s, client, auth, f, log); err != nil {
+			return api.Upload{}, err
 		}
 		if auth.Parts == nil {
 			return api.Upload{}, output.New("PLATFORM_UNAVAILABLE", "The platform answered a form where parts were asked for.",

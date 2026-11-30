@@ -40,6 +40,17 @@ type UploadAuthorisation struct {
 	// Stored is true when the request named a sha256 the environment already holds: ID and Key
 	// are that upload's, there is no form, and nothing is to be sent.
 	Stored bool `json:"stored,omitempty"`
+	// Copies are the forms for the copies the request named, by name.
+	Copies map[string]UploadCopyForm `json:"copies,omitempty"`
 }
 
-var _ = more.addWire(UploadAuthorisation{}, UploadPartState{}, UploadParts{})
+// UploadCopyForm is the form one copy made elsewhere is posted with, as the upload's own form is.
+type UploadCopyForm struct {
+	URL         string            `json:"url"`
+	Method      string            `json:"method"`
+	Fields      map[string]string `json:"fields"`
+	ContentType string            `json:"content_type"`
+	MaxBytes    int64             `json:"max_bytes"`
+}
+
+var _ = more.addWire(UploadAuthorisation{}, UploadPartState{}, UploadParts{}, UploadCopyForm{})

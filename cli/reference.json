@@ -2100,7 +2100,7 @@
   "short": "Add files to an app's storage, see them, and sign links to private ones",
   "commands": [
    {
-    "usage": "whisk uploads add \u003cfile|folder\u003e... [--public] [--keep-paths | --path \u003cpath\u003e] [--content-type \u003ctype\u003e] [--wait]",
+    "usage": "whisk uploads add \u003cfile|folder\u003e... [--public] [--keep-paths | --path \u003cpath\u003e] [--content-type \u003ctype\u003e] [--transcode-locally] [--wait]",
     "short": "Upload files from this computer to the app's storage, up to 5 GB each",
     "flags": [
      {
@@ -2118,6 +2118,10 @@
      {
       "name": "--public",
       "usage": "anyone may see or play it, and other websites may embed it"
+     },
+     {
+      "name": "--transcode-locally",
+      "usage": "transcode video and sound here with FFmpeg, so it does not count towards the month's transcoding"
      },
      {
       "name": "--wait",

@@ -2199,6 +2199,12 @@
         "content_type": {
           "type": "string"
         },
+        "copies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "filename": {
           "type": "string"
         },
@@ -11170,6 +11176,12 @@
     },
     "apitypes.UploadAuthorisation": {
       "properties": {
+        "copies": {
+          "additionalProperties": {
+            "$ref": "#/$defs/apitypes.UploadCopyForm"
+          },
+          "type": "object"
+        },
         "expires_at": {
           "format": "date-time",
           "type": "string"
@@ -11211,6 +11223,36 @@
         "key",
         "max_bytes",
         "scan_max_bytes"
+      ],
+      "type": "object"
+    },
+    "apitypes.UploadCopyForm": {
+      "properties": {
+        "content_type": {
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "max_bytes": {
+          "type": "integer"
+        },
+        "method": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "content_type",
+        "fields",
+        "max_bytes",
+        "method",
+        "url"
       ],
       "type": "object"
     },

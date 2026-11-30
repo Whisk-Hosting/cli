@@ -3015,6 +3015,33 @@ Fix: Upload the file again from the start; `whisk uploads add` does this by itse
 {"error":{"code":"UPLOAD_NOT_RESUMABLE","message":"01JA-hero.mp4 can no longer be carried on: its parts were dropped or it was never started in parts.","fix":"Upload the file again from the start, such as with whisk uploads add.","docs":"https://skill.whisk.run/errors/UPLOAD_NOT_RESUMABLE","details":{"upload":"01JA"}}}
 ```
 
+## FFMPEG_MISSING
+
+Status: - · Surface: cli
+
+When: `whisk uploads add --transcode-locally` was given a video or sound file and FFmpeg (`ffmpeg` and
+`ffprobe`) is not on this computer's PATH.
+
+Fix: Install FFmpeg, or leave out `--transcode-locally` for Whisk to transcode the file on its servers.
+
+```json
+{"error":{"code":"FFMPEG_MISSING","message":"ffmpeg is not installed on this computer, and --transcode-locally runs it here.","fix":"Install FFmpeg (https://ffmpeg.org/download.html, or brew install ffmpeg, or apt install ffmpeg), or leave out --transcode-locally for Whisk to transcode on its servers.","docs":"https://skill.whisk.run/errors/FFMPEG_MISSING"}}
+```
+
+## TRANSCODE_FAILED
+
+Status: - · Surface: cli
+
+When: `whisk uploads add --transcode-locally` ran FFmpeg on this computer and it could not read the file
+or make one of its copies, such as with an FFmpeg built without libx264. Nothing was uploaded.
+
+Fix: Install an FFmpeg built with libx264, or leave out `--transcode-locally` for Whisk to transcode the
+file on its servers.
+
+```json
+{"error":{"code":"TRANSCODE_FAILED","message":"Cannot transcode walkthrough.mov here: FFmpeg could not make 720.mp4 (Unknown encoder 'libx264').","fix":"Install an FFmpeg built with libx264 (https://ffmpeg.org/download.html), or leave out --transcode-locally for Whisk to transcode it.","docs":"https://skill.whisk.run/errors/TRANSCODE_FAILED","details":{"file":"walkthrough.mov"}}}
+```
+
 ## UPLOAD_PARTS_MISSING
 
 Status: 409 · Surface: api
