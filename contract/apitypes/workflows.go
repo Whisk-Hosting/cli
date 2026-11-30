@@ -80,11 +80,14 @@ type RunsHold struct {
 }
 
 // RunList is one page of runs, failures first, with the hold on the org when there is one.
+// AsOf is set only when the workflow engine did not answer in time and the page is the one it
+// gave for the same listing at that moment, a few minutes ago at most.
 type RunList struct {
-	Items      []Run     `json:"items"`
-	NextCursor string    `json:"next_cursor"`
-	Total      int64     `json:"total"`
-	Hold       *RunsHold `json:"hold,omitempty"`
+	Items      []Run      `json:"items"`
+	NextCursor string     `json:"next_cursor"`
+	Total      int64      `json:"total"`
+	Hold       *RunsHold  `json:"hold,omitempty"`
+	AsOf       *time.Time `json:"as_of,omitempty"`
 }
 
 // WorkflowFunction is a declared function with what its runs have done.

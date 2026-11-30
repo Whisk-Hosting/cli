@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,6 +45,9 @@ func markUsage(root *cobra.Command) {
 		if check := c.Args; check != nil {
 			c.Args = func(cmd *cobra.Command, args []string) error {
 				if err := check(cmd, args); err != nil {
+					if unknownCmd.MatchString(err.Error()) {
+						return err // a group's stray word (groupArgs) is an unknown command
+					}
 					return &usageFault{cmd: cmd, kind: apitypes.MissArgs, err: err}
 				}
 				return nil
@@ -64,6 +68,16 @@ var (
 	flagGroup     = regexp.MustCompile(`flags in the group \[([^\]]*)\]`)
 	shorthandName = regexp.MustCompile(`'(.)'`)
 )
+
+// groupArgs is the Args of a group that runs its list when given no subcommand (whisk
+// deploys): any word is a subcommand it lacks, refused as cobra refuses one at the root, so it
+// is UNKNOWN_COMMAND and reported as one. Pure.
+func groupArgs(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	return errors.New("unknown command " + strconv.Quote(args[0]) + " for " + strconv.Quote(cmd.CommandPath()))
+}
 
 // missOf is the report for a command line that failed with err, or false when err is not one
 // the command line caused. Pure: it reads the command tree and the arguments, never a value.

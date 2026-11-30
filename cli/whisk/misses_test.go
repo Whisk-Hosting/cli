@@ -198,7 +198,7 @@ func TestRunReportsAMiss(t *testing.T) {
 			Getenv: func(k string) string { return vars[k] }, ReportMisses: report}
 		return Run(context.Background(), args, e)
 	}
-	if code := run(true, nil, "deploys", "tail", "--json"); code != 0 {
+	if code := run(true, nil, "secrets", "tail", "--json"); code != 0 {
 		t.Fatalf("exit %d: a grouping command's help still succeeds", code)
 	}
 	if code := run(true, nil, "status", "--follow=yes"); code != 1 {
@@ -214,7 +214,7 @@ func TestRunReportsAMiss(t *testing.T) {
 		t.Fatalf("%d reports, want 2: %+v", len(got), got)
 	}
 	m := got[0]
-	if m.Kind != apitypes.MissUnknownCommand || m.Command != "deploys" || m.Word != "tail" || m.Agent != "claude-code" || m.Version != Version || m.OS == "" || m.Arch == "" {
+	if m.Kind != apitypes.MissUnknownCommand || m.Command != "secrets" || m.Word != "tail" || m.Agent != "claude-code" || m.Version != Version || m.OS == "" || m.Arch == "" {
 		t.Errorf("report %+v", m)
 	}
 	m = got[1]

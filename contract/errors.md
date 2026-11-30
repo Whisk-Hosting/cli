@@ -1510,6 +1510,25 @@ history. A value that is meant to be public takes a public name, such as `NEXT_P
 {"error":{"code":"SECRET_IN_IMAGE","message":"The value of STRIPE_KEY is in /app/dist/assets/index-a1.js, a file sent to browsers, so anyone who opens the app could read it. The build was stopped before the image was stored.","fix":"Read the secret from the environment on the server at run time, never in code sent to the browser or written into the image (a build secret is for the build's own steps). If the value is in the repository, remove it and set a new value for the secret, because the old one stays in the history. A value that is meant to be public takes a public name, such as NEXT_PUBLIC_ or VITE_.","docs":"https://skill.whisk.run/errors/SECRET_IN_IMAGE","details":{"build_id":"01J9","fault":"app","secrets":["STRIPE_KEY"],"files":[{"secret":"STRIPE_KEY","path":"/app/dist/assets/index-a1.js","browser":true}]}}}
 ```
 
+## FILE_CAPABILITY_IN_IMAGE
+
+Status: - · Surface: deploy, cli
+
+When: the built image holds a program the app runs (its runtime, such as node or python, its
+shell, or a program its ENTRYPOINT, CMD, `migrate` or a worker's command names) that carries a
+file capability, usually from a Dockerfile step running `setcap`. Whisk runs apps and migrations
+with no added capabilities, so Linux would refuse to start that program with "Operation not
+permitted". The build stopped before the image was stored; the previous deploy is still live.
+`details.files` names each program and its capabilities (`{path, capabilities}`). A program the
+app never runs is left alone.
+
+Fix: Remove the `setcap` step from the Dockerfile and deploy again. The app listens on `PORT`
+(8080), which needs no capability; nothing an app does on Whisk needs one.
+
+```json
+{"error":{"code":"FILE_CAPABILITY_IN_IMAGE","message":"/usr/local/bin/node carries the file capability cap_net_bind_service (set by setcap in the Dockerfile), and Whisk runs apps and migrations with no added capabilities, so Linux would refuse to start it with \"Operation not permitted\". The build was stopped before the image was stored.","fix":"Remove the setcap step from the Dockerfile and deploy again. The app listens on PORT (8080), which needs no capability; nothing an app does on Whisk needs one.","docs":"https://skill.whisk.run/errors/FILE_CAPABILITY_IN_IMAGE","details":{"build_id":"01J9","fault":"app","files":[{"path":"/usr/local/bin/node","capabilities":["cap_net_bind_service"]}]}}}
+```
+
 ## SOURCE_MAPS_PUBLISHED
 
 Status: - · Surface: deploy (a warning), cli
@@ -1626,7 +1645,9 @@ the backup archive fails the deploy before the migration runs, with `details.ste
 Fix: Read the output in `details.log`. Fix the migration and redeploy. Write migrations to run
 in one transaction, so a failure leaves nothing to roll back. When `details.added` is set, make
 the migration safe to run again (`CREATE ... IF NOT EXISTS`) before redeploying. A migration that needs longer than
-600 seconds is split into smaller ones, or its long backfill moves to a function. If
+600 seconds is split into smaller ones, or its long backfill moves to a function. Exit 126 with
+"Operation not permitted" is a program carrying a file capability, which Linux will not start in
+Whisk's containers: `fix` says so, and removing the Dockerfile's `setcap` step fixes it. If
 `details.kept_copy` is set and users wrote during the window, read their rows from the kept copy
 with `whisk db query --database` and write them back.
 
@@ -4025,7 +4046,8 @@ PATH, or cannot be executed. A worker that cannot start is tried again with the 
 worker that exited; the app keeps running.
 
 Fix: Correct the image command or the worker's command in whisk.yaml, the interpreter, PATH and
-executable permissions.
+executable permissions. "Operation not permitted" is a program carrying a file capability: remove
+the Dockerfile's `setcap` step.
 
 ```json
 {"error":{"code":"INIT_EXEC","message":"whisk-init: cannot execute app.","fix":"Check the image command, PATH and executable permissions.","docs":"https://skill.whisk.run/errors/INIT_EXEC","details":{}}}

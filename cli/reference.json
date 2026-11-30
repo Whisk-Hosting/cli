@@ -846,6 +846,20 @@
   "short": "Deploys of the app, each with its build",
   "commands": [
    {
+    "usage": "whisk deploys",
+    "short": "Deploys of the app, each with its build",
+    "flags": [
+     {
+      "name": "--env string",
+      "usage": "only this environment's deploys: production or preview:\u003cbranch\u003e (default all)"
+     },
+     {
+      "name": "--limit int",
+      "usage": "how many to show"
+     }
+    ]
+   },
+   {
     "usage": "whisk deploys cancel \u003cid\u003e",
     "short": "Cancel a deploy that has not finished"
    },

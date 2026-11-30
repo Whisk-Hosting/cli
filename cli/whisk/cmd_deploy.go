@@ -1296,8 +1296,14 @@ func (s *session) logExcerpt(client *api.Client, org, app string, d api.Deploy, 
 func deploysCmd(s *session) *cobra.Command {
 	// Every deploy names the build it runs, and whisk deploys log prints that build's log, so
 	// whisk builds is this group too.
-	deploys := &cobra.Command{Use: "deploys", Aliases: []string{"builds"}, Short: "Deploys of the app, each with its build"}
+	deploys := &cobra.Command{Use: "deploys", Aliases: []string{"builds"}, Short: "Deploys of the app, each with its build",
+		Long: `Deploys of the app, each with its build. With no subcommand, whisk deploys lists them as
+whisk deploys list does, and takes its flags (--limit, --env).`}
 	list := deploysListCmd(s)
+	// whisk deploys alone lists, as whisk flags and whisk managed do; it shares list's flags, so
+	// whisk deploys --limit 5 is whisk deploys list --limit 5.
+	deploys.Args, deploys.RunE = groupArgs, list.RunE
+	deploys.Flags().AddFlagSet(list.Flags())
 
 	info := &cobra.Command{
 		Use:   "info <id>",

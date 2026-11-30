@@ -9691,6 +9691,10 @@
     },
     "apitypes.RunList": {
       "properties": {
+        "as_of": {
+          "format": "date-time",
+          "type": "string"
+        },
         "hold": {
           "$ref": "#/$defs/apitypes.RunsHold"
         },

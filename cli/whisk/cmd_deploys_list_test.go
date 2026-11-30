@@ -43,6 +43,42 @@ func TestDeploysListOfOneEnvironment(t *testing.T) {
 	}
 }
 
+// whisk deploys alone lists, as whisk deploys list does, and takes its flags: agents type
+// whisk deploys --limit 5 (the CLI miss of 29 November).
+func TestDeploysAloneLists(t *testing.T) {
+	asked := []string{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/orgs/acme/apps/crm/deploys", func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Query().Get("limit")+"/"+r.URL.Query().Get("env"))
+		items := []map[string]any{{"id": "d_1", "environment": "production", "status": "live", "commit_sha": "abc123def456"}}
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	dir := boundDir(t, srv.URL)
+
+	r := runRemote(t, dir, srv.URL, nil, "deploys", "--limit", "5", "--json")
+	if r.Code != 0 || !strings.Contains(r.Stdout, `"d_1"`) {
+		t.Fatalf("deploys --limit: %+v", r)
+	}
+	r = runRemote(t, dir, srv.URL, nil, "deploys")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "d_1") {
+		t.Fatalf("deploys: %+v", r)
+	}
+	r = runRemote(t, dir, srv.URL, nil, "builds", "--env", "production", "--limit", "2", "--json")
+	if r.Code != 0 || !strings.Contains(r.Stdout, `"d_1"`) {
+		t.Fatalf("builds --env: %+v", r)
+	}
+	// A word after it is still a subcommand it lacks, never listed.
+	r = runRemote(t, dir, srv.URL, nil, "deploys", "lst")
+	if r.Code == 0 || !strings.Contains(r.Stderr, `UNKNOWN_COMMAND`) || !strings.Contains(r.Stderr, `"lst"`) {
+		t.Fatalf("deploys lst: %+v", r)
+	}
+	if strings.Join(asked, ",") != "5/,20/,2/production" {
+		t.Errorf("asked %q, want 5/, 20/, 2/production", asked)
+	}
+}
+
 // whisk envs delete never asks, so the --yes agents pass to a delete is taken.
 func TestEnvsDeleteTakesYes(t *testing.T) {
 	deleted := ""
