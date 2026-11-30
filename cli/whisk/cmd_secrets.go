@@ -40,7 +40,7 @@ func secretsCmd(s *session) *cobra.Command {
 
 	list := &cobra.Command{
 		Use:   "list",
-		Short: "List secrets: name, scope, whether set, version, shared with previews, consumers, last read",
+		Short: "List secrets: name, scope, whether set, version, consumers, last read",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			org, app, err := s.secretScope(scope)
@@ -281,34 +281,6 @@ a business, so share an existing key rather than asking for a new one. No value 
 	return secrets
 }
 
-// previewsLabel is the PREVIEWS column: whether preview environments receive the secret.
-func previewsLabel(shared bool) string {
-	if shared {
-		return "shared"
-	}
-	return "no"
-}
-
-// previewsNeedsHuman is the NEEDS_HUMAN block for sharing secrets with previews, or stopping:
-// only an owner or admin, signed in, changes it, on the secrets page at url.
-func previewsNeedsHuman(url, org, app string, names []string, on bool) error {
-	them, verb, turn := strings.Join(names, ", "), "is", "on"
-	if len(names) > 1 {
-		verb = "are"
-	}
-	if !on {
-		turn = "off"
-	}
-	message := fmt.Sprintf("Whether %s %s shared with previews is decided in the dashboard by an owner or admin, never through the CLI.", them, verb)
-	return &output.Error{
-		Code:    "NEEDS_HUMAN",
-		Message: message,
-		Fix:     fmt.Sprintf("Ask an owner or admin to open %s and turn Share with previews %s for %s. Previews receive a secret only when it is shared with previews; production is not affected.", url, turn, them),
-		Docs:    "https://skill.whisk.run/errors/NEEDS_HUMAN",
-		Details: map[string]any{"url": url, "name": names[0], "names": names, "org": org, "app": app, "previews": on},
-	}
-}
-
 // holderLabel is who holds a key in the business's list: the app's slug (its id when the apps
 // did not load), or "business" for a key the business shares. Pure.
 func holderLabel(appID string, slugs map[string]string) string {
@@ -352,12 +324,12 @@ func (s *session) secretsTable(w io.Writer, all []api.Secret, org, app string, s
 		if sec.Set {
 			set = "set"
 		}
-		rows[i] = []string{sec.Name, string(sec.Scope), set, fmt.Sprint(sec.Version), previewsLabel(sec.Previews), fmt.Sprint(len(sec.Consumers)), when(sec.LastReadAt)}
+		rows[i] = []string{sec.Name, string(sec.Scope), set, fmt.Sprint(sec.Version), fmt.Sprint(len(sec.Consumers)), when(sec.LastReadAt)}
 		if business {
 			rows[i] = append(rows[i], holderLabel(sec.AppID, slugs))
 		}
 	}
-	head := []string{"NAME", "SCOPE", "VALUE", "VERSION", "PREVIEWS", "CONSUMERS", "LAST READ"}
+	head := []string{"NAME", "SCOPE", "VALUE", "VERSION", "CONSUMERS", "LAST READ"}
 	if business {
 		head = append(head, "HELD BY")
 	}

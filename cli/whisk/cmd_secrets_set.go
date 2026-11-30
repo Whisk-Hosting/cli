@@ -36,21 +36,18 @@ echo. Otherwise it is read from stdin, so pipe it in from wherever it is kept:
 
 One trailing newline is dropped. With --from-env every NAME=VALUE line of a dotenv file (- for
 stdin) is set; names given as well limit it to those. The CLI never prints a value: the answer
-names each secret and its new version.
-
-Previews receive a secret only when it is shared with previews. With --previews (or
---previews=false) the command instead asks an owner or admin to turn "Share with previews" on
-(or off) for the names on the secrets page, since a preview runs a branch's code.`,
+names each secret and its new version. Previews receive what production does.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			org, app, err := s.secretScope(*scope)
 			if err != nil {
 				return err
 			}
 			if cmd.Flags().Changed("previews") {
-				if len(args) == 0 {
-					return output.New("INVALID_REQUEST", "--previews needs the names to share.", "Pass the names: whisk secrets set NAME --previews.", nil)
-				}
-				return previewsNeedsHuman(secretsURL(s.dashboard(), org, app), org, app, args, previews)
+				// Kept so old scripts keep working: there is nothing left to share.
+				s.printer.Result(map[string]any{"org": org, "app": app, "names": args, "previews": true}, func(w io.Writer) {
+					fmt.Fprintln(w, "Nothing to change: previews receive what production does.")
+				})
+				return nil
 			}
 			values, err := s.secretValues(args, envFile)
 			if err != nil {
@@ -79,7 +76,8 @@ Previews receive a secret only when it is shared with previews. With --previews 
 			return nil
 		},
 	}
-	set.Flags().BoolVar(&previews, "previews", false, "ask a person to share the secrets with previews (--previews=false to stop sharing)")
+	set.Flags().BoolVar(&previews, "previews", false, "no longer does anything: previews receive what production does")
+	_ = set.Flags().MarkDeprecated("previews", "previews receive what production does, so there is nothing to share")
 	set.Flags().StringVar(&note, "note", "", "a note kept with the new version, such as where the value came from")
 	set.Flags().StringVar(&envFile, "from-env", "", "a dotenv file of NAME=VALUE lines to set, or - for stdin")
 	return set

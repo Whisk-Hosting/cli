@@ -1053,16 +1053,12 @@ func TestSecretsCommands(t *testing.T) {
 	if r.Code != 0 || len(st.setValues) != 5 || st.setValues[4]["name"] != "B_KEY" {
 		t.Fatalf("set --from-env with a name: %+v sent %v", r, st.setValues)
 	}
-	// Sharing with previews is a person's too: the block names the page and what to turn on or off.
-	r = runRemote(t, dir, srv.URL, git, "secrets", "set", "STRIPE_SECRET_KEY", "--previews", "--json")
-	e := r.JSON["error"].(map[string]any)
-	if r.Code != 2 || e["code"] != "NEEDS_HUMAN" || e["details"].(map[string]any)["url"] != appURL || e["details"].(map[string]any)["previews"] != true || !strings.Contains(e["fix"].(string), "turn Share with previews on for STRIPE_SECRET_KEY") {
-		t.Fatalf("set --previews: %+v", r)
-	}
-	r = runRemote(t, dir, srv.URL, git, "secrets", "set", "STRIPE_SECRET_KEY", "XERO_CLIENT_SECRET", "--previews=false", "--json")
-	e = r.JSON["error"].(map[string]any)
-	if r.Code != 2 || e["details"].(map[string]any)["previews"] != false || !strings.Contains(e["fix"].(string), "Share with previews off for STRIPE_SECRET_KEY, XERO_CLIENT_SECRET") || !strings.Contains(e["message"].(string), "are shared with previews") {
-		t.Fatalf("set --previews=false: %+v", r)
+	// --previews is kept for old scripts and changes nothing: previews receive what production does.
+	for _, flag := range []string{"--previews", "--previews=false"} {
+		r = runRemote(t, dir, srv.URL, git, "secrets", "set", "STRIPE_SECRET_KEY", flag, "--json")
+		if r.Code != 0 || r.JSON["previews"] != true || len(st.setValues) != 5 {
+			t.Fatalf("set %s: %+v sent %v", flag, r, st.setValues)
+		}
 	}
 	r = runRemote(t, dir, srv.URL, git, "secrets", "link", "STRIPE_SECRET_KEY", "--json")
 	if r.Code != 0 || r.JSON["url"] != appURL+"?key=STRIPE_SECRET_KEY" {
@@ -1073,7 +1069,7 @@ func TestSecretsCommands(t *testing.T) {
 		t.Fatalf("list: %+v", r)
 	}
 	r = runRemote(t, dir, srv.URL, git, "secrets", "list")
-	if r.Code != 0 || !strings.Contains(r.Stdout, "STRIPE_SECRET_KEY") || !strings.Contains(r.Stdout, "unset") || !strings.Contains(r.Stdout, "PREVIEWS") || !strings.Contains(r.Stdout, "shared") {
+	if r.Code != 0 || !strings.Contains(r.Stdout, "STRIPE_SECRET_KEY") || !strings.Contains(r.Stdout, "unset") || strings.Contains(r.Stdout, "PREVIEWS") {
 		t.Fatalf("list human: %+v", r)
 	}
 	r = runRemote(t, dir, srv.URL, git, "secrets", "declare", "XERO_CLIENT_SECRET", "--json")

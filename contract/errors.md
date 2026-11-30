@@ -1101,12 +1101,12 @@ Status: - · Surface: deploy
 
 When: a preview starts without something a person can allow in one tap: a connection not granted
 in previews, or a key the business already has that the preview does not get (off the app's list,
-not shared with previews, or still another app's own). The preview never waits; the deploy
+or still another app's own). The preview never waits; the deploy
 carries this warning, with the names in `details.names` and the entries in
 `details.grants_needed` (each `environment: previews`), and its `grants_needed` holds them.
 
 Fix: Relay `details.url`, the deploy's approval link, to an owner or admin: one tap there allows
-it, shares the keys with previews and starts the preview again with them. Never ask them to paste
+it and starts the preview again with it. Never ask them to paste
 a key the business already has.
 
 ```json
@@ -1116,16 +1116,15 @@ a key the business already has.
 
 Status: - · Surface: container (a line in the preview's logs)
 
-When: a preview started with a live Stripe key (`sk_live_` or `rk_live_`) in a secret shared with
-previews, so payments its untested code makes are real. The key was delivered as shared; the line
-names the secret, never its value, and comes at each start of the preview.
+When: a preview started with a live Stripe key (`sk_live_` or `rk_live_`), so payments its
+untested code makes are real. Previews receive what production does; the line names the secret,
+never its value, and comes at each start of the preview.
 
-Fix: Share a Stripe test key (`sk_test_`) with previews instead, and keep the live key for
-production: an owner or admin turns Share with previews off for the live one on the app's
-secrets page and on for the test one.
+Fix: Set a Stripe test key (`sk_test_`) under a name of its own and have the app use it when
+`WHISK_ENV` starts with `preview:`.
 
 ```json
-{"error":{"code":"PREVIEW_LIVE_PAYMENT_KEY","message":"The preview pr-7 started with a live Stripe key in STRIPE_SECRET_KEY, shared with previews, so payments it makes are real.","fix":"Share a Stripe test key with previews instead, and keep the live key for production.","docs":"https://skill.whisk.run/errors/PREVIEW_LIVE_PAYMENT_KEY"}}
+{"error":{"code":"PREVIEW_LIVE_PAYMENT_KEY","message":"The preview pr-7 started with a live Stripe key in STRIPE_SECRET_KEY, so payments it makes are real.","fix":"Set a Stripe test key under a name of its own and have the app use it when WHISK_ENV starts with preview:.","docs":"https://skill.whisk.run/errors/PREVIEW_LIVE_PAYMENT_KEY"}}
 ```
 
 ## SECRET_HELD
@@ -1159,7 +1158,7 @@ A client that reads this code reads `GRANT_OFFERED` too.
 Fix: Relay the preview deploy's `GRANT_OFFERED` link.
 
 ```json
-{"error":{"code":"SECRET_NOT_GRANTED","message":"The preview started without the shared secret MAPS_KEY: crm is not on the list of apps the business shares it with.","fix":"If crm should use it, deploy to production and relay the approval link of the deploy that waits for it: one tap there adds crm to its apps (https://whisk.run/o/acme/keys?key=MAPS_KEY). A preview also needs the secret shared with previews.","docs":"https://skill.whisk.run/errors/SECRET_NOT_GRANTED","details":{"names":["MAPS_KEY"],"url":"https://whisk.run/o/acme/keys?key=MAPS_KEY"}}}
+{"error":{"code":"SECRET_NOT_GRANTED","message":"The preview started without the shared secret MAPS_KEY: crm is not on the list of apps the business shares it with.","fix":"If crm should use it, deploy to production and relay the approval link of the deploy that waits for it: one tap there adds crm to its apps (https://whisk.run/o/acme/keys?key=MAPS_KEY).","docs":"https://skill.whisk.run/errors/SECRET_NOT_GRANTED","details":{"names":["MAPS_KEY"],"url":"https://whisk.run/o/acme/keys?key=MAPS_KEY"}}}
 ```
 
 ## CONFIRMATION_NEEDED

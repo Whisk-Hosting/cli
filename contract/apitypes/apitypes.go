@@ -336,8 +336,7 @@ type Secret struct {
 	Set     bool        `json:"set"`
 	Version int         `json:"version"`
 	Managed bool        `json:"managed"`
-	// Previews says whether preview environments receive the secret; a secret reaches a
-	// preview only when a person shares it with previews.
+	// Previews is always true: previews receive what production does. Kept for old clients.
 	Previews bool `json:"previews"`
 	// SetBy is the ID of the person who set the current value, and SetByName how a person
 	// reads them: their name, else their email.
@@ -813,8 +812,8 @@ type RollbackSecretRequest struct {
 	AppID   string `json:"app_id,omitempty"`
 }
 
-// SecretPreviewsRequest is PUT /orgs/:org/secrets/:name/previews: whether preview environments
-// receive the secret. A person's, as setting a value is.
+// SecretPreviewsRequest is PUT /orgs/:org/secrets/:name/previews, kept for old clients: it
+// answers the secret and changes nothing, since previews receive what production does.
 type SecretPreviewsRequest struct {
 	Previews bool   `json:"previews"`
 	AppID    string `json:"app_id,omitempty"` // app-scoped secret

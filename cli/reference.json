@@ -1941,7 +1941,7 @@
    },
    {
     "usage": "whisk secrets list",
-    "short": "List secrets: name, scope, whether set, version, shared with previews, consumers, last read"
+    "short": "List secrets: name, scope, whether set, version, consumers, last read"
    },
    {
     "usage": "whisk secrets reads NAME [--since 7d]",
@@ -1974,10 +1974,6 @@
      {
       "name": "--note string",
       "usage": "a note kept with the new version, such as where the value came from"
-     },
-     {
-      "name": "--previews",
-      "usage": "ask a person to share the secrets with previews (--previews=false to stop sharing)"
      }
     ]
    },

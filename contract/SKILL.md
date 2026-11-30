@@ -642,12 +642,11 @@ are shared by every app in the org; app-scoped ones shadow them. A slot nobody f
 whisk.yaml no longer names, you remove with `whisk secrets delete NAME`; one with a value only a
 person deletes.
 
-Previews get a secret only when a person has shared it with previews, so by default a preview
-runs without production's keys and must cope with them missing. A preview that starts without a
-key the business already has, or a connection, carries `GRANT_OFFERED`: relay its link, the
-same one-tap approval a production deploy waits on, which shares the key with previews and
-starts the preview again. For the app's own key, run `whisk secrets set NAME --previews` and
-relay the link; turning it on is the human's decision.
+Previews receive the secrets production does. A preview that starts without a key the business
+already has, or a connection, carries `GRANT_OFFERED`: relay its link, the same one-tap approval
+a production deploy waits on, which starts the preview again with it. Where a preview must not
+use production's key, such as a live payment key, set a test key under a name of its own and use
+it when `WHISK_ENV` starts with `preview:`.
 
 **How the business's key reaches this app.** A deploy that names a key another app of the
 business holds is offered it instead of asking for a value: production waits with `GRANT_NEEDED`
