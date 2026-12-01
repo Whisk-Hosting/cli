@@ -2476,6 +2476,21 @@ Fix: Pick a version published at least 7 days ago and commit the lockfile. Only 
 {"error":{"code":"PACKAGE_TOO_NEW","message":"npm vite@8.4.0 in package-lock.json was published 2026-11-26T10:59:36Z, under 7 days ago.","fix":"Pick a version published at least 7 days ago and commit the lockfile. Only when a newer version fixes a security hole that cannot wait, add a file under .whisk/new-packages/ with the line `NAME@VERSION why it cannot wait`.","details":{"package":{"ecosystem":"npm","name":"vite","version":"8.4.0","lockfile":"package-lock.json"},"published":"2026-11-26T10:59:36Z","ready":"2026-12-03T10:59:36Z"},"docs":"https://skill.whisk.run/errors/PACKAGE_TOO_NEW"}}
 ```
 
+## SCAN_FIX_FAILED
+
+Status: - · Surface: cli
+
+When: `whisk scan --fix` could not move a package: there is no finished check of the app's
+packages to fix from, a package manager's command failed (`details.command`, in `details.dir`), or
+a lockfile could not be read back after it.
+
+Fix: Fix what the package manager says, or move the package by hand, then run `whisk scan --fix`
+again. With no finished check, run `whisk scan --now --fix`.
+
+```json
+{"error":{"code":"SCAN_FIX_FAILED","message":"go get golang.org/x/crypto@v0.52.0 in . failed: go: golang.org/x/crypto@v0.52.0 requires go >= 1.25.0 (running go 1.24.13; GOTOOLCHAIN=local)","fix":"Fix what the package manager says, or move the package by hand, then run whisk scan --fix again.","docs":"https://skill.whisk.run/errors/SCAN_FIX_FAILED","details":{"dir":".","command":["go","get","golang.org/x/crypto@v0.52.0"]}}}
+```
+
 ## PACKAGE_SOURCE_UNTRUSTED
 
 Status: - · Surface: deploy, cli

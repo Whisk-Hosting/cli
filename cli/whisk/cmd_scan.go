@@ -18,7 +18,7 @@ import (
 // scanCmd is whisk scan (CLI.md §5, CONTROL-PLANE.md §6.28): the app's packages checked against
 // public vulnerability lists, with the version that fixes each finding.
 func scanCmd(s *session) *cobra.Command {
-	var now, all bool
+	var now, all, fix bool
 	c := &cobra.Command{
 		Use:   "scan",
 		Short: "Known vulnerabilities in the live app's packages and the versions that fix them (Business plan)",
@@ -27,6 +27,10 @@ func scanCmd(s *session) *cobra.Command {
 			if all && now {
 				return output.New("INVALID_REQUEST", "--all and --now cannot be used together.",
 					"Run whisk scan --now in one app's directory, or whisk scan --all to list every app's findings.", nil)
+			}
+			if all && fix {
+				return output.New("INVALID_REQUEST", "--all and --fix cannot be used together.",
+					"Run whisk scan --fix in one app's directory, the repository its code comes from.", nil)
 			}
 			if all {
 				return scanAll(s)
@@ -58,6 +62,9 @@ func scanCmd(s *session) *cobra.Command {
 			if err != nil {
 				return wrap(err)
 			}
+			if fix {
+				return scanFixApp(s, org, app, p)
+			}
 			result := map[string]any{"org": org, "app": app, "included": p.Included, "scan": p.Scan, "pending": p.Pending}
 			if !p.Included {
 				result["note"] = scanNotIncluded
@@ -67,6 +74,7 @@ func scanCmd(s *session) *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&now, "now", false, "check the live build again now and wait for the result")
+	c.Flags().BoolVar(&fix, "fix", false, "move each serious finding in the app's own lockfiles to the version that fixes it, here, for you to commit and deploy")
 	c.Flags().BoolVar(&all, "all", false, "list the packages to upgrade in every app you can deploy, in every business")
 	return c
 }
@@ -197,4 +205,20 @@ func packagesLine(pk api.Packages) string {
 		return "packages: nothing to fix now (whisk scan lists all)"
 	}
 	return fmt.Sprintf("packages: %d known vulnerabilit%s to fix now; run whisk scan", pk.Scan.Counts.Attention, map[bool]string{true: "y", false: "ies"}[pk.Scan.Counts.Attention == 1])
+}
+
+// scanFixApp is whisk scan --fix: the newest finished check's serious findings moved in the
+// working tree.
+func scanFixApp(s *session, org, app string, p api.Packages) error {
+	if !p.Included || p.Scan == nil {
+		return output.New("SCAN_FIX_FAILED", "There is no finished check of "+app+"'s packages to fix from.",
+			"Run whisk scan --now --fix once the app's plan includes package scanning.", map[string]any{"included": p.Included})
+	}
+	steps, skipped := planScanFix(p.Scan.Findings)
+	r, err := scanFix(s.ctx, s.env.Dir, steps, skipped, s.printer.Progress)
+	if err != nil {
+		return err
+	}
+	s.printer.Result(map[string]any{"org": org, "app": app, "scan": p.Scan.ID, "fix": r}, func(w io.Writer) { printScanFix(w, r) })
+	return nil
 }

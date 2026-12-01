@@ -135,7 +135,9 @@ before you deploy, so run it after each change and the list shrinks as you fix; 
 each one with its severity, the installed version, the version that fixes it (`fixed`) and where it
 was found (a lockfile, or a path in the image). Fix the critical and high ones that have a fix: move
 the package to that version or newer in the lockfile (a base image package by moving to a newer base
-image), deploy, then `whisk scan --now` to check again. A finding with no `fixed` has no fix yet;
+image), deploy, then `whisk scan --now` to check again. `whisk scan --fix` moves the serious ones in
+npm, Go and uv lockfiles for you, and names a fixed version under a week old in
+`.whisk/new-packages/security-fixes` so the deploy takes it; commit what it changed. A finding with no `fixed` has no fix yet;
 leave it. `whisk doctor` also sums up the person's other apps (where they are an owner, admin or
 developer) that have packages to upgrade, under `other_apps`; `whisk scan --all` lists each of those
 apps with its packages and fixed versions. Tell your human about them, and fix them in each app's own
