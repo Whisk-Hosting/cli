@@ -494,7 +494,7 @@ func runRemoteWith(t *testing.T, goos, stdin, dir, api string, git gitcmd.Runner
 	t.Helper()
 	var out, errb bytes.Buffer
 	env := map[string]string{"WHISK_API": api, "WHISK_TOKEN": "whsk_agent_test", "WHISK_AGENT": "claude"}
-	e := Env{Stdout: &out, Stderr: &errb, Stdin: strings.NewReader(stdin), Dir: dir, ConfigDir: t.TempDir(), Store: &memStore{m: map[string]config.Credential{}}, Git: git, GOOS: goos, Getenv: func(k string) string { return env[k] }}
+	e := Env{Stdout: &out, Stderr: &errb, Stdin: strings.NewReader(stdin), Dir: dir, ConfigDir: t.TempDir(), Store: &memStore{m: map[string]config.Credential{}}, Git: git, GOOS: goos, Getenv: func(k string) string { return env[k] }, RetryWait: func(time.Duration) {}}
 	code := Run(context.Background(), args, e)
 	r := result{Code: code, Stdout: out.String(), Stderr: errb.String()}
 	lines := jsonLines(r.Stdout)

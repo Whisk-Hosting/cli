@@ -44,9 +44,9 @@ type Client struct {
 	// every response that carries it.
 	OnCLIVersion func(string)
 	nonce        string
-	// sleep, streamIdle and jitter replace the real wait, the 45 s stream idle deadline and
-	// the random spread in tests; zero values are the real ones.
-	sleep      func(context.Context, time.Duration) error
+	// Sleep, streamIdle and jitter replace the real wait between tries, the 45 s stream idle
+	// deadline and the random spread in tests; zero values are the real ones.
+	Sleep      func(context.Context, time.Duration) error
 	streamIdle time.Duration
 	jitter     func() float64
 }

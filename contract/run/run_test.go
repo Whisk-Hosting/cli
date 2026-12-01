@@ -169,8 +169,9 @@ func TestAllAndEachWaitAndAnswerTheFirstError(t *testing.T) {
 }
 
 func TestRetryOnlyWhatIsMarked(t *testing.T) {
+	ctx := NoWaits(context.Background())
 	calls := 0
-	err := Retry(context.Background(), 3, func(context.Context) error {
+	err := Retry(ctx, 3, func(context.Context) error {
 		calls++
 		return errors.New("not safe to repeat")
 	})
@@ -178,7 +179,7 @@ func TestRetryOnlyWhatIsMarked(t *testing.T) {
 		t.Fatalf("an unmarked failure was retried: %d calls", calls)
 	}
 	calls = 0
-	err = Retry(context.Background(), 2, func(context.Context) error {
+	err = Retry(ctx, 2, func(context.Context) error {
 		calls++
 		return Retryable(errors.New("503"))
 	})
@@ -186,7 +187,7 @@ func TestRetryOnlyWhatIsMarked(t *testing.T) {
 		t.Fatalf("calls %d err %v", calls, err)
 	}
 	calls = 0
-	if err := Retry(context.Background(), 3, func(context.Context) error {
+	if err := Retry(ctx, 3, func(context.Context) error {
 		calls++
 		if calls == 1 {
 			return Retryable(errors.New("reset"))

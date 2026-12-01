@@ -140,8 +140,8 @@ func (i *idleReader) Read(p []byte) (int, error) {
 
 // pause waits d or until the context ends.
 func (c *Client) pause(ctx context.Context, d time.Duration) error {
-	if c.sleep != nil {
-		return c.sleep(ctx, d)
+	if c.Sleep != nil {
+		return c.Sleep(ctx, d)
 	}
 	t := time.NewTimer(d)
 	defer t.Stop()

@@ -121,7 +121,7 @@ func runRemoteAt(t *testing.T, now time.Time, dir, apiURL string, git gitcmd.Run
 	var out, errb bytes.Buffer
 	env := map[string]string{"WHISK_API": apiURL, "WHISK_TOKEN": "whsk_agent_test", "WHISK_AGENT": "claude"}
 	e := Env{Stdout: &out, Stderr: &errb, Stdin: strings.NewReader(""), Dir: dir, ConfigDir: t.TempDir(), Store: &memStore{m: map[string]config.Credential{}}, Git: git,
-		Getenv: func(k string) string { return env[k] }, Now: func() time.Time { return now }}
+		Getenv: func(k string) string { return env[k] }, Now: func() time.Time { return now }, RetryWait: func(time.Duration) {}}
 	code := Run(context.Background(), args, e)
 	r := result{Code: code, Stdout: out.String(), Stderr: errb.String()}
 	if lines := jsonLines(r.Stdout); len(lines) > 0 {

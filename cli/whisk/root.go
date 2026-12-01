@@ -57,6 +57,9 @@ type Env struct {
 	GOOS string
 	// Now is the clock; nil means time.Now (tests set it).
 	Now func() time.Time
+	// RetryWait waits before a failed push or API call is tried again (pushRetries, the API
+	// client's backoff); nil waits for real. Tests skip the wait.
+	RetryWait func(time.Duration)
 	// ReportMisses sends the shape of a command line the CLI could not run to Whisk (CLI.md §7).
 	// The binary sets it; tests and programs driving the CLI as a library leave it off.
 	ReportMisses bool
@@ -372,6 +375,9 @@ func sameAPI(a, b string) bool {
 func (s *session) newClient(base, token string) *api.Client {
 	c := api.New(base, token, s.env.Getenv("WHISK_AGENT"), Version)
 	c.OnCLIVersion = s.update.SetLatest
+	if wait := s.env.RetryWait; wait != nil {
+		c.Sleep = func(ctx context.Context, d time.Duration) error { wait(d); return ctx.Err() }
+	}
 	return c
 }
 

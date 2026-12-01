@@ -71,13 +71,14 @@ var (
 // Catalogue is an error catalogue parsed from a document in errors.md's shape: one section per
 // code, each with its Status, Surface, When, Fix and example lines.
 type Catalogue struct {
-	doc     string
 	entries map[string]Entry
+	// sections is each code's markdown section, read once as the catalogue is parsed.
+	sections map[string]string
 }
 
 // Parse reads a catalogue from doc. Pure.
 func Parse(doc string) Catalogue {
-	out := Catalogue{doc: doc, entries: map[string]Entry{}}
+	out := Catalogue{entries: map[string]Entry{}, sections: map[string]string{}}
 	locs := reHeading.FindAllStringSubmatchIndex(doc, -1)
 	for i, loc := range locs {
 		end := len(doc)
@@ -102,6 +103,9 @@ func Parse(doc string) Catalogue {
 			e.Example = m[1]
 		}
 		out.entries[e.Code] = e
+		if _, seen := out.sections[e.Code]; !seen {
+			out.sections[e.Code] = strings.TrimSpace(doc[loc[0]:end])
+		}
 	}
 	return out
 }
@@ -126,18 +130,8 @@ func (c Catalogue) Codes() []string {
 
 // Section returns the markdown section for a code.
 func (c Catalogue) Section(code string) (string, bool) {
-	locs := reHeading.FindAllStringSubmatchIndex(c.doc, -1)
-	for i, loc := range locs {
-		if c.doc[loc[2]:loc[3]] != code {
-			continue
-		}
-		end := len(c.doc)
-		if i+1 < len(locs) {
-			end = locs[i+1][0]
-		}
-		return strings.TrimSpace(c.doc[loc[0]:end]), true
-	}
-	return "", false
+	s, ok := c.sections[code]
+	return s, ok
 }
 
 // public is errors.md, the catalogue every client reads.

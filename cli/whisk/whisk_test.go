@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/whisk-run/cli/internal/config"
 )
@@ -47,7 +48,7 @@ func runCLI(t *testing.T, dir string, env map[string]string, store config.Store,
 		// A test never reaches the computer's own keychain: on a desktop it can prompt or crash.
 		store = &memStore{m: map[string]config.Credential{}}
 	}
-	e := Env{Stdout: &out, Stderr: &errb, Dir: dir, ConfigDir: t.TempDir(), Store: store, Getenv: func(k string) string { return env[k] }}
+	e := Env{Stdout: &out, Stderr: &errb, Dir: dir, ConfigDir: t.TempDir(), Store: store, Getenv: func(k string) string { return env[k] }, RetryWait: func(time.Duration) {}}
 	code := Run(context.Background(), args, e)
 	r := result{Code: code, Stdout: out.String(), Stderr: errb.String()}
 	if strings.HasPrefix(strings.TrimSpace(r.Stdout), "{") {

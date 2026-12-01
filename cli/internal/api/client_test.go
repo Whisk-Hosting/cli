@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
@@ -26,7 +27,11 @@ func (r *recorder) serve(t *testing.T) *Client {
 		_, _ = w.Write([]byte(r.body))
 	}))
 	t.Cleanup(srv.Close)
-	return New(srv.URL, "whsk_agent_x", "claude", "test")
+	c := New(srv.URL, "whsk_agent_x", "claude", "test")
+	// A retried answer (502, 503, 504) is tried again at once: retryWait's table test holds the
+	// waits.
+	c.Sleep = func(context.Context, time.Duration) error { return nil }
+	return c
 }
 
 // A mutating call carries an Idempotency-Key so a retry is not done twice; a read and a poll

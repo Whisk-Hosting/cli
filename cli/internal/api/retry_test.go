@@ -133,7 +133,7 @@ func TestTailCursor(t *testing.T) {
 func fast(c *Client) *[]time.Duration {
 	var mu sync.Mutex
 	waits := &[]time.Duration{}
-	c.sleep = func(ctx context.Context, d time.Duration) error {
+	c.Sleep = func(ctx context.Context, d time.Duration) error {
 		mu.Lock()
 		*waits = append(*waits, d)
 		mu.Unlock()
@@ -246,7 +246,7 @@ func TestDoHonoursRetryAfter(t *testing.T) {
 func TestDoStopsWhenTheContextEnds(t *testing.T) {
 	c, got := script(t, 503)
 	ctx, cancel := context.WithCancel(context.Background())
-	c.sleep = func(context.Context, time.Duration) error { cancel(); return context.Canceled }
+	c.Sleep = func(context.Context, time.Duration) error { cancel(); return context.Canceled }
 	if err := c.Do(ctx, http.MethodGet, "/whoami", nil, nil); !IsCode(err, "PLATFORM_UNAVAILABLE") {
 		t.Fatalf("err %v", err)
 	}

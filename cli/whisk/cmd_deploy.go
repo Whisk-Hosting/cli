@@ -582,7 +582,9 @@ func (s *session) push(token string, plan pushPlan, gitURL string) (gitcmd.Sideb
 			break
 		}
 		s.printer.Progress("git push could not reach the platform (%s); trying again in %s.", lastLine(gitcmd.LastLines(res.Stderr, 1)), wait)
-		if err := s.sleep(wait); err != nil {
+		if s.env.RetryWait != nil {
+			s.env.RetryWait(wait)
+		} else if err := s.sleep(wait); err != nil {
 			return gitcmd.Sideband{}, gitcmd.PushUnknown, err
 		}
 		started = s.now()

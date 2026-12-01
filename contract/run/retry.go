@@ -35,6 +35,9 @@ func Retry(ctx context.Context, attempts int, fn func(context.Context) error) er
 		if err = Safely(ctx, fn); err == nil || !IsRetryable(err) || try == attempts {
 			return err
 		}
+		if ctx.Value(noWaits{}) != nil {
+			continue
+		}
 		select {
 		case <-ctx.Done():
 			return errors.Join(err, ctx.Err())
@@ -43,6 +46,12 @@ func Retry(ctx context.Context, attempts int, fn func(context.Context) error) er
 	}
 	return err
 }
+
+type noWaits struct{}
+
+// NoWaits is ctx with Retry's waits between tries left out, for a test that proves what is asked
+// again without spending real seconds on the backoff.
+func NoWaits(ctx context.Context) context.Context { return context.WithValue(ctx, noWaits{}, true) }
 
 // Idle watches a stream: it answers a context that ends when touch has not been called for
 // quiet, and touch, to call on every message or heartbeat. Read the stream under that context
