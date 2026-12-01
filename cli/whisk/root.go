@@ -334,9 +334,10 @@ func (s *session) client() (*api.Client, config.Credential, error) {
 const renewTimeout = 5 * time.Second
 
 // renewIfDue renews a login bound to this computer that is nearing its expiry (config.RenewDue)
-// before the command's own request, and keeps the new expiry with the profile. It is silent
-// and never stops the command: a renewal that fails or is slow leaves the login as it was, and
-// the next command tries again.
+// before the command's own request, and keeps the new expiry with the profile only while the
+// profile still holds the token it renewed (config.Renew): a whisk login or logout run meanwhile
+// stands. It is silent and never stops the command: a renewal that fails or is slow leaves the
+// login as it was, and the next command tries again.
 func (s *session) renewIfDue(c *api.Client, cred *config.Credential) {
 	if !config.RenewDue(*cred, s.now()) {
 		return
@@ -347,8 +348,9 @@ func (s *session) renewIfDue(c *api.Client, cred *config.Credential) {
 	if err != nil || !out.ExpiresAt.After(cred.ExpiresAt) {
 		return
 	}
-	cred.ExpiresAt = out.ExpiresAt
-	_ = s.store.Set(s.profile, *cred)
+	if kept, _ := config.Renew(s.store, s.profile, cred.Token, out.ExpiresAt); kept {
+		cred.ExpiresAt = out.ExpiresAt
+	}
 }
 
 // Credential is a profile's stored token, for a program driving the CLI as a library.

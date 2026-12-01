@@ -309,12 +309,14 @@ func (f fileStore) Get(profile string) (Credential, bool, error) {
 }
 
 func (f fileStore) Set(profile string, c Credential) error {
-	cf, err := f.read()
-	if err != nil {
-		return err
-	}
-	cf.Profiles[profile] = c
-	return f.write(cf)
+	return f.locked(func() error {
+		cf, err := f.read()
+		if err != nil {
+			return err
+		}
+		cf.Profiles[profile] = c
+		return f.write(cf)
+	})
 }
 
 func (f fileStore) List() ([]string, error) {
@@ -326,12 +328,14 @@ func (f fileStore) List() ([]string, error) {
 }
 
 func (f fileStore) Delete(profile string) error {
-	cf, err := f.read()
-	if err != nil {
-		return err
-	}
-	delete(cf.Profiles, profile)
-	return f.write(cf)
+	return f.locked(func() error {
+		cf, err := f.read()
+		if err != nil {
+			return err
+		}
+		delete(cf.Profiles, profile)
+		return f.write(cf)
+	})
 }
 
 // Binding is .whisk/app.json: which org and app a directory belongs to, and which API.
