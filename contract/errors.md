@@ -3709,6 +3709,22 @@ Fix: Read the current state and retry the request if it still applies.
 {"error":{"code":"CONFLICT","message":"Another request changed this at the same moment.","fix":"Read the current state and retry the request if it still applies.","docs":"https://skill.whisk.run/errors/CONFLICT"}}
 ```
 
+## STATE_CHANGED
+
+Status: 409 · Surface: api
+
+When: the request would move something along a way it cannot go from where it now stands, most
+often because another request or the platform's own work moved it at the same moment (a restore
+that ended while it was being changed). Every record with a status moves only by the moves its
+state machine names, and the platform refuses any other. `details.machine`, `details.from` and
+`details.to` name the move.
+
+Fix: Read the current state and retry the request if it still applies.
+
+```json
+{"error":{"code":"STATE_CHANGED","message":"This moved on at the same moment, so it cannot go from failed to done.","fix":"Read the current state and retry the request if it still applies.","docs":"https://skill.whisk.run/errors/STATE_CHANGED","details":{"machine":"restores","from":"failed","to":"done"}}}
+```
+
 ## NOT_FOUND
 
 Status: 404 · Surface: api, edge
