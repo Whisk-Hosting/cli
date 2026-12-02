@@ -2,7 +2,7 @@
   "name": "whisk",
   "displayName": "Whisk",
   "version": "1.0.0",
-  "description": "The fastest, easiest way to get an AI-built web app, online shop or website live: Postgres, S3-compatible storage, central sign-in, scheduled jobs, secrets, email and backups come built in.",
+  "description": "Build and run your own business software. Describe what your team needs to Claude, and Whisk runs it as a secure app your whole team signs in to.",
   "author": {
     "name": "Whisk",
     "email": "support@whisk.run",
