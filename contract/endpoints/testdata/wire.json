@@ -2333,6 +2333,9 @@
           "format": "date-time",
           "type": "string"
         },
+        "plan_next": {
+          "$ref": "#/$defs/apitypes.PlanNext"
+        },
         "promoted": {
           "$ref": "#/$defs/apitypes.BillingPromoted"
         },
@@ -8993,6 +8996,26 @@
         "name",
         "overage",
         "public"
+      ],
+      "type": "object"
+    },
+    "apitypes.PlanNext": {
+      "properties": {
+        "interval": {
+          "type": "string",
+          "x-type": "apitypes.Interval"
+        },
+        "name": {
+          "type": "string"
+        },
+        "plan": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "interval",
+        "name",
+        "plan"
       ],
       "type": "object"
     },

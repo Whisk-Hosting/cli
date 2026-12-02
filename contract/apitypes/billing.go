@@ -95,9 +95,10 @@ type FreeApp struct {
 	HeldBy   string `json:"held_by,omitempty"`
 }
 
-// Billing is GET /orgs/:org/billing. PlanEndsAt is when the plan ends and the business moves to
-// Free, while it is ending: a move to Free waits for the end of the period paid for; null when
-// the plan is not ending. Comp is set while Whisk gives the business its plan free of charge.
+// Billing is GET /orgs/:org/billing. PlanEndsAt is when the plan ends, while it is ending: a move
+// to Free, to a cheaper plan or from yearly to monthly waits for the end of the period paid for;
+// null when the plan is not ending. PlanNext is the paid plan the business moves to then, absent
+// when it moves to Free or nothing is ending. Comp is set while Whisk gives the business its plan free of charge.
 type Billing struct {
 	Plan         Plan             `json:"plan"`
 	Interval     Interval         `json:"interval"`
@@ -116,6 +117,7 @@ type Billing struct {
 	Timeline   Timeline        `json:"timeline"`
 	Trial      Trial           `json:"trial"`
 	PlanEndsAt *time.Time      `json:"plan_ends_at"`
+	PlanNext   *PlanNext       `json:"plan_next,omitempty"`
 	FreeApp    FreeApp         `json:"free_app"`
 	Comp       *BillingComp    `json:"comp,omitempty"`
 	Promoted   BillingPromoted `json:"promoted"`
@@ -187,6 +189,13 @@ type BillingComp struct {
 type PlanCheckout struct {
 	CheckoutURL string `json:"checkout_url"`
 	Plan        string `json:"plan"`
+}
+
+// PlanNext is the paid plan and interval a business moves to when its plan ends.
+type PlanNext struct {
+	Plan     string   `json:"plan"`
+	Name     string   `json:"name"`
+	Interval Interval `json:"interval"`
 }
 
 // PlanQuote answers GET /orgs/:org/billing/plan/quote?plan=&interval=: what moving to the plan
