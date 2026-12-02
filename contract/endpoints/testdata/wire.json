@@ -73,6 +73,26 @@
       ],
       "type": "object"
     },
+    "apitypes.AccessChoice": {
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "app_id": {
+          "type": "string"
+        },
+        "new_org": {
+          "$ref": "#/$defs/apitypes.NewAccessOrg"
+        },
+        "org_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "apitypes.AccessRequest": {
       "properties": {
         "grants": {
@@ -2879,6 +2899,63 @@
       ],
       "type": "object"
     },
+    "apitypes.ConnectDecision": {
+      "properties": {
+        "org": {
+          "$ref": "#/$defs/apitypes.Org"
+        },
+        "redirect": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "redirect"
+      ],
+      "type": "object"
+    },
+    "apitypes.ConnectInfo": {
+      "properties": {
+        "client": {
+          "type": "string"
+        },
+        "client_host": {
+          "type": "string"
+        },
+        "orgs": {
+          "items": {
+            "$ref": "#/$defs/apitypes.Org"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "client",
+        "client_host",
+        "orgs"
+      ],
+      "type": "object"
+    },
+    "apitypes.ConnectRequest": {
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/apitypes.AccessChoice"
+        },
+        "deny": {
+          "type": "boolean"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "access",
+        "params"
+      ],
+      "type": "object"
+    },
     "apitypes.Connection": {
       "properties": {
         "ai": {
@@ -4590,6 +4667,9 @@
     },
     "apitypes.DeviceApproveRequest": {
       "properties": {
+        "access": {
+          "$ref": "#/$defs/apitypes.AccessChoice"
+        },
         "agent": {
           "type": "string"
         },
@@ -4603,18 +4683,7 @@
           "type": "boolean"
         },
         "new_org": {
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "region": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "name"
-          ],
-          "type": "object"
+          "$ref": "#/$defs/apitypes.NewAccessOrg"
         },
         "org_id": {
           "type": "string"
@@ -4624,6 +4693,7 @@
         }
       },
       "required": [
+        "access",
         "user_code"
       ],
       "type": "object"
@@ -7571,6 +7641,17 @@
         "grants",
         "pending_invites",
         "unset_secrets"
+      ],
+      "type": "object"
+    },
+    "apitypes.NewAccessOrg": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
       ],
       "type": "object"
     },
@@ -12407,6 +12488,11 @@
         "$ref": "#/$defs/apitypes.Page[apitypes.Plan]"
       }
     },
+    "GET /v1/connect": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ConnectInfo"
+      }
+    },
     "GET /v1/device/{code}": {
       "answer": {
         "$ref": "#/$defs/apitypes.DeviceInfo"
@@ -13737,6 +13823,14 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.ClientErrorReport"
+      }
+    },
+    "POST /v1/connect": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ConnectDecision"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ConnectRequest"
       }
     },
     "POST /v1/device/approve": {

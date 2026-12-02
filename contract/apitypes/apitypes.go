@@ -612,8 +612,8 @@ type DeviceToken struct {
 	Scopes    []string     `json:"scopes,omitempty"`
 	Org       *Org         `json:"org,omitempty"`
 	User      *User        `json:"user,omitempty"`
-	// Orgs is, for a login for the whole account, the businesses recorded on it: the ones the
-	// person belonged to when they approved it (CONTROL-PLANE.md §4.4).
+	// Orgs is, for a login covering more than one business, the businesses it covers
+	// (CONTROL-PLANE.md §4.4).
 	Orgs []Org `json:"orgs,omitempty"`
 }
 
@@ -844,22 +844,21 @@ type DeployKeyResponse struct {
 	GitURL string `json:"git_url"`
 }
 
-// DeviceApproveRequest is POST /device/approve (session).
-// AllOrgs approves the login for the person's whole account: every org they belong to now, as
-// themselves, and never one they join later (CONTROL-PLANE.md §4.5). Otherwise org_id (with
-// app_id to narrow it to one app) or new_org names what the login is for. Agent is the name the
-// login goes by, as the person kept or changed it; empty keeps the name the agent gave.
+// DeviceApproveRequest is POST /device/approve (session): the person's decision on a code.
+// Access is which businesses the login acts in, chosen on the same screen as every other flow
+// that asks (CONTROL-PLANE.md §4.4, "Choosing businesses"). Agent is the name the login goes by,
+// as the person kept or changed it; empty keeps the name the agent gave.
 type DeviceApproveRequest struct {
-	UserCode string `json:"user_code"`
-	Agent    string `json:"agent,omitempty"`
-	AllOrgs  bool   `json:"all_orgs,omitempty"`
-	OrgID    string `json:"org_id,omitempty"`
-	AppID    string `json:"app_id,omitempty"`
-	NewOrg   *struct {
-		Name   string `json:"name"`
-		Region string `json:"region,omitempty"`
-	} `json:"new_org,omitempty"`
-	Deny bool `json:"deny,omitempty"`
+	UserCode string       `json:"user_code"`
+	Agent    string       `json:"agent,omitempty"`
+	Access   AccessChoice `json:"access"`
+	Deny     bool         `json:"deny,omitempty"`
+	// AllOrgs, OrgID, AppID and NewOrg are the choice as the device page released before Access
+	// sent it, read only when Access is empty. They leave once no released page sends them.
+	AllOrgs bool          `json:"all_orgs,omitempty"`
+	OrgID   string        `json:"org_id,omitempty"`
+	AppID   string        `json:"app_id,omitempty"`
+	NewOrg  *NewAccessOrg `json:"new_org,omitempty"`
 }
 
 // OrgHome is GET /orgs/:org/home: the one screen answering "is everything okay?".
