@@ -123,6 +123,7 @@ These paths are reserved on every app hostname and never reach the app:
 | `/.whisk/file/<id>` | Any uploaded file, whatever its type, opened under its own name and type, gzipped when it compresses, with `Link: <…>; rel="canonical"` when the upload names one: for anyone when the upload is public, else for people the app lets in. |
 | `/.whisk/img/<id>?w=&h=&fit=&format=` | An uploaded image in the size and format asked for. `X-Whisk-Image` says how: `kept` (made before, which includes the sizes the app's pages usually ask for, drawn once the upload passes its scan), `drawn` (made for this request) or `nearest` (the image has as many sizes as it may keep, so the nearest one answered). |
 | `/.whisk/bar.js` | The Whisk bar's script. |
+| `/.whisk/apps` | `{"apps":[{"name","product","url","current"}]}`: the business's copies of Whisk's products that the person signed in on this address may open, for a switcher between them. Anyone not signed in, and a customer, gets an empty list. |
 | `/.well-known/oauth-protected-resource`, and the same followed by `mcp.path` | The MCP server's OAuth metadata (RFC 9728), when the manifest names `mcp.path`; otherwise the app's own. |
 | either, with `exp`, `kid` and `sig` | A private upload for someone without a Whisk sign-in, through a link the app's server signed with `POST …/uploads/links` (CONTRACT.md §8). |
 
