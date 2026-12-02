@@ -1,9 +1,9 @@
 package doctor
 
 import (
-	"bytes"
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/spf13/viper"
 	"github.com/zricethezav/gitleaks/v8/config"
@@ -20,29 +20,47 @@ type secretHit struct {
 	Line int
 }
 
+// configs holds each .gitleaks.toml read, by its text: building gitleaks' rules compiles some
+// hundreds of patterns, a fifth of a second, and a process that checks many repositories (the
+// doctor's tests, the templates' checks) reads the same few. The rules are only read once made.
+var configs sync.Map // string -> config.Config
+
 func newDetector(r Repo) (*detect.Detector, error) {
-	v := viper.New()
-	v.SetConfigType("toml")
 	src := r.Read(".gitleaks.toml")
 	if src == nil {
 		src = []byte(config.DefaultConfig)
 	}
-	if err := v.ReadConfig(bytes.NewReader(src)); err != nil {
-		return nil, fmt.Errorf(".gitleaks.toml: %v", err)
-	}
-	var vc config.ViperConfig
-	if err := v.Unmarshal(&vc); err != nil {
-		return nil, fmt.Errorf(".gitleaks.toml: %v", err)
-	}
-	cfg, err := vc.Translate()
+	cfg, err := gitleaksConfig(string(src))
 	if err != nil {
-		return nil, fmt.Errorf(".gitleaks.toml: %v", err)
+		return nil, err
 	}
 	d := detect.NewDetector(cfg)
 	if r.Has(".gitleaksignore") {
 		_ = d.AddGitleaksIgnore(r.Dir + "/.gitleaksignore")
 	}
 	return d, nil
+}
+
+// gitleaksConfig is the rules a .gitleaks.toml's text makes, made once for each text.
+func gitleaksConfig(src string) (config.Config, error) {
+	if c, ok := configs.Load(src); ok {
+		return c.(config.Config), nil
+	}
+	v := viper.New()
+	v.SetConfigType("toml")
+	if err := v.ReadConfig(strings.NewReader(src)); err != nil {
+		return config.Config{}, fmt.Errorf(".gitleaks.toml: %v", err)
+	}
+	var vc config.ViperConfig
+	if err := v.Unmarshal(&vc); err != nil {
+		return config.Config{}, fmt.Errorf(".gitleaks.toml: %v", err)
+	}
+	cfg, err := vc.Translate()
+	if err != nil {
+		return config.Config{}, fmt.Errorf(".gitleaks.toml: %v", err)
+	}
+	configs.Store(src, cfg)
+	return cfg, nil
 }
 
 func secretFindings(r Repo) ([]secretHit, error) {

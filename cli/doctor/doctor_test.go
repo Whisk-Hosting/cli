@@ -469,10 +469,20 @@ func TestFixes(t *testing.T) {
 	}
 }
 
-// The templates pass doctor with zero warnings (CONTRACT.md §11).
+// The templates pass doctor with zero warnings (CONTRACT.md §11), and the canaries, which carry
+// findings of their own, still pass every security rule: agents copy both. Each is checked once,
+// since a doctor run over a template is most of a second under the race detector.
 func TestTemplatesAreClean(t *testing.T) {
-	for _, name := range []string{"typescript", "python", "go", "next", "astro", "shop", "site"} {
-		dir := filepath.Join("..", "..", "templates", name)
+	security := map[string]bool{"W094": true, "W096": true, "W097": true, "W098": true, "W099": true}
+	for _, c := range []struct {
+		name  string
+		clean bool
+	}{
+		{"typescript", true}, {"python", true}, {"go", true}, {"next", true}, {"astro", true},
+		{"shop", true}, {"site", true},
+		{"canary/typescript", false}, {"canary/python", false}, {"canary/go", false},
+	} {
+		dir := filepath.Join("..", "..", "templates", c.name)
 		if _, err := os.Stat(dir); err != nil {
 			t.Skipf("%s not present", dir)
 		}
@@ -483,10 +493,9 @@ func TestTemplatesAreClean(t *testing.T) {
 		for _, f := range rep.Findings {
 			// The TypeScript template runs from node_modules until it bundles its build
 			// (pull request #189 does); W104 is its one expected finding until then.
-			if name == "typescript" && f.Rule == "W104" {
-				continue
+			if c.clean && !(c.name == "typescript" && f.Rule == "W104") || security[f.Rule] {
+				t.Errorf("%s: %s %s %s:%d %s", c.name, f.Rule, f.Level, f.File, f.Line, f.Message)
 			}
-			t.Errorf("%s: %s %s %s:%d %s", name, f.Rule, f.Level, f.File, f.Line, f.Message)
 		}
 	}
 }

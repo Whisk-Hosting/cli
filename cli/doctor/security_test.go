@@ -1,9 +1,6 @@
 package doctor
 
 import (
-	"context"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -117,28 +114,6 @@ func TestRouteGlob(t *testing.T) {
 	for in, want := range cases {
 		if got := routeGlob(in); got != want {
 			t.Errorf("%s: %s, want %s", in, got, want)
-		}
-	}
-}
-
-// The templates are what agents copy, so none of the security rules may fire on them.
-func TestTemplatesPassSecurityRules(t *testing.T) {
-	root := filepath.Join("..", "..", "templates")
-	dirs := []string{"typescript", "python", "go", "next", "astro", "canary/typescript", "canary/python", "canary/go"}
-	for _, d := range dirs {
-		dir := filepath.Join(root, d)
-		if _, err := os.Stat(filepath.Join(dir, "whisk.yaml")); err != nil {
-			t.Skipf("templates not beside the CLI: %v", err)
-		}
-		rep, err := Run(context.Background(), Options{Dir: dir})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, f := range rep.Findings {
-			switch f.Rule {
-			case "W094", "W096", "W097", "W098", "W099":
-				t.Errorf("%s: %s %s:%d %s", d, f.Rule, f.File, f.Line, f.Message)
-			}
 		}
 	}
 }

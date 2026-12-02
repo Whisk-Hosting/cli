@@ -167,10 +167,8 @@ new login.`,
 					_ = s.store.Delete(config.PendingProfile(s.profile))
 					return output.New("TOKEN_EXPIRED", "The device code expired before it was approved.", "Run whisk login again for a new code.", nil)
 				}
-				select {
-				case <-s.ctx.Done():
-					return s.ctx.Err()
-				case <-time.After(interval):
+				if err := s.pause(interval); err != nil {
+					return err
 				}
 			}
 		},
@@ -546,4 +544,19 @@ func orgsArgs(_ *cobra.Command, args []string) error {
 	}
 	return output.New("INVALID_REQUEST", fmt.Sprintf("whisk orgs lists every org and takes no %q.", strings.Join(args, " ")),
 		"Run whisk orgs for the orgs the token can see; to work in one, pass --org <slug> to any command.", nil)
+}
+
+// pause waits d before the next poll, through env.RetryWait where a test sets one, or until the
+// command's context ends.
+func (s *session) pause(d time.Duration) error {
+	if s.env.RetryWait != nil {
+		s.env.RetryWait(d)
+		return nil
+	}
+	select {
+	case <-s.ctx.Done():
+		return s.ctx.Err()
+	case <-time.After(d):
+		return nil
+	}
 }

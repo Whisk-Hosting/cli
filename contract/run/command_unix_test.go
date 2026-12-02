@@ -17,7 +17,7 @@ import (
 func TestCommandKillsTheWholeGroupAtItsDeadline(t *testing.T) {
 	pidFile := t.TempDir() + "/child"
 	// The deadline leaves the shell time to record its child's pid before the group is killed.
-	cmd := Command(context.Background(), time.Second, "sh", "-c", "sleep 30 & echo $! > "+pidFile+"; wait")
+	cmd := Command(context.Background(), 300*time.Millisecond, "sh", "-c", "sleep 30 & echo $! > "+pidFile+"; wait")
 	start := time.Now()
 	err := cmd.Run()
 	if err == nil || time.Since(start) > 8*time.Second {

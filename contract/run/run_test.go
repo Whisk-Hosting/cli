@@ -199,7 +199,7 @@ func TestRetryOnlyWhatIsMarked(t *testing.T) {
 }
 
 func TestIdleEndsAQuietStream(t *testing.T) {
-	ctx, touch, stop := Idle(context.Background(), time.Second)
+	ctx, touch, stop := Idle(context.Background(), 200*time.Millisecond)
 	defer stop()
 	for range 3 {
 		time.Sleep(20 * time.Millisecond)

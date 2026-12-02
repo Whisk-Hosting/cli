@@ -111,7 +111,7 @@ func TestSkillCoreShipsEveryStarter(t *testing.T) {
 		yamlKeys("", doc, keys)
 		for key := range keys {
 			leaf := key[strings.LastIndex(key, ".")+1:]
-			if !keyWritten(leaf).MatchString(Skill) {
+			if !keyWritten(Skill, leaf) {
 				t.Errorf("templates/%s uses %s, which SKILL.md never names; keep it on the page every agent reads", name, key)
 			}
 		}

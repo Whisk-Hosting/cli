@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -38,9 +39,25 @@ func manifestKeys(t *testing.T) []string {
 	return keys
 }
 
-// keyWritten matches a manifest key written as YAML or in backticks.
-func keyWritten(leaf string) *regexp.Regexp {
-	return regexp.MustCompile("(?m)(^|[\\s{,`.-])" + regexp.QuoteMeta(leaf) + "(:|`)")
+// keyWritten reports whether text names a manifest key written as YAML or in backticks: the leaf
+// at a line's start or after a space, brace, comma, backtick, dot or dash, and followed by a colon
+// or a backtick. It looks with strings.Index, which stays quick under the race detector where a
+// regular expression per key does not.
+func keyWritten(text, leaf string) bool {
+	for at := 0; leaf != ""; {
+		i := strings.Index(text[at:], leaf)
+		if i < 0 {
+			return false
+		}
+		start, end := at+i, at+i+len(leaf)
+		before := start == 0 || strings.ContainsRune(" \t\n\f\r{,`.-", rune(text[start-1]))
+		after := end < len(text) && (text[end] == ':' || text[end] == '`')
+		if before && after {
+			return true
+		}
+		at = start + 1
+	}
+	return false
 }
 
 // TestSkillNamesEveryManifestKey holds the skill to CONTRACT.md §12: an agent learns every
@@ -50,7 +67,7 @@ func TestSkillNamesEveryManifestKey(t *testing.T) {
 	full := FullSkill()
 	for _, key := range manifestKeys(t) {
 		leaf := regexp.MustCompile(`[^.]+$`).FindString(key)
-		if !keyWritten(leaf).MatchString(full) {
+		if !keyWritten(full, leaf) {
 			t.Errorf("the skill never names %s; add it where an agent would look for it", key)
 		}
 	}
