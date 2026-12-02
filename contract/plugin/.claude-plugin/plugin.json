@@ -1,0 +1,26 @@
+{
+  "name": "whisk",
+  "displayName": "Whisk",
+  "version": "1.0.0",
+  "description": "The fastest, easiest way to get an AI-built web app, online shop or website live: Postgres, S3-compatible storage, central sign-in, scheduled jobs, secrets, email and backups come built in.",
+  "author": {
+    "name": "Whisk",
+    "email": "support@whisk.run",
+    "url": "https://whisk.run"
+  },
+  "homepage": "https://whisk.run",
+  "privacyPolicyUrl": "https://whisk.run/legal/privacy",
+  "repository": "https://github.com/Whisk-Hosting/cli",
+  "license": "MIT",
+  "keywords": [
+    "hosting",
+    "deploy",
+    "web app",
+    "website",
+    "postgres",
+    "crm",
+    "internal tools",
+    "online store",
+    "website migration"
+  ]
+}

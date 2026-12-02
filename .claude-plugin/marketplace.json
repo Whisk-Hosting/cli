@@ -1,0 +1,17 @@
+{
+  "name": "whisk",
+  "owner": {
+    "name": "Whisk",
+    "email": "support@whisk.run"
+  },
+  "metadata": {
+    "description": "Whisk's plugin: build web apps and websites with Claude and put them live on Whisk."
+  },
+  "plugins": [
+    {
+      "name": "whisk",
+      "source": "./contract/plugin",
+      "description": "Build web apps and websites with Claude and put them live on Whisk, with a database, sign-in, storage, scheduled jobs and backups built in."
+    }
+  ]
+}

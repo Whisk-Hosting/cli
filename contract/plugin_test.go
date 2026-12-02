@@ -257,3 +257,69 @@ func TestPluginSkills(t *testing.T) {
 		}
 	}
 }
+
+// TestClaudePlugin holds the Claude manifest and its folder to what Claude's plugin directory
+// blocks or holds for a reviewer, so a submission is not turned back for something checked here.
+func TestClaudePlugin(t *testing.T) {
+	var m struct {
+		Name          string                `json:"name"`
+		Version       string                `json:"version"`
+		Description   string                `json:"description"`
+		Author        struct{ Name string } `json:"author"`
+		License       string                `json:"license"`
+		PrivacyPolicy string                `json:"privacyPolicyUrl"`
+	}
+	if err := json.Unmarshal(readPluginFile(t, ".claude-plugin/plugin.json"), &m); err != nil {
+		t.Fatalf(".claude-plugin/plugin.json: %v", err)
+	}
+	if !regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`).MatchString(m.Name) {
+		t.Errorf("name %q must be lower-case letters, digits and hyphens, at most 64", m.Name)
+	}
+	for _, reserved := range []string{"claude", "anthropic", "official", "plugin", "mcp", "test"} {
+		if m.Name == reserved {
+			t.Errorf("name %q is reserved", m.Name)
+		}
+	}
+	if !regexp.MustCompile(`^\d+\.\d+\.\d+$`).MatchString(m.Version) || m.Description == "" || m.Author.Name == "" || m.License == "" {
+		t.Error("the manifest needs a semver version, a description, an author and a licence")
+	}
+	if !strings.HasPrefix(m.PrivacyPolicy, "https://") {
+		t.Errorf("privacyPolicyUrl %q must be an https address", m.PrivacyPolicy)
+	}
+
+	var s struct {
+		Servers map[string]struct {
+			Type    string            `json:"type"`
+			URL     string            `json:"url"`
+			Headers map[string]string `json:"headers"`
+		} `json:"mcpServers"`
+	}
+	if err := json.Unmarshal(readPluginFile(t, ".mcp.json"), &s); err != nil {
+		t.Fatalf(".mcp.json: %v", err)
+	}
+	for name, srv := range s.Servers {
+		if srv.Type != "http" || !strings.HasPrefix(srv.URL, "https://") || len(srv.Headers) > 0 {
+			t.Errorf("server %s must be http at an https address with no headers", name)
+		}
+	}
+
+	if words := len(strings.Fields(string(readPluginFile(t, "README.md")))); words < 40 {
+		t.Errorf("README.md has %d words; the directory needs at least 40", words)
+	}
+	_ = filepath.WalkDir("plugin", func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			t.Errorf("%s is a symlink, which the directory refuses", path)
+		}
+		if !strings.HasSuffix(path, ".png") && info.Size() > 256<<10 {
+			t.Errorf("%s is over 256 KiB", path)
+		}
+		return nil
+	})
+}
