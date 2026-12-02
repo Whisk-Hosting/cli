@@ -199,6 +199,7 @@ func checkParsed(t *testing.T, where string, s string, src []byte) {
 	}
 }
 
+// slow: parses and validates a manifest for each naughty string in each field
 func TestNaughtyManifestFields(t *testing.T) {
 	for _, field := range naughtyFieldSet {
 		for _, s := range naughty.Strings() {

@@ -358,6 +358,8 @@ func TestTailLogsStopsOnARefusal(t *testing.T) {
 	}
 }
 
+// slow: an idle deadline is real time, and a shorter one let a loaded builder count the stream idle
+// before its first event
 func TestStreamIdleDeadlineReconnects(t *testing.T) {
 	c, queries := sseServer(t,
 		sseConn{events: []string{`[{"at":"2026-10-07T09:00:00Z","line":"a"}]`}, hang: true},
@@ -383,6 +385,8 @@ func TestStreamIdleDeadlineReconnects(t *testing.T) {
 	}
 }
 
+// slow: an idle deadline is real time, and a shorter one let a loaded builder count the stream idle
+// before its first event
 func TestDeployEventsIdleIsUnavailable(t *testing.T) {
 	c, _ := sseServer(t, sseConn{events: []string{`{"deploy_id":"d1","status":"building"}`}, hang: true})
 	// Long enough that a loaded machine delivers the first event before the stream counts as idle.

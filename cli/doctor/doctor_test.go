@@ -471,7 +471,8 @@ func TestFixes(t *testing.T) {
 
 // The templates pass doctor with zero warnings (CONTRACT.md §11), and the canaries, which carry
 // findings of their own, still pass every security rule: agents copy both. Each is checked once,
-// since a doctor run over a template is most of a second under the race detector.
+// side by side, since a doctor run over a template is most of a second under the race detector.
+// slow: runs the whole doctor, gitleaks included, over every template and canary
 func TestTemplatesAreClean(t *testing.T) {
 	security := map[string]bool{"W094": true, "W096": true, "W097": true, "W098": true, "W099": true}
 	for _, c := range []struct {
@@ -482,21 +483,24 @@ func TestTemplatesAreClean(t *testing.T) {
 		{"shop", true}, {"site", true},
 		{"canary/typescript", false}, {"canary/python", false}, {"canary/go", false},
 	} {
-		dir := filepath.Join("..", "..", "templates", c.name)
-		if _, err := os.Stat(dir); err != nil {
-			t.Skipf("%s not present", dir)
-		}
-		rep, err := Run(context.Background(), Options{Dir: dir})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, f := range rep.Findings {
-			// The TypeScript template runs from node_modules until it bundles its build
-			// (pull request #189 does); W104 is its one expected finding until then.
-			if c.clean && !(c.name == "typescript" && f.Rule == "W104") || security[f.Rule] {
-				t.Errorf("%s: %s %s %s:%d %s", c.name, f.Rule, f.Level, f.File, f.Line, f.Message)
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := filepath.Join("..", "..", "templates", c.name)
+			if _, err := os.Stat(dir); err != nil {
+				t.Skipf("%s not present", dir)
 			}
-		}
+			rep, err := Run(context.Background(), Options{Dir: dir})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range rep.Findings {
+				// The TypeScript template runs from node_modules until it bundles its build
+				// (pull request #189 does); W104 is its one expected finding until then.
+				if c.clean && !(c.name == "typescript" && f.Rule == "W104") || security[f.Rule] {
+					t.Errorf("%s %s %s:%d %s", f.Rule, f.Level, f.File, f.Line, f.Message)
+				}
+			}
+		})
 	}
 }
 

@@ -182,6 +182,7 @@ func TestManagedMergeConflict(t *testing.T) {
 // names stays, and its record is gone. Changed after it was suggested, it is carried as any
 // change; a conflict elsewhere leaves the swap in the merge under way, which git merge --abort
 // puts back.
+// slow: real git repositories and merges
 func TestManagedMergeSwap(t *testing.T) {
 	st := &forkState{release: 2, changed: true}
 	srv := forkAPI(t, st)

@@ -65,6 +65,7 @@ func writeCommit(t *testing.T, dir, file, content, message string) string {
 
 // A teammate pushed a change to another file: whisk deploy rebases this copy's commit onto it
 // and pushes, so Whisk's main has both changes and the teammate's is kept.
+// slow: real git repositories, a push and a rebase
 func TestDeployCatchesUpWithATeammatesPush(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
 	defer srv.Close()
@@ -105,6 +106,7 @@ func TestDeployCatchesUpWithATeammatesPush(t *testing.T) {
 
 // Both changed the same line: the rebase conflicts, is aborted, and the answer is PUSH_BEHIND
 // naming the file, with this copy exactly as it was and nothing pushed.
+// slow: real git repositories and pushes
 func TestDeployBehindWithAConflictLeavesTheCopyAlone(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
 	defer srv.Close()
@@ -142,6 +144,7 @@ func TestDeployBehindWithAConflictLeavesTheCopyAlone(t *testing.T) {
 
 // This copy's commit is already on another remote: rebasing it would fork that history, so the
 // answer is PUSH_BEHIND telling the agent to merge.
+// slow: real git repositories and pushes
 func TestDeployBehindWithSharedCommitsDoesNotRebase(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
 	defer srv.Close()
@@ -171,6 +174,7 @@ func TestDeployBehindWithSharedCommitsDoesNotRebase(t *testing.T) {
 }
 
 // --branch main from another branch: only the checked-out branch is brought up to date.
+// slow: real git repositories and pushes
 func TestDeployBehindOnABranchNotCheckedOut(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
 	defer srv.Close()

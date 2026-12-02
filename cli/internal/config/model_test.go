@@ -17,6 +17,7 @@ import (
 // its profile and never over it, a delete forgets one profile only, a missing config file is
 // the defaults and an empty API or profile reads as the default, and a binding without an org
 // or an app does not count as one (HARNESS.md §8.5).
+// slow: a state machine that writes and reads the credentials and config files each step
 func TestCredentialStoreStateMachine(t *testing.T) {
 	root := t.TempDir()
 	n := 0

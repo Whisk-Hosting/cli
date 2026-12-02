@@ -63,9 +63,11 @@ func TestDefaultTransportIsHonoured(t *testing.T) {
 // A socket that is served a moment after the call starts is reached within the call's deadline;
 // one that never is fails when the deadline does; any other dial error fails at once.
 func TestDialSocketWaitsForItsSocket(t *testing.T) {
+	defer func(w []time.Duration) { SocketWaits = w }(SocketWaits)
+	SocketWaits = []time.Duration{10 * time.Millisecond}
 	path := filepath.Join(t.TempDir(), "agent.sock")
 	go func() {
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(50 * time.Millisecond)
 		l, err := net.Listen("unix", path)
 		if err != nil {
 			t.Error(err)
@@ -86,17 +88,17 @@ func TestDialSocketWaitsForItsSocket(t *testing.T) {
 	defer cancel()
 	c, err := DialSocket(path, time.Second)(ctx, "", "")
 	if err != nil {
-		t.Fatalf("the socket served after 250 ms: %v", err)
+		t.Fatalf("the socket served after 50 ms: %v", err)
 	}
 	c.Close()
 
-	ctx, cancel = context.WithTimeout(context.Background(), 300*time.Millisecond)
+	ctx, cancel = context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	start := time.Now()
 	if _, err := DialSocket(filepath.Join(t.TempDir(), "never.sock"), time.Second)(ctx, "", ""); !errors.Is(err, syscall.ENOENT) {
 		t.Errorf("a socket never served: %v", err)
 	}
-	if took := time.Since(start); took < 250*time.Millisecond || took > 2*time.Second {
+	if took := time.Since(start); took < 90*time.Millisecond || took > 2*time.Second {
 		t.Errorf("gave up after %v, want the call's deadline", took)
 	}
 

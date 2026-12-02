@@ -117,7 +117,7 @@ func TestCallSendsToTheApp(t *testing.T) {
 		case "/app/bad":
 			writeJSON(w, 400, map[string]any{"errors": []any{map[string]any{"message": "title is required"}}})
 		case "/app/slow":
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 			writeJSON(w, 200, map[string]any{})
 			close(slowDone)
 		case "/app/moved":

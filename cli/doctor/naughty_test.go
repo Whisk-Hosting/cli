@@ -77,6 +77,7 @@ func checkReport(t *testing.T, s string, rep Report, r Repo) {
 // Doctor reads a repository written by anyone: naughty strings in the manifest, in file names
 // and in code give findings from the rule table and never a panic. Tests in this package do not
 // run in parallel, so swapping the rule table is safe.
+// slow: runs the whole rule table over a repository for each naughty string
 func TestNaughtyDoctor(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		q, _ := yaml.Marshal(s)
