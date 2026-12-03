@@ -88,6 +88,15 @@ type Trial struct {
 	EndsAt *time.Time `json:"ends_at,omitempty"`
 }
 
+// BillingPrivate is the private start as the business reads it: Ended once its first Days are
+// over, from EndsAt, when its apps pause until it picks a plan; EndsAt is absent when the plan
+// sets no such days.
+type BillingPrivate struct {
+	EndsAt *time.Time `json:"ends_at,omitempty"`
+	Days   int64      `json:"days,omitempty"`
+	Ended  bool       `json:"ended"`
+}
+
 // FreeApp is whether the business has the free app; HeldBy names the business that has it in
 // its place when it does not (CONTROL-PLANE.md §6.1, §6.15).
 type FreeApp struct {
@@ -113,14 +122,20 @@ type Billing struct {
 	Canary       bool             `json:"canary,omitempty"`
 	// Own is set on one of Whisk's own businesses, which is never billed and has the top
 	// plan's features without its counts (CONTROL-PLANE.md §6.15).
-	Own        bool            `json:"own,omitempty"`
-	Timeline   Timeline        `json:"timeline"`
-	Trial      Trial           `json:"trial"`
-	PlanEndsAt *time.Time      `json:"plan_ends_at"`
-	PlanNext   *PlanNext       `json:"plan_next,omitempty"`
-	FreeApp    FreeApp         `json:"free_app"`
-	Comp       *BillingComp    `json:"comp,omitempty"`
-	Promoted   BillingPromoted `json:"promoted"`
+	Own        bool       `json:"own,omitempty"`
+	Timeline   Timeline   `json:"timeline"`
+	Trial      Trial      `json:"trial"`
+	PlanEndsAt *time.Time `json:"plan_ends_at"`
+	PlanNext   *PlanNext  `json:"plan_next,omitempty"`
+	FreeApp    FreeApp    `json:"free_app"`
+	// Private is set while the business is on the private start: open only to its members, with
+	// no custom domain, until it picks a plan (DESIGN.md §11).
+	Private *BillingPrivate `json:"private,omitempty"`
+	// StartedPrivate is set on a business that started private: with no paid plan it is on the
+	// private start again, never on Free.
+	StartedPrivate bool            `json:"started_private,omitempty"`
+	Comp           *BillingComp    `json:"comp,omitempty"`
+	Promoted       BillingPromoted `json:"promoted"`
 	// Boosted is the business's boosted apps in force and the monthly price of Boost on each.
 	Boosted BillingPromoted `json:"boosted"`
 	// Licences is the monthly licences of the business's copies of priced demos that have not

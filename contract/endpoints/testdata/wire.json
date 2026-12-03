@@ -2389,11 +2389,17 @@
         "plan_next": {
           "$ref": "#/$defs/apitypes.PlanNext"
         },
+        "private": {
+          "$ref": "#/$defs/apitypes.BillingPrivate"
+        },
         "promoted": {
           "$ref": "#/$defs/apitypes.BillingPromoted"
         },
         "referrals": {
           "$ref": "#/$defs/apitypes.BillingReferrals"
+        },
+        "started_private": {
+          "type": "boolean"
         },
         "timeline": {
           "$ref": "#/$defs/apitypes.Timeline"
@@ -2497,6 +2503,24 @@
         "id",
         "monthly_cents",
         "status"
+      ],
+      "type": "object"
+    },
+    "apitypes.BillingPrivate": {
+      "properties": {
+        "days": {
+          "type": "integer"
+        },
+        "ended": {
+          "type": "boolean"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ended"
       ],
       "type": "object"
     },

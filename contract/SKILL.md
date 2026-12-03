@@ -18,8 +18,8 @@ Do these in order, before writing any of their app:
 2. `whisk login --agent "<your name>"`. Show the person the link and code at once, while they
    are still watching, then run the `whisk login --resume` command it prints.
 3. In an empty folder named for the app (the name becomes its address):
-   `whisk init --template ts` (or `py`, `go`, `next`, `astro`). If it prints `FREE_APP_TAKEN`
-   or `PLAN_LIMIT_APPS`, tell the person before going further.
+   `whisk init --template ts` (or `py`, `go`, `next`, `astro`). If it prints `FREE_APP_TAKEN`,
+   `PRIVATE_START_ENDED` or `PLAN_LIMIT_APPS`, tell the person before going further.
 4. `whisk deploy -m "Starter"`, about a minute, and give the person the address it prints.
 5. Build what they asked for on top of the starter, deploying each piece as it works. Read §2
    before writing code, and the sections below as the app needs them: sign-in §4, data §5,
@@ -522,6 +522,10 @@ ever receives requests with a `team` or `customer` identity (or `service`, for p
 deliveries and app-to-app calls); the platform has already redirected browsers to login and
 answered API clients 401. A public route receives `anonymous` when nobody is signed in and the
 full identity when someone is.
+
+A business on the private start, before it picks a plan, serves every route only to its signed-in
+members: `routes.public`, customer sign-in and custom domains take effect once it has a plan.
+Declare them as the app will need them; nothing in the app changes when the business picks one.
 
 Someone not signed in is rate limited by their network address, which an office shares. When the
 app's own clients (a desktop or phone install that signs its requests itself) call public routes,

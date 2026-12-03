@@ -356,6 +356,22 @@ Fix: Ask an owner to choose a paid plan on the business's billing page. Preview 
 {"error":{"code":"FREE_APP_TAKEN","message":"Acme Labs has no free app: each person and each work email domain gets one, and Acme Ltd already has it.","fix":"Choose a paid plan for Acme Labs on its billing page. Preview deployments remain available.","docs":"https://skill.whisk.run/errors/FREE_APP_TAKEN","details":{"held_by":"Acme Ltd"}}}
 ```
 
+## PRIVATE_START_ENDED
+
+Status: 402 · Surface: api, git, cli
+
+When: a production deploy, or making an app the active one, in a business on the private start
+once its first days of building privately are over (the plan's `private_days`, counted from when
+the business was created). Its apps are paused and serve nobody, with their code and data kept;
+a push to the default branch is stored and builds nothing. They go live with what was pushed as
+soon as the business picks a plan. `details.private_days` is how many days it had.
+
+Fix: Ask an owner to pick a plan on the business's billing page. Preview deployments keep working meanwhile.
+
+```json
+{"error":{"code":"PRIVATE_START_ENDED","message":"Acme's apps are paused until it picks a plan.","fix":"Pick a plan for Acme on its billing page. Preview deployments keep working.","docs":"https://skill.whisk.run/errors/PRIVATE_START_ENDED","details":{"plan":"private","private_days":7}}}
+```
+
 ## PLAN_LIMIT_MEMBERS
 
 Status: 402 · Surface: api
