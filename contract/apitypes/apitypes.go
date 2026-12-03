@@ -19,10 +19,13 @@ type Page[T any] struct {
 
 // Org is an organization. Role is the caller's role when they are a member.
 type Org struct {
-	ID          string         `json:"id"`
-	Slug        string         `json:"slug"`
-	Name        string         `json:"name"`
-	Plan        string         `json:"plan"`
+	ID   string `json:"id"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+	Plan string `json:"plan"`
+	// PlanName is the plan's name as customers read it, the same one its emails and invoices
+	// use. A plan id is never a label: a version no longer sold has an id such as starter-1.
+	PlanName    string         `json:"plan_name,omitempty"`
 	Status      status.Org     `json:"status"` // pending | active | frozen | shredding | shredded
 	Region      string         `json:"region"`
 	Role        Role           `json:"role,omitempty"`

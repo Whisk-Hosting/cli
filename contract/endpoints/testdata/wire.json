@@ -8054,6 +8054,9 @@
         "plan": {
           "type": "string"
         },
+        "plan_name": {
+          "type": "string"
+        },
         "region": {
           "type": "string"
         },
