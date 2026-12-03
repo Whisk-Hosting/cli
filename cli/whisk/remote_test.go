@@ -495,7 +495,7 @@ func runRemoteWith(t *testing.T, goos, stdin, dir, api string, git gitcmd.Runner
 	var out, errb bytes.Buffer
 	env := map[string]string{"WHISK_API": api, "WHISK_TOKEN": "whsk_agent_test", "WHISK_AGENT": "claude"}
 	e := Env{Stdout: &out, Stderr: &errb, Stdin: strings.NewReader(stdin), Dir: dir, ConfigDir: t.TempDir(), Store: &memStore{m: map[string]config.Credential{}}, Git: git, GOOS: goos, Getenv: func(k string) string { return env[k] }, RetryWait: func(time.Duration) {}}
-	code := Run(context.Background(), args, e)
+	code := runAs(context.Background(), args, e)
 	r := result{Code: code, Stdout: out.String(), Stderr: errb.String()}
 	lines := jsonLines(r.Stdout)
 	if len(lines) > 0 {
@@ -1400,4 +1400,23 @@ func TestDeployBuildDeploysItAsItIs(t *testing.T) {
 	if len(git.calls) != 0 {
 		t.Fatalf("deploy --build ran git: %v", git.calls)
 	}
+}
+
+// runOperatorProgram runs the second program in the tests that build it (operator_run_test.go),
+// and is nil otherwise.
+var runOperatorProgram func(context.Context, []string, Env) int
+
+// runAs runs args as whisk, or, when its first word is operator and the second program is built,
+// the rest as that program, so a test names which program it runs in its arguments.
+func runAs(ctx context.Context, args []string, e Env) int {
+	for i, a := range args {
+		if strings.HasPrefix(a, "-") {
+			continue
+		}
+		if a == "operator" && runOperatorProgram != nil {
+			return runOperatorProgram(ctx, append(append([]string{}, args[:i]...), args[i+1:]...), e)
+		}
+		break
+	}
+	return Run(ctx, args, e)
 }

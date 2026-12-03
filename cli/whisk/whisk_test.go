@@ -49,7 +49,7 @@ func runCLI(t *testing.T, dir string, env map[string]string, store config.Store,
 		store = &memStore{m: map[string]config.Credential{}}
 	}
 	e := Env{Stdout: &out, Stderr: &errb, Dir: dir, ConfigDir: t.TempDir(), Store: store, Getenv: func(k string) string { return env[k] }, RetryWait: func(time.Duration) {}}
-	code := Run(context.Background(), args, e)
+	code := runAs(context.Background(), args, e)
 	r := result{Code: code, Stdout: out.String(), Stderr: errb.String()}
 	if strings.HasPrefix(strings.TrimSpace(r.Stdout), "{") {
 		_ = json.Unmarshal([]byte(strings.SplitN(r.Stdout, "\n", 2)[0]), &r.JSON)

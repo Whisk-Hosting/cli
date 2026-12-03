@@ -90,7 +90,7 @@ func TestTriedOutput(t *testing.T) {
 		{"something else", "hello\n", nil, `it printed "hello" instead of its version`},
 		{"nothing", "", nil, `it printed "" instead of its version`},
 	} {
-		err := triedOutput([]byte(c.out), c.err)
+		err := triedOutput("whisk", []byte(c.out), c.err)
 		if (c.want == "") != (err == nil) || (err != nil && err.Error() != c.want) {
 			t.Errorf("%s: got %v, want %q", c.name, err, c.want)
 		}

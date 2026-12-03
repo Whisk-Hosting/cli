@@ -94,24 +94,40 @@ type session struct {
 	// followsData is set while whisk rollback --data follows its deploy, whose summary says
 	// where the data stands.
 	followsData bool
+	// name is the program running, whisk unless another program is built on these commands: it
+	// prints it in its version line and checks it in a binary an update is about to install.
+	name string
+}
+
+// program is the name the session's program goes by, whisk unless it says otherwise.
+func (s *session) program() string {
+	if s.name == "" {
+		return "whisk"
+	}
+	return s.name
 }
 
 // Run executes args and returns the exit code. Nothing is written except through env.
 func Run(ctx context.Context, args []string, env Env) int {
+	return runProgram(ctx, args, env, "whisk", newRoot)
+}
+
+// runProgram executes args against the command tree build makes, as the program name.
+func runProgram(ctx context.Context, args []string, env Env, name string, build func(*session) *cobra.Command) int {
 	if env.Getenv == nil {
 		env.Getenv = os.Getenv
 	}
 	if env.Stdin == nil {
 		env.Stdin = strings.NewReader("")
 	}
-	s := &session{ctx: ctx, env: env, git: env.Git, update: &output.UpdateCheck{Current: Version}}
+	s := &session{ctx: ctx, env: env, git: env.Git, update: &output.UpdateCheck{Current: Version}, name: name}
 	if s.git == nil {
 		s.git = gitcmd.Exec{}
 	}
 	// A flag or command error surfaces before the session is set up; the printer must already
 	// have its streams, or the error itself would crash.
 	s.printer = output.Printer{Out: env.Stdout, Err: env.Stderr, Version: Version, Update: s.update}
-	root := newRoot(s)
+	root := build(s)
 	markUsage(root)
 	// A word after a command that only groups others prints that command's help and succeeds;
 	// it is still a command the caller expected (CLI.md §7), so note the help being shown.
@@ -250,7 +266,6 @@ func newRoot(s *session) *cobra.Command {
 	)
 	// whisk restart is whisk apps restart, beside whisk pause and whisk resume.
 	root.AddCommand(restartCmd(s))
-	root.AddCommand(privateCmds(s)...)
 	aliasLookups(root)
 	root.CompletionOptions.HiddenDefaultCmd = false
 	// whisk --version answers what whisk version does, since agents reach for the flag first.
@@ -374,7 +389,8 @@ func sameAPI(a, b string) bool {
 // newClient builds an API client that reports the platform's served CLI version.
 func (s *session) newClient(base, token string) *api.Client {
 	c := api.New(base, token, s.env.Getenv("WHISK_AGENT"), Version)
-	if followsPublicRelease() {
+	// The platform's served version is the public whisk's, which no other program follows.
+	if s.program() == "whisk" {
 		c.OnCLIVersion = s.update.SetLatest
 	}
 	if wait := s.env.RetryWait; wait != nil {

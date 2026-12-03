@@ -31,9 +31,6 @@ func updateCmd(s *session) *cobra.Command {
 		Short: "Self-update from the platform, with checksum and signature verification",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if done, err := privateUpdate(s, check); done || err != nil {
-				return err
-			}
 			base := s.releaseBase()
 			served, err := s.fetchText(base + "/VERSION")
 			if err != nil {
@@ -265,18 +262,19 @@ func (s *session) tryBinary(path string) error {
 		}
 	}
 	out, err := try(s.ctx, path, "version")
-	return triedOutput(out, err)
+	return triedOutput(s.program(), out, err)
 }
 
-// triedOutput judges a trial run: it must exit cleanly and print the version line.
-func triedOutput(out []byte, err error) error {
+// triedOutput judges a trial run: it must exit cleanly and print the version line of program, so
+// one program never installs the other in its place.
+func triedOutput(program string, out []byte, err error) error {
 	if err != nil {
 		if msg := strings.TrimSpace(string(out)); msg != "" {
 			return fmt.Errorf("%w: %s", err, shortLine(msg))
 		}
 		return err
 	}
-	if !strings.HasPrefix(strings.TrimSpace(string(out)), "whisk ") {
+	if !strings.HasPrefix(strings.TrimSpace(string(out)), program+" ") {
 		return fmt.Errorf("it printed %q instead of its version", shortLine(strings.TrimSpace(string(out))))
 	}
 	return nil

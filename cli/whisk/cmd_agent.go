@@ -26,7 +26,7 @@ func versionCmd(s *session) *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s.printer.Result(map[string]any{"conventions": contract.Version}, func(w io.Writer) {
-				fmt.Fprintf(w, "whisk %s (api %s, conventions %d)\n", Version, output.APIVersion, contract.Version)
+				fmt.Fprintf(w, "%s %s (api %s, conventions %d)\n", s.program(), Version, output.APIVersion, contract.Version)
 			})
 			return nil
 		},
