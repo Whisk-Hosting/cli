@@ -31,6 +31,9 @@ type Page struct {
 	// Offer is one line under the paragraphs that leads with a link, for the waking page's
 	// upgrade line; nil leaves it out. Its URL must be an https address.
 	Offer *Offer
+	// Account names who the browser is signed in as, with a link to sign in as someone else, on
+	// a refusal; nil leaves it out. Its SwitchURL must be an https address.
+	Account *Account
 	// Script is inline JavaScript run at the end of the page (the waking page's readiness poll),
 	// and NoScript the line shown instead when scripts are off.
 	Script   string
@@ -111,6 +114,12 @@ func (p Page) script() string {
 	return out + p.Script
 }
 
+// Account is the signed-in line of a refusal: "Signed in as <Email> · Switch account".
+type Account struct {
+	Email     string
+	SwitchURL string
+}
+
 // Offer is a link followed by the rest of its sentence: "<Link> <Rest>".
 type Offer struct {
 	Link string
@@ -135,6 +144,7 @@ const style = `:root{color-scheme:light}*{box-sizing:border-box}` +
 	`.offer{margin:1.25rem 0 0;padding:.75rem 1rem;background:#fdf6e3;border-left:3px solid #e3a92b;` +
 	`border-radius:6px;color:#14213d;font-size:.95rem}.offer a{color:#8a5a00;font-weight:600}` +
 	`code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;color:#14213d}` +
+	`.account{margin-top:1.25rem;color:#14213d}.account a{color:#8a5a00;font-weight:600}` +
 	`.spin{width:2rem;height:2rem;margin:0 0 1.25rem;border:3px solid #f3e2b0;border-top-color:#e3a92b;` +
 	`border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}` +
 	`@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}` +
@@ -157,6 +167,7 @@ const plainStyle = `:root{color-scheme:light}*{box-sizing:border-box}` +
 	`p{margin:.5rem 0;color:#57606a}` +
 	`.small{margin-top:1.25rem;padding-top:1rem;border-top:1px solid #d8dee4;font-size:.8rem}` +
 	`code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;color:#1f2328}` +
+	`.account{margin-top:1.25rem;color:#1f2328}.account a{color:#1f2328;font-weight:600}` +
 	`.spin{width:2rem;height:2rem;margin:0 0 1.25rem;border:3px solid #d8dee4;border-top-color:#57606a;` +
 	`border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}` +
 	`@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}` +
@@ -203,6 +214,13 @@ func Render(p Page) string {
 		b.WriteString(`<p class="offer"><a href="` + esc(o.URL) + `">` + esc(o.Link) + `</a>`)
 		if o.Rest != "" {
 			b.WriteString(` ` + esc(o.Rest))
+		}
+		b.WriteString(`</p>`)
+	}
+	if a := p.Account; a != nil && a.Email != "" {
+		b.WriteString(`<p class="account">Signed in as <strong>` + esc(a.Email) + `</strong>`)
+		if strings.HasPrefix(a.SwitchURL, "https://") {
+			b.WriteString(` · <a href="` + esc(a.SwitchURL) + `">Switch account</a>`)
 		}
 		b.WriteString(`</p>`)
 	}
