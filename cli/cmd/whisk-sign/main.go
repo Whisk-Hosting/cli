@@ -1,5 +1,6 @@
 // whisk-sign is the release signing tool `make cli-dist` and `make release-key` run: it makes
-// an Ed25519 key pair and signs SHA256SUMS with it (CLI.md §2). Not shipped to users.
+// an Ed25519 key pair, signs SHA256SUMS with it, and writes the release's SBOM and signed
+// provenance (CLI.md §2). Not shipped to users.
 package main
 
 import (
@@ -26,8 +27,12 @@ func run(args []string) error {
 		return verify(args[1], args[2], args[3])
 	case len(args) == 3 && args[0] == "sign":
 		return sign(args[1], args[2])
+	case len(args) == 4 && args[0] == "sbom":
+		return sbom(args[1], args[2], args[3])
+	case len(args) == 5 && args[0] == "provenance":
+		return provenance(args[1], args[2], args[3], args[4])
 	}
-	return fmt.Errorf("usage: whisk-sign keygen <key file> | whisk-sign pubkey <key file> | whisk-sign sign <key file> <file to sign> | whisk-sign verify <public key> <file> <signature file>")
+	return fmt.Errorf("usage: whisk-sign keygen <key file> | whisk-sign pubkey <key file> | whisk-sign sign <key file> <file to sign> | whisk-sign verify <public key> <file> <signature file> | whisk-sign sbom <dist dir> <version> <released> | whisk-sign provenance <key file> <dist dir> <version> <released>")
 }
 
 // keygen writes the private key to path (mode 0600, refusing to overwrite) and prints the
