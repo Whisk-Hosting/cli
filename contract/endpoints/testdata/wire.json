@@ -7266,6 +7266,35 @@
       ],
       "type": "object"
     },
+    "apitypes.LogHiding": {
+      "properties": {
+        "card_numbers": {
+          "type": "boolean"
+        },
+        "email_addresses": {
+          "type": "boolean"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "patterns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "card_numbers",
+        "email_addresses",
+        "fields",
+        "patterns"
+      ],
+      "type": "object"
+    },
     "apitypes.LogHour": {
       "properties": {
         "at": {
@@ -8227,6 +8256,9 @@
         "invoice_email": {
           "type": "string"
         },
+        "log_hiding": {
+          "$ref": "#/$defs/apitypes.LogHiding"
+        },
         "not_emailed": {
           "items": {
             "type": "string"
@@ -8261,6 +8293,7 @@
       },
       "required": [
         "db_access",
+        "log_hiding",
         "notifications",
         "passkeys_required",
         "slack_webhook_set",
@@ -8276,6 +8309,9 @@
         },
         "invoice_email": {
           "type": "string"
+        },
+        "log_hiding": {
+          "$ref": "#/$defs/apitypes.LogHiding"
         },
         "notifications": {
           "additionalProperties": {

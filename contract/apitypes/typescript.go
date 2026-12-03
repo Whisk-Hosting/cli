@@ -197,7 +197,7 @@ var baseWire = []any{
 	// org.go
 	DeletedApp{}, Branch{}, StartPreviewRequest{}, StartedPreview{}, OrgDomain{}, OrgDomainApp{},
 	OrgDomainRequest{}, MintedToken{}, Demo{}, DemoRequest{}, DemoPeopleRequest{}, DemoPerson{}, DemoCopy{}, DemoOffer{}, DemoBusiness{}, DemoCopyRequest{}, NewDemoBusiness{},
-	OrgSettings{}, SSOSettings{}, DNSRecord{}, OrgSettingsRequest{}, SSORequest{},
+	OrgSettings{}, SSOSettings{}, LogHiding{}, DNSRecord{}, OrgSettingsRequest{}, SSORequest{},
 	Preferences{}, Trust{}, TrustBackups{}, TrustAccess{}, TrustStatus{}, Export{},
 	AccountExport{}, ExportProfile{}, ExportMembership{}, ExportSession{}, ExportPasskey{},
 	ExportToken{}, ExportAuditEvent{}, ExportFeedback{}, LastOwnerOrg{}, PersonRequest{}, PersonRequestAnswer{},

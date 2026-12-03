@@ -269,6 +269,18 @@ type OrgSettings struct {
 	// the routing says (CONTROL-PLANE.md §6.14 "Customer email"); they still reach the dashboard,
 	// Slack and the webhook.
 	NotEmailed []string `json:"not_emailed,omitempty"`
+	// LogHiding is what the business's apps' logs hide besides its secrets (contract/loghide).
+	LogHiding LogHiding `json:"log_hiding"`
+}
+
+// LogHiding is a business's own rules for its logs (contract/loghide): field names whose values
+// are hidden, patterns (# a digit, ? a letter), and whether card numbers and email addresses
+// are hidden.
+type LogHiding struct {
+	Fields         []string `json:"fields"`
+	Patterns       []string `json:"patterns"`
+	CardNumbers    bool     `json:"card_numbers"`
+	EmailAddresses bool     `json:"email_addresses"`
 }
 
 // SSOSettings is the org's single sign-on, without its client secret. Verified is true once the
@@ -309,6 +321,8 @@ type OrgSettingsRequest struct {
 	PasskeysRequired *bool `json:"passkeys_required,omitempty"`
 	// SpendCapCents sets the spending limit: whole dollars, from $1 to $100,000.
 	SpendCapCents *int64 `json:"spend_cap_cents,omitempty"`
+	// LogHiding replaces what the apps' logs hide besides the secrets.
+	LogHiding *LogHiding `json:"log_hiding,omitempty"`
 }
 
 // SSORequest carries the client secret once, on the way in; without it the kept one stays.
