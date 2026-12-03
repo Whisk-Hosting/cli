@@ -905,6 +905,19 @@ Fix: Start a workspace of your own at https://whisk.run/start to build and chang
 {"error":{"code":"SHOWCASE_LOOK_ONLY","message":"This is a sample business to look around, so nothing in it can be changed.","fix":"Start a workspace of your own at https://whisk.run/start to build and change apps.","docs":"https://skill.whisk.run/errors/SHOWCASE_LOOK_ONLY","details":{"route":"POST /v1/orgs/{org}/apps/{app}/deploys"}}}
 ```
 
+## ORG_SHOWCASE
+
+Status: 404 · Surface: api
+
+When: a person signed in opened the sample business from Whisk's homepage by its address,
+without the homepage's link, and is not on its team. Anyone can look around it from the link.
+
+Fix: Open https://auth.whisk.run/session/showcase to look around it.
+
+```json
+{"error":{"code":"ORG_SHOWCASE","message":"Summit Builders is Whisk's sample workspace, which anyone can look around from its own link.","fix":"Open https://auth.whisk.run/session/showcase to look around it.","docs":"https://skill.whisk.run/errors/ORG_SHOWCASE","details":{"url":"https://auth.whisk.run/session/showcase"}}}
+```
+
 ## SHOWCASE_CLOSED
 
 Status: 404 · Surface: auth

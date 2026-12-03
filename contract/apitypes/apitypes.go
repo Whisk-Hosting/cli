@@ -510,11 +510,16 @@ type Whoami struct {
 
 // WhoamiShowcase is the business a showcase visitor looks around, and where they leave it and
 // where they start a workspace of their own.
+// Alongside is true when the browser is signed in as a person who is not on the business's team:
+// the pass shows the business on its own pages, and the person is themselves everywhere else.
+// Business is then the business as the visitor sees it, for the dashboard's sidebar on its pages.
 type WhoamiShowcase struct {
-	Org      string `json:"org"`
-	Name     string `json:"name"`
-	LeaveURL string `json:"leave_url"`
-	StartURL string `json:"start_url"`
+	Org       string `json:"org"`
+	Name      string `json:"name"`
+	LeaveURL  string `json:"leave_url"`
+	StartURL  string `json:"start_url"`
+	Alongside bool   `json:"alongside,omitempty"`
+	Business  *Org   `json:"business,omitempty"`
 }
 
 // NotInLogin is a business the person belongs to that the login in use does not cover: its

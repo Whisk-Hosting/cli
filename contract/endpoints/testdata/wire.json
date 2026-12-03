@@ -12231,6 +12231,12 @@
     },
     "apitypes.WhoamiShowcase": {
       "properties": {
+        "alongside": {
+          "type": "boolean"
+        },
+        "business": {
+          "$ref": "#/$defs/apitypes.Org"
+        },
         "leave_url": {
           "type": "string"
         },
