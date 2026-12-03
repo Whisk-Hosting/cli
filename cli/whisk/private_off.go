@@ -17,5 +17,9 @@ func privateFeedbackCmds(*session, *cobra.Command, *api.FeedbackQuery) []*cobra.
 	return nil
 }
 
+// followsPublicRelease is true in the public CLI: the platform's served version is the one whisk
+// update installs, so a different one is worth saying (CLI.md §4).
+func followsPublicRelease() bool { return true }
+
 // privateUpdate leaves whisk update to the public release in the public CLI (CLI.md §2).
 func privateUpdate(*session, bool) (bool, error) { return false, nil }

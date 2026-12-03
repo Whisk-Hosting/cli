@@ -374,7 +374,9 @@ func sameAPI(a, b string) bool {
 // newClient builds an API client that reports the platform's served CLI version.
 func (s *session) newClient(base, token string) *api.Client {
 	c := api.New(base, token, s.env.Getenv("WHISK_AGENT"), Version)
-	c.OnCLIVersion = s.update.SetLatest
+	if followsPublicRelease() {
+		c.OnCLIVersion = s.update.SetLatest
+	}
 	if wait := s.env.RetryWait; wait != nil {
 		c.Sleep = func(ctx context.Context, d time.Duration) error { wait(d); return ctx.Err() }
 	}
