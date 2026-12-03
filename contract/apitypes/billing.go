@@ -131,8 +131,10 @@ type Billing struct {
 	// Private is set while the business is on the private start: open only to its members, with
 	// no custom domain, until it picks a plan (DESIGN.md §11).
 	Private *BillingPrivate `json:"private,omitempty"`
-	// StartedPrivate is set on a business that started private: with no paid plan it is on the
-	// private start again, never on Free.
+	// ReturnsPrivate is set when leaving a paid plan puts the business on the private plan, past
+	// its week and paused, rather than on Free (DESIGN.md §11).
+	ReturnsPrivate bool `json:"returns_private,omitempty"`
+	// StartedPrivate is ReturnsPrivate under the name pages released before it still read.
 	StartedPrivate bool            `json:"started_private,omitempty"`
 	Comp           *BillingComp    `json:"comp,omitempty"`
 	Promoted       BillingPromoted `json:"promoted"`

@@ -2398,6 +2398,9 @@
         "referrals": {
           "$ref": "#/$defs/apitypes.BillingReferrals"
         },
+        "returns_private": {
+          "type": "boolean"
+        },
         "started_private": {
           "type": "boolean"
         },
