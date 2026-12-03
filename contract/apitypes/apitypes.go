@@ -502,6 +502,19 @@ type Whoami struct {
 	// LastOrg is the ID of the business the person last opened in the dashboard, one of Orgs, so
 	// a sign-in lands there. Absent when they have opened none they still belong to.
 	LastOrg string `json:"last_org,omitempty"`
+	// Showcase is, for a visitor looking around the showcase business from the homepage with
+	// nobody signed in, that business and the way out (CONTROL-PLANE.md §6.20 "The showcase"):
+	// everything they reach is a read. Absent for everyone else.
+	Showcase *WhoamiShowcase `json:"showcase,omitempty"`
+}
+
+// WhoamiShowcase is the business a showcase visitor looks around, and where they leave it and
+// where they start a workspace of their own.
+type WhoamiShowcase struct {
+	Org      string `json:"org"`
+	Name     string `json:"name"`
+	LeaveURL string `json:"leave_url"`
+	StartURL string `json:"start_url"`
 }
 
 // NotInLogin is a business the person belongs to that the login in use does not cover: its

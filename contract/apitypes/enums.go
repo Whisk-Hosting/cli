@@ -204,6 +204,9 @@ const (
 	MethodApp      SignInMethod = "app"
 	MethodSSO      SignInMethod = "sso"
 	MethodTest     SignInMethod = "test"
+	// MethodShowcase is a visitor looking around the showcase business, nobody signed in
+	// (CONTROL-PLANE.md §6.20 "The showcase").
+	MethodShowcase SignInMethod = "showcase"
 )
 
 // ActorKind is who did what an audit entry records.

@@ -17,6 +17,7 @@ platform edge; there is no other path that could set them.
 | `X-Whisk-Groups` | team | comma-separated group names; absent when the person is in no group |
 | `X-Whisk-Roles` | team | comma-separated org roles: `owner`, `admin`, `developer`, `billing`, `member`; `guest` appended for guests |
 | `X-Whisk-Session-Id` | team, customer; absent on an agent's request | opaque; for log correlation only |
+| `X-Whisk-Showcase` | team, when the person is a visitor looking around the sample business from Whisk's homepage, nobody signed in | `1`. Many visitors share the business's one demo account at once: keep what such a request writes to its `X-Whisk-Session-Id`, and show it to that session alone |
 | `X-Whisk-Agent` | team, when an agent acting for the person sent the request | the agent's name, such as `Claude` |
 | `X-Whisk-Agent-Id` | with `X-Whisk-Agent` | stable ULID of the agent; store it beside a change to say which agent made it |
 | `X-Whisk-Service-App` | service, app-to-app | ULID of the calling app |

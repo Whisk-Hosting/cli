@@ -891,6 +891,33 @@ Fix: Wait for that copy to finish on the demo's page, or choose another business
 {"error":{"code":"DEMO_COPY_RUNNING","message":"A copy of ledger is already being made in Summit Builders.","fix":"Wait for it to finish on the demo's page, or choose another business.","docs":"https://skill.whisk.run/errors/DEMO_COPY_RUNNING","details":{"copy":"01JC4T2A9Q7N4ZK2X0DMB1VQ8H"}}}
 ```
 
+## SHOWCASE_LOOK_ONLY
+
+Status: 403 · Surface: api, auth
+
+When: a visitor looking around the sample business from Whisk's homepage tried to change
+something, or to open what only a signed-in person may (tokens, sign-in methods, exports). The
+sample business reads only, and nobody is signed in.
+
+Fix: Start a workspace of your own at https://whisk.run/start to build and change apps.
+
+```json
+{"error":{"code":"SHOWCASE_LOOK_ONLY","message":"This is a sample business to look around, so nothing in it can be changed.","fix":"Start a workspace of your own at https://whisk.run/start to build and change apps.","docs":"https://skill.whisk.run/errors/SHOWCASE_LOOK_ONLY","details":{"route":"POST /v1/orgs/{org}/apps/{app}/deploys"}}}
+```
+
+## SHOWCASE_CLOSED
+
+Status: 404 · Surface: auth
+
+When: the homepage's link to look around a sample business was opened while none is offered, or
+while so many people opened it in the last hour that it is closed for a while.
+
+Fix: Try again later, or start a workspace of your own at https://whisk.run/start.
+
+```json
+{"error":{"code":"SHOWCASE_CLOSED","message":"There is no sample business to look around right now.","fix":"Try again later, or start a workspace of your own at https://whisk.run/start.","docs":"https://skill.whisk.run/errors/SHOWCASE_CLOSED","details":{}}}
+```
+
 ## DEMO_PRICE_INVALID
 
 Status: 400 · Surface: api, cli, dashboard

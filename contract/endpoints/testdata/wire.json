@@ -12191,6 +12191,9 @@
         "session": {
           "$ref": "#/$defs/apitypes.Session"
         },
+        "showcase": {
+          "$ref": "#/$defs/apitypes.WhoamiShowcase"
+        },
         "token": {
           "$ref": "#/$defs/apitypes.WhoamiToken"
         },
@@ -12223,6 +12226,29 @@
         "categories",
         "id",
         "name"
+      ],
+      "type": "object"
+    },
+    "apitypes.WhoamiShowcase": {
+      "properties": {
+        "leave_url": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "org": {
+          "type": "string"
+        },
+        "start_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "leave_url",
+        "name",
+        "org",
+        "start_url"
       ],
       "type": "object"
     },
