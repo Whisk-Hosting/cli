@@ -1,6 +1,6 @@
 module github.com/whisk-run/cli
 
-go 1.26.8
+go 1.27.0
 
 require (
 	github.com/moby/buildkit v0.34.0

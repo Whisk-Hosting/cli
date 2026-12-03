@@ -1,9 +1,11 @@
 // Package release is the pure half of `whisk update` and of the release signing that `make
-// cli-dist` does: asset names, the SHA256SUMS format, and Ed25519 detached signatures over it.
+// cli-dist` does: asset names, the SHA256SUMS format, its ML-DSA-65 signature line and the
+// Ed25519 detached signature over the whole file.
 package release
 
 import (
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -159,4 +161,80 @@ func Verify(publicB64 string, data []byte, signatureB64 string) (verified bool, 
 		return false, ErrBadSignature
 	}
 	return true, nil
+}
+
+// A release is signed twice, so a forged one needs ML-DSA and Ed25519 both broken. The ML-DSA-65
+// signature is a last line of SHA256SUMS, "# whisk-mldsa65 <base64>", over everything before it;
+// the Ed25519 signature in SHA256SUMS.sig then covers the whole file, that line included. Every
+// reader of SHA256SUMS skips a line of more than two fields, so a CLI from before reads it as it
+// always has.
+const mldsaMark = "# whisk-mldsa65 "
+
+// mldsaContext keeps a release signature from being taken for any other signature by the key.
+var mldsaContext = &mldsa.Options{Context: "whisk release SHA256SUMS"}
+
+// GenerateMLDSAKey makes a new ML-DSA-65 signing key: the private half as its 32-byte seed and
+// the public half as release_pubkey.go holds it, each base64.
+func GenerateMLDSAKey() (Keypair, error) {
+	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		return Keypair{}, err
+	}
+	return Keypair{Private: base64.StdEncoding.EncodeToString(k.Bytes()), Public: base64.StdEncoding.EncodeToString(k.PublicKey().Bytes())}, nil
+}
+
+func mldsaKey(privateB64 string) (*mldsa.PrivateKey, error) {
+	seed, err := base64.StdEncoding.DecodeString(strings.TrimSpace(privateB64))
+	if err == nil {
+		var k *mldsa.PrivateKey
+		if k, err = mldsa.NewPrivateKey(mldsa.MLDSA65(), seed); err == nil {
+			return k, nil
+		}
+	}
+	return nil, errors.New("the release key is not a base64 ML-DSA-65 seed; run whisk-sign keygen-mldsa")
+}
+
+// PublicKeyMLDSA derives the public half of an ML-DSA-65 key, as release_pubkey.go holds it.
+func PublicKeyMLDSA(privateB64 string) (string, error) {
+	k, err := mldsaKey(privateB64)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(k.PublicKey().Bytes()), nil
+}
+
+// SignMLDSA is the signature line to append to sums.
+func SignMLDSA(privateB64 string, sums []byte) (string, error) {
+	k, err := mldsaKey(privateB64)
+	if err != nil {
+		return "", err
+	}
+	sig, err := k.Sign(rand.Reader, sums, mldsaContext)
+	if err != nil {
+		return "", err
+	}
+	return mldsaMark + base64.StdEncoding.EncodeToString(sig) + "\n", nil
+}
+
+// VerifyMLDSA checks SHA256SUMS's ML-DSA signature line, which must be its last, against the
+// public key; a file without one, or with a bad one, is ErrBadSignature.
+func VerifyMLDSA(publicB64 string, sums []byte) error {
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(publicB64))
+	if err != nil {
+		return errors.New("the embedded ML-DSA release public key is not base64")
+	}
+	pub, err := mldsa.NewPublicKey(mldsa.MLDSA65(), raw)
+	if err != nil {
+		return errors.New("the embedded ML-DSA release public key is not an ML-DSA-65 key")
+	}
+	text := strings.TrimSuffix(string(sums), "\n")
+	i := strings.LastIndex(text, "\n"+mldsaMark)
+	if i < 0 {
+		return ErrBadSignature
+	}
+	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text[i+1+len(mldsaMark):]))
+	if err != nil || mldsa.Verify(pub, []byte(text[:i+1]), sig, mldsaContext) != nil {
+		return ErrBadSignature
+	}
+	return nil
 }

@@ -26,10 +26,10 @@ func TestNetworked(t *testing.T) {
 		want    string
 	}{
 		{"push", cred, []string{"push", "--porcelain", "whisk", "main:refs/heads/main"},
-			"-c credential.helper= -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 push --porcelain whisk main:refs/heads/main"},
+			"-c credential.helper= -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 push --porcelain whisk main:refs/heads/main"},
 		{"clone", cred, []string{"clone", "--quiet", "--", "https://git.whisk.run/a.git", "dir"},
-			"-c credential.helper= -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 clone --quiet -- https://git.whisk.run/a.git dir"},
-		{"no credential", nil, []string{"fetch", "whisk"}, "-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch whisk"},
+			"-c credential.helper= -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 clone --quiet -- https://git.whisk.run/a.git dir"},
+		{"no credential", nil, []string{"fetch", "whisk"}, "-c http.version=HTTP/1.1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch whisk"},
 	}
 	for _, tc := range cases {
 		backing := make([]string, len(tc.cred), len(tc.cred)+8)

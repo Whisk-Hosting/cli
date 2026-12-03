@@ -174,8 +174,10 @@ var SchannelArgs = []string{"-c", "http.sslBackend=schannel"}
 
 // StallArgs are the -c arguments that end a networked git command (push, clone, fetch) whose
 // transfer runs below 1000 bytes a second for 60 seconds, so a connection that stalls fails
-// instead of hanging.
-var StallArgs = []string{"-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"}
+// instead of hanging. They also keep git on HTTP/1.1: over HTTP/2, curl counts a push's body as
+// sent once it is in its own buffers, so a large push on a slow link looked stalled while it was
+// still going out, and was ended about a minute in, every time.
+var StallArgs = []string{"-c", "http.version=HTTP/1.1", "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"}
 
 // Networked is the arguments of a git command that talks to the platform: the credential's -c
 // arguments, StallArgs, then the command and its arguments, in a new slice.

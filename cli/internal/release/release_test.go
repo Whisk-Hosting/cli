@@ -2,6 +2,7 @@ package release
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -108,6 +109,30 @@ func TestCheckStamp(t *testing.T) {
 	for _, tc := range cases {
 		if got := CheckStamp(tc.released, tc.signed, tc.st, tc.stamped, tc.force); got != tc.want {
 			t.Errorf("%s: CheckStamp = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestMLDSALine(t *testing.T) {
+	kp, err := GenerateMLDSAKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sums := "abc  whisk_linux_amd64\n# whisk v1 released 5\n"
+	line, err := SignMLDSA(kp.Private, []byte(sums))
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed := sums + line
+	if err := VerifyMLDSA(kp.Public, []byte(signed)); err != nil {
+		t.Fatalf("a signed SHA256SUMS fails: %v", err)
+	}
+	if ParseSums(signed)["whisk_linux_amd64"] != "abc" || len(ParseSums(signed)) != 1 {
+		t.Error("the signature line is read as a checksum")
+	}
+	for _, bad := range []string{sums, strings.Replace(signed, "abc", "abd", 1), signed + "abd  whisk_linux_arm64\n"} {
+		if VerifyMLDSA(kp.Public, []byte(bad)) == nil {
+			t.Errorf("accepted %q", bad[:30])
 		}
 	}
 }
