@@ -1211,6 +1211,20 @@
       ],
       "type": "object"
     },
+    "apitypes.AppCodeRequest": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "for": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "type": "object"
+    },
     "apitypes.AppCrawlers": {
       "properties": {
         "crawler": {
@@ -1863,6 +1877,25 @@
         "by",
         "in_force",
         "since"
+      ],
+      "type": "object"
+    },
+    "apitypes.AppSetup": {
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "qr": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "qr",
+        "uri"
       ],
       "type": "object"
     },
@@ -2946,6 +2979,9 @@
     },
     "apitypes.ConfirmWays": {
       "properties": {
+        "app": {
+          "type": "boolean"
+        },
         "code": {
           "type": "boolean"
         },
@@ -2966,6 +3002,7 @@
         }
       },
       "required": [
+        "app",
         "code",
         "company",
         "email",
@@ -7687,6 +7724,72 @@
       ],
       "type": "object"
     },
+    "apitypes.MyPasskey": {
+      "properties": {
+        "added_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "last_used_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "added_at",
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "apitypes.MySecurity": {
+      "properties": {
+        "app": {
+          "type": "boolean"
+        },
+        "company": {
+          "type": "boolean"
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "string"
+        },
+        "passkeys": {
+          "items": {
+            "$ref": "#/$defs/apitypes.MyPasskey"
+          },
+          "type": "array"
+        },
+        "password": {
+          "type": "boolean"
+        },
+        "recovery_codes": {
+          "type": "integer"
+        },
+        "recovery_pending": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "company",
+        "confirmed",
+        "email",
+        "passkeys",
+        "password",
+        "recovery_codes"
+      ],
+      "type": "object"
+    },
     "apitypes.NeedsYou": {
       "properties": {
         "approvals": {
@@ -8852,6 +8955,32 @@
       ],
       "type": "object"
     },
+    "apitypes.PasskeyAddRequest": {
+      "properties": {
+        "ceremony": {
+          "type": "string"
+        },
+        "credential": {}
+      },
+      "required": [
+        "ceremony",
+        "credential"
+      ],
+      "type": "object"
+    },
+    "apitypes.PasskeyAddStart": {
+      "properties": {
+        "ceremony": {
+          "type": "string"
+        },
+        "options": {}
+      },
+      "required": [
+        "ceremony",
+        "options"
+      ],
+      "type": "object"
+    },
     "apitypes.PatchAppRequest": {
       "properties": {
         "always_on": {
@@ -9478,6 +9607,20 @@
       ],
       "type": "object"
     },
+    "apitypes.RecoveryCodes": {
+      "properties": {
+        "codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "codes"
+      ],
+      "type": "object"
+    },
     "apitypes.Rehearsal": {
       "properties": {
         "bytes": {
@@ -9659,6 +9802,17 @@
       },
       "required": [
         "slug"
+      ],
+      "type": "object"
+    },
+    "apitypes.RenamePasskeyRequest": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
       ],
       "type": "object"
     },
@@ -10362,6 +10516,17 @@
       },
       "required": [
         "status"
+      ],
+      "type": "object"
+    },
+    "apitypes.SetPasswordRequest": {
+      "properties": {
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "password"
       ],
       "type": "object"
     },
@@ -12388,9 +12553,29 @@
         "type": "null"
       }
     },
+    "DELETE /v1/me/app": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      }
+    },
     "DELETE /v1/me/logins/{id}/businesses/{org}": {
       "answer": {
         "$ref": "#/$defs/apitypes.Login"
+      }
+    },
+    "DELETE /v1/me/passkeys/{id}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      }
+    },
+    "DELETE /v1/me/password": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      }
+    },
+    "DELETE /v1/me/recovery": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
       }
     },
     "DELETE /v1/me/sessions/{id}": {
@@ -12646,6 +12831,11 @@
     "GET /v1/me/preferences": {
       "answer": {
         "$ref": "#/$defs/apitypes.Preferences"
+      }
+    },
+    "GET /v1/me/security": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
       }
     },
     "GET /v1/me/sessions": {
@@ -13968,12 +14158,33 @@
         "$ref": "#/$defs/apitypes.FeedbackInput"
       }
     },
+    "POST /v1/me/app": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.AppSetup"
+      }
+    },
+    "POST /v1/me/app/code": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.AppCodeRequest"
+      }
+    },
     "POST /v1/me/confirm": {
       "answer": {
         "$ref": "#/$defs/apitypes.Confirmed"
       },
       "body": {
         "$ref": "#/$defs/apitypes.ConfirmRequest"
+      }
+    },
+    "POST /v1/me/confirm/app": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.Confirmed"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.AppCodeRequest"
       }
     },
     "POST /v1/me/confirm/code": {
@@ -14014,6 +14225,32 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.LoginBusinessRequest"
+      }
+    },
+    "POST /v1/me/passkeys/begin": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.PasskeyAddStart"
+      }
+    },
+    "POST /v1/me/passkeys/finish": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.PasskeyAddRequest"
+      }
+    },
+    "POST /v1/me/passkeys/{id}/name": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.RenamePasskeyRequest"
+      }
+    },
+    "POST /v1/me/recovery-codes": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.RecoveryCodes"
       }
     },
     "POST /v1/orgs": {
@@ -14650,6 +14887,14 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.VisitBeacon"
+      }
+    },
+    "PUT /v1/me/password": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.MySecurity"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.SetPasswordRequest"
       }
     },
     "PUT /v1/me/preferences": {

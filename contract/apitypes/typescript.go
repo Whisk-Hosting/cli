@@ -119,7 +119,7 @@ var baseEnums = func() map[reflect.Type]enumSet {
 	add(enumOf("CertStatus", "CERT_STATUSES", CertNone, CertPending, CertIssued, CertManaged))
 	add(enumOf("DomainStatus", "DOMAIN_STATUSES", DomainPendingDNS, DomainPendingCertificate, DomainActive))
 	add(enumOf("DomainAddedBy", "DOMAIN_ADDERS", DomainAddedByTeam, DomainAddedByApp))
-	add(enumOf("SignInMethod", "SIGN_IN_METHODS", MethodPasskey, MethodPassword, MethodCode, MethodSSO, MethodTest))
+	add(enumOf("SignInMethod", "SIGN_IN_METHODS", MethodPasskey, MethodPassword, MethodCode, MethodApp, MethodSSO, MethodTest))
 	add(enumOf("ActorKind", "ACTOR_KINDS", ActorUser, ActorAgent, ActorSystem, ActorOperator, ActorService))
 	add(enumOf("DeviceStatus", "DEVICE_STATUSES", DevicePending, DeviceApproved, DeviceDenied, DeviceExpired))
 	add(enumOf("DeviceScope", "DEVICE_SCOPES", DeviceScopeApp, DeviceScopeOrg, DeviceScopePick, DeviceScopeNew))

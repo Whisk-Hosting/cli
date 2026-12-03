@@ -201,6 +201,7 @@ const (
 	MethodPasskey  SignInMethod = "passkey"
 	MethodPassword SignInMethod = "password"
 	MethodCode     SignInMethod = "code"
+	MethodApp      SignInMethod = "app"
 	MethodSSO      SignInMethod = "sso"
 	MethodTest     SignInMethod = "test"
 )

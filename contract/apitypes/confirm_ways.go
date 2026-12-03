@@ -12,6 +12,7 @@ import "encoding/json"
 // address a code goes to, and, for someone whose company signs them in, where to confirm.
 type ConfirmWays struct {
 	Passkey  bool   `json:"passkey"`
+	App      bool   `json:"app"`
 	Password bool   `json:"password"`
 	Code     bool   `json:"code"`
 	Company  bool   `json:"company"`
