@@ -10814,6 +10814,12 @@
           "format": "date-time",
           "type": "string"
         },
+        "names": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "on_behalf_of": {
           "type": "string"
         },
