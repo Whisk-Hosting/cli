@@ -49,7 +49,8 @@ type ApprovedDeploy struct {
 // already on its way to this session is answered again rather than a second one sent, unless
 // Again asks for a new one.
 type ConfirmCodeRequest struct {
-	Again bool `json:"again,omitempty"`
+	Again bool   `json:"again,omitempty"`
+	For   string `json:"for,omitempty"`
 }
 
 // ConfirmCode answers a code request: the code's flow, which POST /me/confirm sends back with
@@ -63,6 +64,7 @@ type ConfirmCode struct {
 type ConfirmRequest struct {
 	Flow string `json:"flow"`
 	Code string `json:"code"`
+	For  string `json:"for,omitempty"`
 }
 
 // Confirmed answers a right code: the session is confirmed until then.

@@ -2850,6 +2850,9 @@
       "properties": {
         "again": {
           "type": "boolean"
+        },
+        "for": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -2872,6 +2875,57 @@
       ],
       "type": "object"
     },
+    "apitypes.ConfirmPasskeyRequest": {
+      "properties": {
+        "ceremony": {
+          "type": "string"
+        },
+        "credential": {},
+        "for": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ceremony",
+        "credential"
+      ],
+      "type": "object"
+    },
+    "apitypes.ConfirmPasskeyStart": {
+      "properties": {
+        "ceremony": {
+          "type": "string"
+        },
+        "options": {}
+      },
+      "required": [
+        "ceremony",
+        "options"
+      ],
+      "type": "object"
+    },
+    "apitypes.ConfirmPasskeyStartRequest": {
+      "properties": {
+        "for": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "apitypes.ConfirmPasswordRequest": {
+      "properties": {
+        "for": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "password"
+      ],
+      "type": "object"
+    },
     "apitypes.ConfirmRequest": {
       "properties": {
         "code": {
@@ -2879,11 +2933,44 @@
         },
         "flow": {
           "type": "string"
+        },
+        "for": {
+          "type": "string"
         }
       },
       "required": [
         "code",
         "flow"
+      ],
+      "type": "object"
+    },
+    "apitypes.ConfirmWays": {
+      "properties": {
+        "code": {
+          "type": "boolean"
+        },
+        "company": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "string"
+        },
+        "passkey": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "boolean"
+        },
+        "sign_in": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "company",
+        "email",
+        "passkey",
+        "password"
       ],
       "type": "object"
     },
@@ -12530,6 +12617,16 @@
         "$ref": "#/$defs/apitypes.VisitorFlags"
       }
     },
+    "GET /v1/me/confirm/ways": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ConfirmWays"
+      },
+      "query": {
+        "for": {
+          "type": "string"
+        }
+      }
+    },
     "GET /v1/me/export": {
       "answer": {
         "$ref": "#/$defs/apitypes.AccountExport"
@@ -13879,6 +13976,30 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.ConfirmCodeRequest"
+      }
+    },
+    "POST /v1/me/confirm/passkey/begin": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ConfirmPasskeyStart"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ConfirmPasskeyStartRequest"
+      }
+    },
+    "POST /v1/me/confirm/passkey/finish": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.Confirmed"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ConfirmPasskeyRequest"
+      }
+    },
+    "POST /v1/me/confirm/password": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.Confirmed"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ConfirmPasswordRequest"
       }
     },
     "POST /v1/me/logins/{id}/businesses": {
