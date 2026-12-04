@@ -229,8 +229,10 @@ If you speak MCP rather than a shell, run `whisk mcp` as a stdio server: this do
 every error code are its resources, and the commands that build, deploy and mend an app are its
 tools. `whisk mcp --all` offers every command.
 
-In a chat with no shell, such as ChatGPT or Claude, the person connects Whisk's assistant
-connector (`https://api.whisk.run/mcp`) and signs in once. Its tools cover deploying (`deploy_app`
+In a chat with no shell, the person signs in once to Whisk's assistant connector
+(`https://api.whisk.run/mcp`). In ChatGPT they install Whisk from its plugin directory
+(`https://chatgpt.com/plugins/plugin_asdk_app_6ae909fd241881918c30131837a57030`); in Claude they
+add the address as a custom connector. Its tools cover deploying (`deploy_app`
 takes the files themselves), rolling back, logs, runs (and replaying one), the database's tables
 and queries, access and feedback; `whisk_build_guide` names which command each one stands for and
 what a chat cannot do (cron runs on demand, webhook deliveries, errors and traces, restores,

@@ -19,7 +19,10 @@ In Claude Code:
 /plugin install whisk@whisk
 ```
 
-In Claude, ChatGPT or Codex, connect `https://api.whisk.run/mcp` as a custom connector.
+In ChatGPT, install Whisk from its directory:
+https://chatgpt.com/plugins/plugin_asdk_app_6ae909fd241881918c30131837a57030
+
+In Claude or Codex, connect `https://api.whisk.run/mcp` as a custom connector.
 
 ## What it contains and what it sends
 
