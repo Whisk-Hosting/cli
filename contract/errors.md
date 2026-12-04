@@ -2854,13 +2854,14 @@ Status: - · Surface: container (a line in the preview's logs), api (the send's 
 
 When: a preview sent email to someone who is not a member of the business. A preview sends only to
 the business's members, so that address was left out of the message and nothing went to it; the
-send answers it under `held`. Production sends to everyone as usual.
+send answers it under `held`. A member's plus address (you+test@) is that member's own inbox and is
+sent to. Production sends to everyone as usual.
 
-Fix: Send the message to your own address to see it from a preview; it goes to everyone from
-production.
+Fix: Send the message to your own address to see it from a preview, or to a plus address of it
+(you+test@) to test a second customer; it goes to everyone from production.
 
 ```json
-{"error":{"code":"EMAIL_HELD_IN_PREVIEW","message":"The preview pr-12 held the message to j***@example.com and did not send it there.","fix":"Send the message to your own address to see it from a preview; it goes to everyone from production.","docs":"https://skill.whisk.run/errors/EMAIL_HELD_IN_PREVIEW"}}
+{"error":{"code":"EMAIL_HELD_IN_PREVIEW","message":"The preview pr-12 held the message to j***@example.com and did not send it there.","fix":"Send the message to your own address to see it from a preview, or to a plus address of it (you+test@) to test a second customer; it goes to everyone from production.","docs":"https://skill.whisk.run/errors/EMAIL_HELD_IN_PREVIEW"}}
 ```
 
 ## EMAIL_RATE_LIMITED
