@@ -1058,6 +1058,20 @@
     "short": "Check a sending domain's DNS records; it is verified once they are published"
    },
    {
+    "usage": "whisk email held [id]",
+    "short": "The mail the app's previews held from everyone outside the team, or one message opened",
+    "flags": [
+     {
+      "name": "--env string",
+      "usage": "one preview's held mail, by its environment name (preview:\u003cbranch\u003e)"
+     },
+     {
+      "name": "--html",
+      "usage": "show the message's HTML instead of its text"
+     }
+    ]
+   },
+   {
     "usage": "whisk email status \u003cid\u003e",
     "short": "What became of a message the app sent: sent, delayed, delivered, failed, bounced or complained"
    }

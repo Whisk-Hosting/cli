@@ -8,7 +8,10 @@ type EmailSent struct {
 	ProviderID string `json:"provider_id,omitempty"`
 	Recipients int    `json:"recipients"`
 	// Held are the recipients a preview left out: everyone not on the business's team.
-	Held   []string  `json:"held,omitempty"`
+	Held []string `json:"held,omitempty"`
+	// HeldID is the kept copy of what was held, which the team opens with
+	// GET /v1/orgs/{org}/apps/{app}/email/held/{id}.
+	HeldID string    `json:"held_id,omitempty"`
 	SentAt time.Time `json:"sent_at"`
 }
 

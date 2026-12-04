@@ -5286,6 +5286,9 @@
           },
           "type": "array"
         },
+        "held_id": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
         },
@@ -6657,6 +6660,51 @@
       ],
       "type": "object"
     },
+    "apitypes.HeldEmail": {
+      "properties": {
+        "attachments": {
+          "type": "integer"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "held": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "html": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kept_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attachments",
+        "environment",
+        "from",
+        "held",
+        "id",
+        "kept_at",
+        "subject"
+      ],
+      "type": "object"
+    },
     "apitypes.HomeApp": {
       "properties": {
         "category": {
@@ -7027,6 +7075,20 @@
         "items": {
           "items": {
             "$ref": "#/$defs/apitypes.ErrorGroup"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "type": "object"
+    },
+    "apitypes.List[apitypes.HeldEmail]": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/apitypes.HeldEmail"
           },
           "type": "array"
         }
@@ -13615,6 +13677,24 @@
     "GET /v1/orgs/{org}/apps/{app}/email/domains/{id}": {
       "answer": {
         "$ref": "#/$defs/apitypes.EmailDomain"
+      }
+    },
+    "GET /v1/orgs/{org}/apps/{app}/email/held": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.List[apitypes.HeldEmail]"
+      },
+      "query": {
+        "env": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      }
+    },
+    "GET /v1/orgs/{org}/apps/{app}/email/held/{id}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.HeldEmail"
       }
     },
     "GET /v1/orgs/{org}/apps/{app}/email/sends/{id}": {

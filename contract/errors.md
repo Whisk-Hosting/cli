@@ -2848,6 +2848,21 @@ is the same message and goes once.
 {"error":{"code":"EMAIL_REPEATED","message":"The email \"Your order\" went to the same person 3 times in 10 minutes. Each was sent.","fix":"If a retry or a job running twice sends it, give each send an Idempotency-Key, so a retry is the same message and goes once.","docs":"https://skill.whisk.run/errors/EMAIL_REPEATED"}}
 ```
 
+## HELD_EMAIL_NOT_FOUND
+
+Status: 404 · Surface: api, cli
+
+When: `GET …/email/held/<id>` (or `whisk email held <id>`) names a message that is not one this
+app's previews held: a typo, another app's, one held more than 7 days ago, or one whose preview is
+gone, which takes what it held with it.
+
+Fix: List them with whisk email held; a preview keeps what it held for 7 days, and none once the
+preview is gone.
+
+```json
+{"error":{"code":"HELD_EMAIL_NOT_FOUND","message":"No held message 01J9ZK3Q8M4V2X7N6P5R1T0W8Y in crm's previews.","fix":"List them with whisk email held; a preview keeps what it held for 7 days, and none once the preview is gone.","docs":"https://skill.whisk.run/errors/HELD_EMAIL_NOT_FOUND","details":{"app":"crm","id":"01J9ZK3Q8M4V2X7N6P5R1T0W8Y"}}}
+```
+
 ## EMAIL_HELD_IN_PREVIEW
 
 Status: - · Surface: container (a line in the preview's logs), api (the send's `held`)
@@ -2857,11 +2872,12 @@ the business's members, so that address was left out of the message and nothing 
 send answers it under `held`. A member's plus address (you+test@) is that member's own inbox and is
 sent to. Production sends to everyone as usual.
 
-Fix: Send the message to your own address to see it from a preview, or to a plus address of it
-(you+test@) to test a second customer; it goes to everyone from production.
+Fix: Open the message the preview kept with whisk email held (the send's `held_id` names it), or
+send it to your own address, or to a plus address of it (you+test@) to test a second customer;
+it goes to everyone from production.
 
 ```json
-{"error":{"code":"EMAIL_HELD_IN_PREVIEW","message":"The preview pr-12 held the message to j***@example.com and did not send it there.","fix":"Send the message to your own address to see it from a preview, or to a plus address of it (you+test@) to test a second customer; it goes to everyone from production.","docs":"https://skill.whisk.run/errors/EMAIL_HELD_IN_PREVIEW"}}
+{"error":{"code":"EMAIL_HELD_IN_PREVIEW","message":"The preview pr-12 held the message to j***@example.com and did not send it there.","fix":"Open the message the preview kept with whisk email held (the send's held_id names it), or send it to your own address, or to a plus address of it (you+test@) to test a second customer; it goes to everyone from production.","docs":"https://skill.whisk.run/errors/EMAIL_HELD_IN_PREVIEW"}}
 ```
 
 ## EMAIL_RATE_LIMITED
