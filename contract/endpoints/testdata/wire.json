@@ -12027,10 +12027,22 @@
         "campaign": {
           "type": "string"
         },
+        "cls": {
+          "type": "integer"
+        },
         "entry": {
           "type": "boolean"
         },
+        "field": {
+          "$ref": "#/$defs/apitypes.VisitField"
+        },
+        "inp": {
+          "type": "integer"
+        },
         "language": {
+          "type": "string"
+        },
+        "last_section": {
           "type": "string"
         },
         "leave": {
@@ -12057,6 +12069,12 @@
         "seconds": {
           "type": "integer"
         },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/apitypes.VisitSection"
+          },
+          "type": "array"
+        },
         "seen": {
           "items": {
             "type": "integer"
@@ -12075,6 +12093,24 @@
       },
       "required": [
         "path"
+      ],
+      "type": "object"
+    },
+    "apitypes.VisitField": {
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "form": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "form",
+        "step"
       ],
       "type": "object"
     },
@@ -12099,8 +12135,26 @@
       ],
       "type": "object"
     },
+    "apitypes.VisitSection": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "seconds"
+      ],
+      "type": "object"
+    },
     "apitypes.VisitTap": {
       "properties": {
+        "dead": {
+          "type": "boolean"
+        },
         "element": {
           "type": "string"
         },
