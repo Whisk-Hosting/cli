@@ -342,8 +342,7 @@ billing URL or make this app the active one on its page.
 Status: 402 · Surface: api, git, cli
 
 When: the first production deploy of an app in a business on the Free plan that has no free app.
-Every person gets one free app, for the first business they set up, and every work email domain
-gets one, for the first business confirmed with it. A further business can be created and can
+A person or work email domain holds at most one free app, so a further business on Free has none. A further business can be created and can
 deploy previews, but publishes only on a paid plan or during a trial it has running.
 An app moved into such a business, or pushed to it, is paused and serves nobody until the
 business is on a paid plan, when what was pushed goes live. `details.held_by` names the business

@@ -53,7 +53,7 @@ Each is at `https://skill.whisk.run/<file>`, printed by `whisk skill <file>`, an
 Whisk hosts websites, online shops, customer portals and internal tools written by coding agents. An app is a container that speaks HTTP; the
 platform adds login, a Postgres database, a queue with durable workflows, secrets, webhooks,
 storage, email and backups, all by convention rather than by SDK. Tenant apps live at
-`<app>.<org>.whisk.page` on a paid plan, `<app>--<org>.whisk.page` on the free plan; the
+`<app>.<org>.whisk.page` on a paid plan, `<app>--<org>.whisk.page` on the Free plan or during the free trial; the
 platform is at `whisk.run`. Use the hostname the API returns rather than building one.
 
 What you will do: `whisk login`, `whisk init`, `whisk doctor`, `whisk deploy`, then tell the
