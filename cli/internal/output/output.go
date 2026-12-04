@@ -131,6 +131,42 @@ type Printer struct {
 	// Update is shared by every copy of the printer in one invocation; the API client fills
 	// in the version the platform serves (CLI.md §4).
 	Update *UpdateCheck
+	// Security is shared the same way; the API client fills in the security notices the
+	// platform answered with.
+	Security *SecurityNotices
+}
+
+// SecurityNotices are the security notices the platform's answers carried in one invocation,
+// each once: open security work in the apps of a business the call touched. Responses may arrive
+// on several goroutines, so they are kept under a lock.
+type SecurityNotices struct {
+	mu   sync.Mutex
+	seen []string
+}
+
+// Add keeps one notice.
+func (n *SecurityNotices) Add(v string) {
+	if n == nil || v == "" {
+		return
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, s := range n.seen {
+		if s == v {
+			return
+		}
+	}
+	n.seen = append(n.seen, v)
+}
+
+// All is every notice kept, in the order they came, or nil.
+func (n *SecurityNotices) All() []string {
+	if n == nil {
+		return nil
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return append([]string(nil), n.seen...)
 }
 
 // UpdateCheck compares the running CLI with the one the platform serves. Responses may arrive
@@ -191,6 +227,9 @@ func (p Printer) Result(v map[string]any, human func(w io.Writer)) {
 		if n := p.Update.Notice(); n != nil {
 			out["cli_update"] = n
 		}
+		if n := p.Security.All(); n != nil {
+			out["security_notice"] = n
+		}
 		enc := json.NewEncoder(p.Out)
 		enc.SetEscapeHTML(false)
 		_ = enc.Encode(out)
@@ -247,6 +286,9 @@ func (p Printer) Fail(err error) int {
 		body := e.Body()
 		if n := p.Update.Notice(); n != nil {
 			body["cli_update"] = n
+		}
+		if n := p.Security.All(); n != nil {
+			body["security_notice"] = n
 		}
 		enc := json.NewEncoder(p.Out)
 		enc.SetEscapeHTML(false)

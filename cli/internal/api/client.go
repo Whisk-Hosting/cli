@@ -43,7 +43,10 @@ type Client struct {
 	// OnCLIVersion receives the X-Whisk-CLI-Version header, the CLI the platform serves, from
 	// every response that carries it.
 	OnCLIVersion func(string)
-	nonce        string
+	// OnSecurityNotice receives the X-Whisk-Security-Notice header: open security work in the
+	// apps of the business the call was in, for the CLI to show the agent running it.
+	OnSecurityNotice func(string)
+	nonce            string
 	// Sleep, streamIdle and jitter replace the real wait between tries, the 45 s stream idle
 	// deadline and the random spread in tests; zero values are the real ones.
 	Sleep      func(context.Context, time.Duration) error
@@ -256,7 +259,13 @@ func (c *Client) noteCLIVersion(resp *http.Response) {
 	if v := strings.TrimSpace(resp.Header.Get(CLIVersionHeader)); v != "" && c.OnCLIVersion != nil {
 		c.OnCLIVersion(v)
 	}
+	if v := strings.TrimSpace(resp.Header.Get(SecurityNoticeHeader)); v != "" && c.OnSecurityNotice != nil {
+		c.OnSecurityNotice(v)
+	}
 }
+
+// SecurityNoticeHeader carries the security notice of the business a call was in.
+const SecurityNoticeHeader = "X-Whisk-Security-Notice"
 
 func parseError(status int, raw []byte) error {
 	var body struct {

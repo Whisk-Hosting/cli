@@ -77,8 +77,10 @@ type session struct {
 	cfgDir  string
 	printer output.Printer
 	update  *output.UpdateCheck
-	store   config.Store
-	git     gitcmd.Runner
+	// security is the security notices the platform answered this invocation with.
+	security *output.SecurityNotices
+	store    config.Store
+	git      gitcmd.Runner
 
 	json    bool
 	quiet   bool
@@ -120,13 +122,13 @@ func runProgram(ctx context.Context, args []string, env Env, name string, build 
 	if env.Stdin == nil {
 		env.Stdin = strings.NewReader("")
 	}
-	s := &session{ctx: ctx, env: env, git: env.Git, update: &output.UpdateCheck{Current: Version}, name: name}
+	s := &session{ctx: ctx, env: env, git: env.Git, update: &output.UpdateCheck{Current: Version}, security: &output.SecurityNotices{}, name: name}
 	if s.git == nil {
 		s.git = gitcmd.Exec{}
 	}
 	// A flag or command error surfaces before the session is set up; the printer must already
 	// have its streams, or the error itself would crash.
-	s.printer = output.Printer{Out: env.Stdout, Err: env.Stderr, Version: Version, Update: s.update}
+	s.printer = output.Printer{Out: env.Stdout, Err: env.Stderr, Version: Version, Update: s.update, Security: s.security}
 	root := build(s)
 	markUsage(root)
 	// A word after a command that only groups others prints that command's help and succeeds;
@@ -148,13 +150,27 @@ func runProgram(ctx context.Context, args []string, env Env, name string, build 
 			s.reportMiss(m)
 		}
 		s.noticeUpdate()
+		s.noticeSecurity()
 		return code
 	}
 	if m, ok := helpMiss(root, helped); ok {
 		s.reportMiss(m)
 	}
 	s.noticeUpdate()
+	s.noticeSecurity()
 	return output.ExitOK
+}
+
+// noticeSecurity shows, on stderr after the command, each security notice the platform answered
+// with, even when quiet: it is for the agent running the command, which is the one that can fix
+// what it names. JSON output carries the same as security_notice instead.
+func (s *session) noticeSecurity() {
+	if s.printer.JSON {
+		return
+	}
+	for _, n := range s.security.All() {
+		fmt.Fprintln(s.env.Stderr, "\n"+n)
+	}
 }
 
 // noticeUpdate tells a human, on stderr after the command, that the platform serves a newer
@@ -303,7 +319,7 @@ func (s *session) prepare() error {
 	if s.store == nil {
 		s.store = config.OpenStore(dir)
 	}
-	s.printer = output.Printer{JSON: s.json, Quiet: s.quiet || s.json, Color: s.env.IsTerminal && !s.json && s.env.Getenv("NO_COLOR") == "", Out: s.env.Stdout, Err: s.env.Stderr, Version: Version, Update: s.update}
+	s.printer = output.Printer{JSON: s.json, Quiet: s.quiet || s.json, Color: s.env.IsTerminal && !s.json && s.env.Getenv("NO_COLOR") == "", Out: s.env.Stdout, Err: s.env.Stderr, Version: Version, Update: s.update, Security: s.security}
 	return nil
 }
 
@@ -393,6 +409,7 @@ func (s *session) newClient(base, token string) *api.Client {
 	if s.program() == "whisk" {
 		c.OnCLIVersion = s.update.SetLatest
 	}
+	c.OnSecurityNotice = s.security.Add
 	if wait := s.env.RetryWait; wait != nil {
 		c.Sleep = func(ctx context.Context, d time.Duration) error { wait(d); return ctx.Err() }
 	}
