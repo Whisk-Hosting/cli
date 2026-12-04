@@ -12057,8 +12057,17 @@
         "seconds": {
           "type": "integer"
         },
+        "seen": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
         "source": {
           "type": "string"
+        },
+        "tap": {
+          "$ref": "#/$defs/apitypes.VisitTap"
         },
         "target": {
           "type": "string"
@@ -12087,6 +12096,35 @@
       "required": [
         "counted",
         "flags"
+      ],
+      "type": "object"
+    },
+    "apitypes.VisitTap": {
+      "properties": {
+        "element": {
+          "type": "string"
+        },
+        "page_y": {
+          "type": "integer"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page_y",
+        "selector",
+        "x",
+        "y"
       ],
       "type": "object"
     },

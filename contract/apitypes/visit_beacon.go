@@ -29,6 +29,26 @@ type VisitBeacon struct {
 	Seconds int  `json:"seconds,omitempty"`
 	Scroll  int  `json:"scroll,omitempty"`
 	LoadMS  int  `json:"load_ms,omitempty"`
+	// Seen is, with Leave, the seconds each twentieth of the page's height was in view, top
+	// first, so the numbers can show where on a page people looked.
+	Seen []int `json:"seen,omitempty"`
+	// Tap is where a click landed, sent with every click on a page; Action is set too when the
+	// click was on a call to action.
+	Tap *VisitTap `json:"tap,omitempty"`
 }
 
-var _ = more.addWire(VisitBeacon{})
+// VisitTap is where on a page a visitor clicked: the button or link it landed in (Element, the
+// text it shows and the part of the page it is in; empty when it was no button or link), the
+// element it is anchored to (Selector, a CSS path from the page's body), the spot within that
+// element in thousandths of its width and height (X, Y), the spot's height on the whole page
+// in thousandths (PageY), and the window's width in CSS pixels (Width).
+type VisitTap struct {
+	Element  string `json:"element,omitempty"`
+	Selector string `json:"selector"`
+	X        int    `json:"x"`
+	Y        int    `json:"y"`
+	PageY    int    `json:"page_y"`
+	Width    int    `json:"width,omitempty"`
+}
+
+var _ = more.addWire(VisitBeacon{}, VisitTap{})
