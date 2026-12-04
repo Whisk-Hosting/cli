@@ -512,14 +512,16 @@ a plan with Promoted apps, making the app a Promoted app also includes it.
 Status: 402 · Surface: api
 
 When: giving an app Boost or making it a Promoted app, which is charged at once for the days to
-the business's next billing day, or making a copy of a priced product, a fork or a managed copy,
+the business's next billing day, making a copy of a priced product, a fork or a managed copy,
 whose first month is free for the business's first copy and charged at once for any later one
-(`details.product`), found no card to charge (`details.reason: none`), or the card was declined
+(`details.product`), or adding an entity to a copy priced per entity, which is charged at once for
+the rest of the month paid for, found no card to charge (`details.reason: none`), or the card was declined
 or wanted the bank's confirmation (`details.reason: declined`). Nothing was charged and the app
 is unchanged, or no copy was made. `details.card_url` is a page to give a card on, which comes
 back to the app, to the product's page, or to the app the copy was being added to.
 
-Fix: Add a card at `details.card_url`, then boost or promote the app, or add the copy, again.
+Fix: Add a card at `details.card_url`, then boost or promote the app, or add the copy or the
+entity, again.
 
 ```json
 {"error":{"code":"CARD_NEEDED","message":"Acme has no card to charge Boost to.","fix":"Add a card at https://whisk.run/o/acme/billing/pay/pay_x8Hq2, then boost the app.","docs":"https://skill.whisk.run/errors/CARD_NEEDED","details":{"reason":"none","card_url":"https://whisk.run/o/acme/billing/pay/pay_x8Hq2"}}}
