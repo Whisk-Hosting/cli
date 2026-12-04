@@ -9944,6 +9944,20 @@
       ],
       "type": "object"
     },
+    "apitypes.ReplayReceipt": {
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "recording": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "recording"
+      ],
+      "type": "object"
+    },
     "apitypes.RequestedFrom": {
       "properties": {
         "agent": {
@@ -15157,6 +15171,28 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.VisitBeacon"
+      }
+    },
+    "POST /v1/visits/replay": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ReplayReceipt"
+      },
+      "query": {
+        "height": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "string"
+        },
+        "width": {
+          "type": "string"
+        }
       }
     },
     "PUT /v1/me/password": {

@@ -6,7 +6,8 @@ import (
 
 // The routes of control-plane/internal/api/handlers_numbers.go.
 var (
-	PostVisit = New[apitypes.VisitBeacon, apitypes.VisitReceipt]("POST /v1/visits")
+	PostVisit  = New[apitypes.VisitBeacon, apitypes.VisitReceipt]("POST /v1/visits")
+	PostReplay = New[apitypes.ReplayChunk, apitypes.ReplayReceipt]("POST /v1/visits/replay")
 
-	_ = public.Add(PostVisit)
+	_ = public.Add(PostVisit, PostReplay)
 )
