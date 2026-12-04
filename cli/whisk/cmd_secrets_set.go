@@ -23,6 +23,7 @@ import (
 func secretsSetCmd(s *session, scope *string) *cobra.Command {
 	var previews bool
 	var note, envFile string
+	var fromStdin bool
 	set := &cobra.Command{
 		Use:   "set NAME [NAME...] [--from-env FILE] [--note TEXT]",
 		Short: "Set secret values, read from a hidden prompt, stdin or a dotenv file",
@@ -49,7 +50,7 @@ names each secret and its new version. Previews receive what production does.`,
 				})
 				return nil
 			}
-			values, err := s.secretValues(args, envFile)
+			values, err := s.secretValues(args, envFile, fromStdin)
 			if err != nil {
 				return err
 			}
@@ -80,6 +81,7 @@ names each secret and its new version. Previews receive what production does.`,
 	_ = set.Flags().MarkDeprecated("previews", "previews receive what production does, so there is nothing to share")
 	set.Flags().StringVar(&note, "note", "", "a note kept with the new version, such as where the value came from")
 	set.Flags().StringVar(&envFile, "from-env", "", "a dotenv file of NAME=VALUE lines to set, or - for stdin")
+	set.Flags().BoolVar(&fromStdin, "stdin", false, "read the value from stdin even on a terminal, instead of prompting")
 	return set
 }
 
@@ -98,8 +100,8 @@ func secretNames(all []api.Secret) []string {
 }
 
 // secretValues reads the value for each name: from the dotenv file when there is one, else from
-// a hidden prompt on a terminal, else from stdin (one name only).
-func (s *session) secretValues(names []string, envFile string) ([]secretValue, error) {
+// a hidden prompt on a terminal unless fromStdin, else from stdin (one name only).
+func (s *session) secretValues(names []string, envFile string, fromStdin bool) ([]secretValue, error) {
 	if envFile != "" {
 		raw, err := s.readEnvFile(envFile)
 		if err != nil {
@@ -114,7 +116,7 @@ func (s *session) secretValues(names []string, envFile string) ([]secretValue, e
 	if len(names) == 0 {
 		return nil, output.New("INVALID_REQUEST", "No secret named.", "Pass the name: whisk secrets set NAME, with the value on stdin or typed at the prompt, or pass --from-env FILE.", nil)
 	}
-	if s.env.ReadHidden != nil {
+	if s.env.ReadHidden != nil && !fromStdin {
 		out := make([]secretValue, 0, len(names))
 		for _, name := range names {
 			fmt.Fprintf(s.env.Stderr, "Value for %s (not shown): ", name)

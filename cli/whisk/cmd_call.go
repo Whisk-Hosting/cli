@@ -216,8 +216,9 @@ func callCmd(s *session) *cobra.Command {
 	var timeout time.Duration
 	var parallel int
 	c := &cobra.Command{
-		Use:   "call <METHOD> <path> [--data '<json>' | --data @file.json | --data -] [--header 'Name: value'] [--env name] | call --batch <file.ndjson | -> [--parallel n]",
-		Short: "Send a request to the app's own API as the person you act for",
+		Aliases: []string{"request"},
+		Use:     "call <METHOD> <path> [--data '<json>' | --data @file.json | --data -] [--header 'Name: value'] [--env name] | call --batch <file.ndjson | -> [--parallel n]",
+		Short:   "Send a request to the app's own API as the person you act for",
 		Long: `Sends one request to the app's own address with your Whisk credential, so you use the app's
 API exactly as the person you act for may: read and change its pages, records and settings
 through the app, never its database. The edge lets you in with that person's grants, removes

@@ -2026,6 +2026,10 @@
      {
       "name": "--note string",
       "usage": "a note kept with the new version, such as where the value came from"
+     },
+     {
+      "name": "--stdin",
+      "usage": "read the value from stdin even on a terminal, instead of prompting"
      }
     ]
    },

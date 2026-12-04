@@ -128,3 +128,24 @@ func TestSecretsSetPromptsOnATerminal(t *testing.T) {
 		}
 	}
 }
+
+// --stdin reads the value from stdin even on a terminal, where it would otherwise prompt.
+func TestSecretsSetStdinOnATerminal(t *testing.T) {
+	var sent []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		sent = append(sent, body)
+		writeJSON(w, 200, map[string]any{"id": "s1", "name": "A_KEY", "scope": "org", "set": true, "version": 1, "consumers": []string{}, "created_at": "2026-09-08T00:00:00Z"})
+	}))
+	defer srv.Close()
+	var out, errb bytes.Buffer
+	env := map[string]string{"WHISK_API": srv.URL, "WHISK_TOKEN": "whsk_agent_test"}
+	e := Env{Stdout: &out, Stderr: &errb, Stdin: strings.NewReader("piped-value-1234\n"), Dir: t.TempDir(), ConfigDir: t.TempDir(),
+		Store: &memStore{m: map[string]config.Credential{}}, Getenv: func(k string) string { return env[k] },
+		ReadHidden: func() ([]byte, error) { t.Fatal("prompted"); return nil, nil }}
+	code := Run(context.Background(), []string{"secrets", "set", "A_KEY", "--stdin", "--org", "acme", "--scope", "org"}, e)
+	if code != 0 || len(sent) != 1 || sent[0]["value"] != "piped-value-1234" {
+		t.Fatalf("exit %d, sent %v, stderr %s", code, sent, errb.String())
+	}
+}
