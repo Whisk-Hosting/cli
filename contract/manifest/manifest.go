@@ -13,8 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
@@ -112,40 +110,8 @@ type Flag struct {
 }
 
 type Managed struct {
-	Product  string             `json:"product"`
-	Name     string             `json:"name"`
-	Settings []string           `json:"settings"`
-	Links    []string           `json:"links"`
-	Variants map[string]Variant `json:"variants"`
-	Notify   []Notice           `json:"notify"`
-	LinkKey  string             `json:"link_key,omitempty"`
-}
-
-var LinkKeyValue = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$`)
-
-type Notice struct {
-	Code    string `json:"code"`
-	Subject string `json:"subject"`
-}
-
-var NoticeCode = regexp.MustCompile(`^[A-Z][A-Z0-9_]{2,63}$`)
-
-const MaxNoticeSubject = 120
-
-func (m Managed) Notice(code string) (Notice, bool) {
-	for _, n := range m.Notify {
-		if n.Code == code {
-			return n, true
-		}
-	}
-	return Notice{}, false
-}
-
-type Variant struct {
-	Name        string                        `json:"name"`
-	Env         map[string]string             `json:"env"`
-	Settings    []string                      `json:"settings,omitempty"`
-	Connections map[string]connect.Connection `json:"connections,omitempty"`
+	Product string `json:"product"`
+	Name    string `json:"name"`
 }
 
 const (
@@ -674,25 +640,6 @@ func withDefaults(m Manifest) Manifest {
 	if m.Egress == "" {
 		m.Egress = EgressOpen
 	}
-	if m.Managed != nil {
-		m.Managed.Settings = orEmpty(m.Managed.Settings)
-		m.Managed.Links = orEmpty(m.Managed.Links)
-		if m.Managed.Notify == nil {
-			m.Managed.Notify = []Notice{}
-		}
-		if m.Managed.Variants == nil {
-			m.Managed.Variants = map[string]Variant{}
-		}
-		for k, v := range m.Managed.Variants {
-			if v.Env == nil {
-				v.Env = map[string]string{}
-			}
-			if len(v.Settings) == 0 {
-				v.Settings = nil
-			}
-			m.Managed.Variants[k] = v
-		}
-	}
 	if m.Routes.Headers == nil {
 		m.Routes.Headers = map[string]string{}
 	}
@@ -856,7 +803,7 @@ func checkRules(m Manifest) Problems {
 
 var manifestRules = []func(Manifest) Problems{
 	checkChallengeRoutes, checkDeviceHeader, checkSecretNames, checkAppRoutes, checkAdmin, checkSignIn, checkMCP, checkNative, checkKV, checkExtensions,
-	checkWorkers, checkManaged, checkBuildSecretNames, checkEnvNames, checkFunctions, checkRestricted,
+	checkWorkers, checkBuildSecretNames, checkEnvNames, checkFunctions, checkRestricted,
 	checkWebhooks, checkConnections, checkInbox, checkCallers, checkRedirects, checkFlags,
 }
 
@@ -1168,131 +1115,6 @@ func (m Manifest) WithFile(src []byte) (Manifest, []string) {
 	}
 	m.Redirects = all
 	return m, out
-}
-
-func checkManaged(m Manifest) Problems {
-	if m.Managed == nil {
-		return nil
-	}
-	ps := checkManagedSettings(m)
-	ps = append(ps, checkManagedNotify(m.Managed.Notify)...)
-	for _, name := range sortedVariants(m.Managed.Variants) {
-		ps = append(ps, checkVariant(m, name, m.Managed.Variants[name])...)
-	}
-	return ps
-}
-
-func checkManagedSettings(m Manifest) Problems {
-	var ps Problems
-	for i, n := range m.Managed.Settings {
-		path := fmt.Sprintf("/managed/settings/%d", i)
-		if msg := reservedName(n); msg != "" {
-			ps = append(ps, invalid(path, msg))
-		}
-		if contains(m.Secrets, n) {
-			ps = append(ps, invalid(path, n+" is a secret; a setting is a plain value the business sets on its copy"))
-		}
-	}
-	if k := m.Managed.LinkKey; k != "" && !contains(m.Managed.Settings, k) {
-		ps = append(ps, invalid("/managed/link_key", k+" is not one of the product's settings; the link key is a setting every copy may set"))
-	}
-	return ps
-}
-
-func checkManagedNotify(notify []Notice) Problems {
-	var ps Problems
-	seen := map[string]bool{}
-	for i, n := range notify {
-		path := fmt.Sprintf("/managed/notify/%d", i)
-		if !NoticeCode.MatchString(n.Code) {
-			ps = append(ps, invalid(path+"/code", n.Code+" is not a code: upper-case letters, digits and _, starting with a letter, 3 to 64 of them"))
-		}
-		if seen[n.Code] {
-			ps = append(ps, invalid(path+"/code", n.Code+" is declared twice; a code has one subject"))
-		}
-		seen[n.Code] = true
-		if msg := noticeSubject(n.Subject); msg != "" {
-			ps = append(ps, invalid(path+"/subject", msg))
-		}
-	}
-	return ps
-}
-
-func checkVariant(m Manifest, name string, v Variant) Problems {
-	var ps Problems
-	for i, n := range v.Settings {
-		path := fmt.Sprintf("/managed/variants/%s/settings/%d", name, i)
-		if msg := reservedName(n); msg != "" {
-			ps = append(ps, invalid(path, msg))
-		}
-		if contains(m.Secrets, n) {
-			ps = append(ps, invalid(path, n+" is a secret; a setting is a plain value the business sets on its copy"))
-		}
-		if contains(m.Managed.Settings, n) {
-			ps = append(ps, invalid(path, n+" is already one of the product's settings"))
-		}
-		if _, fixed := v.Env[n]; fixed {
-			ps = append(ps, invalid(path, n+" is fixed by the variant's env; a setting is set by the business"))
-		}
-	}
-	for _, cn := range sortedConnections(v.Connections) {
-		ps = append(ps, checkVariantConnection(m, v, "/managed/variants/"+name+"/connections/"+cn, cn)...)
-	}
-	for _, k := range sortedKeys(v.Env) {
-		path := "/managed/variants/" + name + "/env/" + k
-		if msg := reservedName(k); msg != "" {
-			ps = append(ps, invalid(path, msg))
-		}
-		if contains(m.Managed.Settings, k) {
-			ps = append(ps, invalid(path, k+" is a setting the business sets; a variant cannot also fix it"))
-		}
-	}
-	return ps
-}
-
-func checkVariantConnection(m Manifest, v Variant, base, cn string) Problems {
-	var ps Problems
-	if !connect.Name.MatchString(cn) {
-		ps = append(ps, invalid(base, cn+" is not a connection name: lower case letters, digits and _ , starting with a letter, up to 30"))
-	}
-	c := v.Connections[cn]
-	placeholders := map[string]string{}
-	for _, n := range connect.Settings(c) {
-		if !contains(m.Managed.Settings, n) && !contains(v.Settings, n) {
-			ps = append(ps, invalid(base, "{setting."+n+"} names no setting of the product or this variant"))
-		}
-		placeholders[n] = connect.SettingPlaceholder
-	}
-	filled, err := connect.FillSettings(c, placeholders)
-	if err != nil {
-		return append(ps, invalid(base, err.Error()))
-	}
-	found, _ := connect.Check(filled.WithDefaults())
-	for _, p := range found {
-		ps = append(ps, invalid(base+p.Path, p.Message))
-	}
-	return ps
-}
-
-func noticeSubject(s string) string {
-	switch {
-	case strings.TrimSpace(s) == "":
-		return "a notice's subject is a short sentence for the email's subject line"
-	case utf8.RuneCountInString(s) > MaxNoticeSubject:
-		return fmt.Sprintf("a notice's subject is at most %d characters", MaxNoticeSubject)
-	case strings.IndexFunc(s, unicode.IsControl) >= 0:
-		return "a notice's subject is one line of plain text, without control characters"
-	}
-	return ""
-}
-
-func sortedVariants(m map[string]Variant) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
 
 func (m Manifest) IsApps(path string) bool { return routes.MatchAny(m.Routes.Apps, path) }

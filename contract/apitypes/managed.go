@@ -121,11 +121,8 @@ type Managed struct {
 }
 
 type ManagedAddRequest struct {
-	Product  string            `json:"product"`
-	Variant  string            `json:"variant,omitempty"`
-	Links    map[string]string `json:"links,omitempty"`
-	Settings map[string]string `json:"settings,omitempty"`
-	Channel  string            `json:"channel,omitempty"`
+	Product string `json:"product"`
+	Channel string `json:"channel,omitempty"`
 }
 
 type ForkChannelRequest struct {

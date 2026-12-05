@@ -7734,22 +7734,7 @@
         "channel": {
           "type": "string"
         },
-        "links": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
         "product": {
-          "type": "string"
-        },
-        "settings": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "variant": {
           "type": "string"
         }
       },

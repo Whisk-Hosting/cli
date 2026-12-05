@@ -75,8 +75,7 @@ route that sends an event to the other app's own queue and answers `202` at once
 refuses everyone but another app's service call there, signed-in people included.
 
 **Whisk's own source apps.** The `managed:` block (`product:`, `name:`) only means something in
-Whisk's own source apps; elsewhere it is ignored. A product takes none of `settings:`, `links:`,
-`link_key:`, `variants:` or `notify:`.
+Whisk's own source apps; elsewhere it is ignored.
 
 **Reaching the internet.** By default (`egress: open`) an app calls any public internet address
 itself, on any port but the mail ports (25, 465, 587: send mail with `email: true`), over IPv4.
