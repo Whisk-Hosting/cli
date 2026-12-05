@@ -450,12 +450,32 @@ app changes what it is for, change the description in the same commit. An owner 
 three on the home, and what they set stays, so doctor tells you when your values are no longer the
 ones shown.
 
-**Say what changed.** Every deploy shows the subject line of its commit to the business, on the
-app's Deploys page and in `whisk deploys list`. Write it for the people who use the app, in one
-plain sentence about what they will notice: `whisk deploy -m "Add a CSV export to the jobs
-page"`, not "fix bug", "wip" or "whisk deploy". `-m` commits uncommitted changes with that
-message; when you commit yourself, the first line of your commit message is what shows. Keep it
-under 72 characters and leave file names and internals out.
+**Say what changed, plainly.** The business reads every deploy on its home page and the app's page:
+the first line of the commit is the change's title, and each line of the body after a blank line is
+one thing that changed. Write for the people who use the app, as you would say it to them out loud.
+Say what they will see or can now do, in their words, in the present tense. One plain sentence a
+line, under 72 characters. No file, function, table or library names, no "refactor", "handle",
+"ensure", "update logic", "improve", "via" or "so that", and no ticket numbers. A change to stored
+data says what it holds, in words. `-m` sets the title; when you commit yourself, write the body
+too.
+
+| Write | Not |
+|---|---|
+| Show the same-day cutoff on every order | Add cutoff logic to OrderCard component |
+| Trade customers see their own prices when signed in | Refactor pricing service to handle B2B tiers |
+| Call notes save as you type | Debounce autosave on notes textarea |
+| Fix totals that were off by a cent on some invoices | Fix rounding bug in calc_totals() |
+| Orders remember whether they ship the same day | Add ships_same_day boolean column to orders |
+| Remind signers again after two days | Ensure reminder cron handles 48h threshold |
+
+```
+Show the same-day cutoff on every order
+
+Orders placed before 2 pm show "Ships today"
+The cutoff time can be changed in Settings
+The packing list puts same-day orders first
+Orders remember whether they ship the same day
+```
 
 `whisk deploy` from `main` or `master` deploys production, and nothing else does. From any
 other branch it starts a preview at its own URL, says so, and leaves production alone; to put a
