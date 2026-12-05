@@ -2742,6 +2742,150 @@ domain) and add the new one.
 {"error":{"code":"ORG_DOMAIN_EXISTS","message":"This business already uses acme.example.","fix":"Remove it first (owner, in the dashboard), then add the new one.","docs":"https://skill.whisk.run/errors/ORG_DOMAIN_EXISTS","details":{"domain":"acme.example"}}}
 ```
 
+## DNS_HOSTING_OFF
+
+Status: 503 · Surface: api, cli
+
+When: Whisk cannot run a domain's DNS just now: its DNS host is not set up or did not answer. Nothing was changed.
+
+Fix: Retry later, or keep the DNS where it is and add the records the business domain shows by hand.
+
+```json
+{"error":{"code":"DNS_HOSTING_OFF","message":"Whisk cannot run DNS for acme.example just now.","fix":"Retry in an hour, or add the records shown under Settings, Your domain at your DNS provider.","docs":"https://skill.whisk.run/errors/DNS_HOSTING_OFF","details":{"domain":"acme.example"}}}
+```
+
+## DNS_HOSTING_FULL
+
+Status: 503 · Surface: api, cli
+
+When: Whisk's DNS host takes no new domains until more of the ones waiting for their nameservers switch. Nothing was made.
+
+Fix: Retry tomorrow, or keep the DNS where it is and add the records the business domain shows by hand.
+
+```json
+{"error":{"code":"DNS_HOSTING_FULL","message":"Whisk cannot take on the DNS for acme.example today.","fix":"Retry tomorrow, or add the records shown under Settings, Your domain at your DNS provider.","docs":"https://skill.whisk.run/errors/DNS_HOSTING_FULL","details":{"domain":"acme.example"}}}
+```
+
+## DNS_ZONE_NEEDS_DOMAIN
+
+Status: 409 · Surface: api, cli
+
+When: the business asked Whisk to run its DNS but has no domain of its own yet.
+
+Fix: Add the business's domain first (Settings, Your domain, or POST /v1/orgs/{org}/domains), then ask again.
+
+```json
+{"error":{"code":"DNS_ZONE_NEEDS_DOMAIN","message":"This business has no domain for Whisk to run DNS for.","fix":"Add your domain under Settings, Your domain, then try again.","docs":"https://skill.whisk.run/errors/DNS_ZONE_NEEDS_DOMAIN","details":{}}}
+```
+
+## DNS_ZONE_EXISTS
+
+Status: 409 · Surface: api, cli
+
+When: Whisk already runs DNS for this business, or another business on Whisk has the same domain's DNS with Whisk.
+
+Fix: Use the DNS Whisk already runs (GET /v1/orgs/{org}/dns); for another business's domain, ask that business to stop it first.
+
+```json
+{"error":{"code":"DNS_ZONE_EXISTS","message":"Whisk already runs DNS for acme.example.","fix":"Open Settings, Your domain, DNS to see its records.","docs":"https://skill.whisk.run/errors/DNS_ZONE_EXISTS","details":{"domain":"acme.example"}}}
+```
+
+## DNS_ZONE_SERVING
+
+Status: 409 · Surface: api, cli
+
+When: the domain's nameservers point at Whisk, so removing its DNS, or the business domain it serves, would take the domain offline.
+
+Fix: Download the records (GET /v1/orgs/{org}/dns/export), set them up at the new DNS host, point the domain's nameservers there, then remove it once Whisk sees the move (a day or two).
+
+```json
+{"error":{"code":"DNS_ZONE_SERVING","message":"acme.example's nameservers still point at Whisk, so its DNS cannot be removed.","fix":"Download the zone file, set up the records at your new DNS host, point the nameservers there, then remove it once Whisk sees the move.","docs":"https://skill.whisk.run/errors/DNS_ZONE_SERVING","details":{"domain":"acme.example","name_servers":["ada.ns.cloudflare.com","bob.ns.cloudflare.com"]}}}
+```
+
+## DNS_ZONE_FULL
+
+Status: 409 · Surface: api, cli
+
+When: the zone holds the most records its DNS host keeps (200).
+
+Fix: Delete records the domain no longer uses, then add the new one.
+
+```json
+{"error":{"code":"DNS_ZONE_FULL","message":"acme.example holds 200 records, the most it can.","fix":"Delete records you no longer use, then add this one.","docs":"https://skill.whisk.run/errors/DNS_ZONE_FULL","details":{"domain":"acme.example","limit":200}}}
+```
+
+## DNS_RECORD_REFUSED
+
+Status: 422 · Surface: api, cli
+
+When: a record asked for in a zone Whisk runs cannot be kept: an unknown type, a name outside the zone, a value the type cannot hold, a TTL out of range, or a name that answers for the business's apps, whose records Whisk keeps (`details.reason` is type, name, content, ttl or locked).
+
+Fix: Follow the error's fix: use a supported type, a name in the zone, a valid value, or another name than the apps'.
+
+```json
+{"error":{"code":"DNS_RECORD_REFUSED","message":"shop.acme.example answers for your apps, so Whisk keeps its A record.","fix":"Use another name, or remove the app's domain first.","docs":"https://skill.whisk.run/errors/DNS_RECORD_REFUSED","details":{"reason":"locked","type":"A","name":"shop.acme.example"}}}
+```
+
+## DOMAIN_UNAVAILABLE
+
+Status: 409 · Surface: api, cli
+
+When: the name picked for the domain a plan includes cannot be registered now: someone holds it, it is a premium name, it does not end in .com, or it costs more than Whisk registers.
+
+Fix: Pick one of the names offered, or check another.
+
+```json
+{"error":{"code":"DOMAIN_UNAVAILABLE","message":"acmeapps.com cannot be registered.","fix":"Pick one of the names offered, or check another.","docs":"https://skill.whisk.run/errors/DOMAIN_UNAVAILABLE","details":{"domain":"acmeapps.com"}}}
+```
+
+## REGISTRAR_UNAVAILABLE
+
+Status: 503 · Surface: api, cli
+
+When: Whisk cannot reach the registrar it registers included domains with, or none is set up.
+
+Fix: Retry in an hour.
+
+```json
+{"error":{"code":"REGISTRAR_UNAVAILABLE","message":"Whisk cannot register domains just now.","fix":"Retry in an hour.","docs":"https://skill.whisk.run/errors/REGISTRAR_UNAVAILABLE","details":{}}}
+```
+
+## DOMAIN_ALREADY_PICKED
+
+Status: 409 · Surface: api, cli
+
+When: the business already holds the domain its plan includes, which is one per business.
+
+Fix: Use the domain it holds.
+
+```json
+{"error":{"code":"DOMAIN_ALREADY_PICKED","message":"This business already has acmeapps.com.","fix":"Use acmeapps.com; a plan includes one domain.","docs":"https://skill.whisk.run/errors/DOMAIN_ALREADY_PICKED","details":{"domain":"acmeapps.com"}}}
+```
+
+## BOUGHT_DOMAIN_IN_USE
+
+Status: 409 · Surface: api, cli
+
+When: removing the business's domain, or the DNS Whisk runs for it, while it is the domain the plan includes, which Whisk keeps set up for as long as the business holds it.
+
+Fix: Transfer the domain out first, then remove it once it has moved.
+
+```json
+{"error":{"code":"BOUGHT_DOMAIN_IN_USE","message":"acmeapps.com is the domain your plan includes, so Whisk keeps it set up.","fix":"Transfer it out under Settings, Your domain, then remove it once it has moved.","docs":"https://skill.whisk.run/errors/BOUGHT_DOMAIN_IN_USE","details":{"domain":"acmeapps.com"}}}
+```
+
+## DOMAIN_TRANSFER_REFUSED
+
+Status: 409 · Surface: api, cli
+
+When: a transfer out was asked for a domain that cannot move yet: it was registered less than 60 days ago, its transfer was already asked for, or the business does not hold it (`details.reason` is too_new, asked or not_held).
+
+Fix: Ask again from the date given, or wait for the transfer code already on its way.
+
+```json
+{"error":{"code":"DOMAIN_TRANSFER_REFUSED","message":"acmeapps.com can move to another registrar from February 3, 2027.","fix":"Ask again from February 3, 2027.","docs":"https://skill.whisk.run/errors/DOMAIN_TRANSFER_REFUSED","details":{"domain":"acmeapps.com","reason":"too_new"}}}
+```
+
 ## EMAIL_DOMAIN_UNVERIFIED
 
 Status: 403 · Surface: api

@@ -2580,6 +2580,44 @@
       ],
       "type": "object"
     },
+    "apitypes.BoughtDomain": {
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "x-type": "apitypes.BoughtDomainStatus"
+        },
+        "transfer_asked_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "transfer_from": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "created_at",
+        "domain",
+        "id",
+        "status",
+        "transfer_from"
+      ],
+      "type": "object"
+    },
     "apitypes.Branch": {
       "properties": {
         "commit": {
@@ -2665,6 +2703,17 @@
         "message",
         "status",
         "triggered_by"
+      ],
+      "type": "object"
+    },
+    "apitypes.BuyDomainRequest": {
+      "properties": {
+        "domain": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain"
       ],
       "type": "object"
     },
@@ -3895,6 +3944,80 @@
         "name",
         "type",
         "value"
+      ],
+      "type": "object"
+    },
+    "apitypes.DNSZone": {
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "former_name_servers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name_servers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/apitypes.ZoneRecord"
+          },
+          "type": "array"
+        },
+        "removes_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "seen_name_servers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "since": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "x-type": "apitypes.DNSZoneStatus"
+        },
+        "unread": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "domain",
+        "former_name_servers",
+        "name_servers",
+        "records",
+        "seen_name_servers",
+        "status",
+        "unread"
+      ],
+      "type": "object"
+    },
+    "apitypes.DNSZoneFile": {
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "zone_file": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "zone_file"
       ],
       "type": "object"
     },
@@ -5142,6 +5265,20 @@
         "kind",
         "status",
         "verified"
+      ],
+      "type": "object"
+    },
+    "apitypes.DomainOffers": {
+      "properties": {
+        "names": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "names"
       ],
       "type": "object"
     },
@@ -6965,6 +7102,24 @@
         "recipient",
         "status",
         "subject"
+      ],
+      "type": "object"
+    },
+    "apitypes.IncludedDomain": {
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/apitypes.BoughtDomain"
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "may_buy": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "included",
+        "may_buy"
       ],
       "type": "object"
     },
@@ -12568,6 +12723,64 @@
       ],
       "type": "object"
     },
+    "apitypes.ZoneRecord": {
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "ttl": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "content",
+        "locked",
+        "name",
+        "ttl",
+        "type"
+      ],
+      "type": "object"
+    },
+    "apitypes.ZoneRecordRequest": {
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "ttl": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "content",
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
     "connect.AIPart": {
       "properties": {
         "at": {
@@ -13011,6 +13224,16 @@
     "DELETE /v1/orgs/{org}/billing/trial": {
       "answer": {
         "$ref": "#/$defs/apitypes.Org"
+      }
+    },
+    "DELETE /v1/orgs/{org}/dns": {
+      "answer": {
+        "type": "null"
+      }
+    },
+    "DELETE /v1/orgs/{org}/dns/records/{id}": {
+      "answer": {
+        "type": "null"
       }
     },
     "DELETE /v1/orgs/{org}/domains/{id}": {
@@ -14201,6 +14424,16 @@
         "$ref": "#/$defs/apitypes.Page[apitypes.DeletedApp]"
       }
     },
+    "GET /v1/orgs/{org}/dns": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DNSZone"
+      }
+    },
+    "GET /v1/orgs/{org}/dns/export": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DNSZoneFile"
+      }
+    },
     "GET /v1/orgs/{org}/domains": {
       "answer": {
         "$ref": "#/$defs/apitypes.Page[apitypes.OrgDomain]"
@@ -14249,6 +14482,21 @@
     "GET /v1/orgs/{org}/home/counts": {
       "answer": {
         "$ref": "#/$defs/apitypes.HomeCounts"
+      }
+    },
+    "GET /v1/orgs/{org}/included-domain": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.IncludedDomain"
+      }
+    },
+    "GET /v1/orgs/{org}/included-domain/offers": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DomainOffers"
+      },
+      "query": {
+        "name": {
+          "type": "string"
+        }
       }
     },
     "GET /v1/orgs/{org}/logs/destinations": {
@@ -15086,6 +15334,24 @@
         "$ref": "#/$defs/apitypes.App"
       }
     },
+    "POST /v1/orgs/{org}/dns": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DNSZone"
+      }
+    },
+    "POST /v1/orgs/{org}/dns/check": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DNSZone"
+      }
+    },
+    "POST /v1/orgs/{org}/dns/records": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ZoneRecord"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ZoneRecordRequest"
+      }
+    },
     "POST /v1/orgs/{org}/domains": {
       "answer": {
         "$ref": "#/$defs/apitypes.OrgDomain"
@@ -15136,6 +15402,19 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.GroupRequest"
+      }
+    },
+    "POST /v1/orgs/{org}/included-domain": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.IncludedDomain"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.BuyDomainRequest"
+      }
+    },
+    "POST /v1/orgs/{org}/included-domain/transfer-out": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.IncludedDomain"
       }
     },
     "POST /v1/orgs/{org}/logs/destinations": {
@@ -15392,6 +15671,14 @@
     "PUT /v1/orgs/{org}/apps/{app}/promoted": {
       "answer": {
         "$ref": "#/$defs/apitypes.App"
+      }
+    },
+    "PUT /v1/orgs/{org}/dns/records/{id}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ZoneRecord"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ZoneRecordRequest"
       }
     },
     "PUT /v1/orgs/{org}/email/provider": {
