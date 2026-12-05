@@ -4069,7 +4069,7 @@ Fix: Run `whisk update` to install the CLI the platform serves, then retry. If t
 still unknown, check the spelling against `whisk --help`.
 
 ```json
-{"error":{"code":"UNKNOWN_COMMAND","message":"This whisk (pilot-66313c9) has no such command or flag: unknown command \"db\" for \"whisk\".","fix":"Run whisk update to install the platform's current CLI, then retry; run whisk --help for what this build offers.","docs":"https://skill.whisk.run/errors/UNKNOWN_COMMAND","details":{"whisk_cli":"pilot-66313c9"}}}
+{"error":{"code":"UNKNOWN_COMMAND","message":"This whisk (2026.12.05-d63e47a) has no such command or flag: unknown command \"db\" for \"whisk\".","fix":"Run whisk update to install the platform's current CLI, then retry; run whisk --help for what this build offers.","docs":"https://skill.whisk.run/errors/UNKNOWN_COMMAND","details":{"whisk_cli":"2026.12.05-d63e47a"}}}
 ```
 
 ## NOT_AN_ERROR_CODE
