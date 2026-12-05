@@ -317,7 +317,7 @@ func (s *session) prepare() error {
 	s.cfg = cfg
 	s.store = s.env.Store
 	if s.store == nil {
-		s.store = config.OpenStore(dir)
+		s.store = config.LazyStore(func() config.Store { return config.OpenStore(dir) })
 	}
 	s.printer = output.Printer{JSON: s.json, Quiet: s.quiet || s.json, Color: s.env.IsTerminal && !s.json && s.env.Getenv("NO_COLOR") == "", Out: s.env.Stdout, Err: s.env.Stderr, Version: Version, Update: s.update, Security: s.security}
 	return nil

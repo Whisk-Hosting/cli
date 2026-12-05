@@ -3,6 +3,7 @@
 package config
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,8 @@ import (
 	"time"
 
 	"github.com/zalando/go-keyring"
+
+	"github.com/whisk-run/contract/run"
 
 	"github.com/whisk-run/cli/internal/safefile"
 )
@@ -129,9 +132,55 @@ const keyringService = "whisk"
 // list itself. The colon keeps it apart from any profile.
 const keyringIndex = ":profiles"
 
+// KeyringTimeout bounds every call to the OS keychain. On Linux the keychain is a D-Bus service,
+// and one that never answers (a locked keyring waiting on an unlock prompt nobody sees, on a CI
+// runner or over SSH) would otherwise hold every whisk command, before it sent a request, until
+// something killed it. A keychain that does not answer in time counts as none: the credentials
+// file is used instead.
+var KeyringTimeout = 3 * time.Second
+
+// ErrKeyringSlow is a keychain call that did not answer within KeyringTimeout.
+var ErrKeyringSlow = errors.New("the OS keychain did not answer in time")
+
+// bounded runs one keychain call under KeyringTimeout. A call that overruns is left to finish on
+// its own goroutine; its answer is dropped.
+func bounded[T any](call func() (T, error)) (T, error) {
+	type answer struct {
+		v   T
+		err error
+	}
+	got := make(chan answer, 1)
+	run.Spawn(context.Background(), "keychain", func(context.Context) error {
+		v, err := call()
+		got <- answer{v, err}
+		return nil
+	})
+	select {
+	case a := <-got:
+		return a.v, a.err
+	case <-time.After(KeyringTimeout):
+		var zero T
+		return zero, ErrKeyringSlow
+	}
+}
+
+func keyringGet(service, user string) (string, error) {
+	return bounded(func() (string, error) { return keyring.Get(service, user) })
+}
+
+func keyringSet(service, user, value string) error {
+	_, err := bounded(func() (struct{}, error) { return struct{}{}, keyring.Set(service, user, value) })
+	return err
+}
+
+func keyringDelete(service, user string) error {
+	_, err := bounded(func() (struct{}, error) { return struct{}{}, keyring.Delete(service, user) })
+	return err
+}
+
 // OpenStore returns the OS keychain when one answers, else the credentials file.
 func OpenStore(dir string) Store {
-	if _, err := keyring.Get(keyringService, "whisk-probe"); err == nil || errors.Is(err, keyring.ErrNotFound) {
+	if _, err := keyringGet(keyringService, "whisk-probe"); err == nil || errors.Is(err, keyring.ErrNotFound) {
 		return keyringStore{}
 	}
 	return fileStore{path: filepath.Join(dir, "credentials.json")}
@@ -144,7 +193,7 @@ func (keyringStore) Where() string { return "os keychain" }
 // Get reads a profile and, when the index does not name it yet (a profile stored before the
 // index was kept), adds it, so the next sign-in finds it to replace.
 func (k keyringStore) Get(profile string) (Credential, bool, error) {
-	raw, err := keyring.Get(keyringService, profile)
+	raw, err := keyringGet(keyringService, profile)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return Credential{}, false, nil
 	}
@@ -163,14 +212,14 @@ func (k keyringStore) Get(profile string) (Credential, bool, error) {
 
 func (k keyringStore) Set(profile string, c Credential) error {
 	raw, _ := json.Marshal(c)
-	if err := keyring.Set(keyringService, profile, string(raw)); err != nil {
+	if err := keyringSet(keyringService, profile, string(raw)); err != nil {
 		return err
 	}
 	return k.index(func(names []string) []string { return withProfile(names, profile) })
 }
 
 func (k keyringStore) Delete(profile string) error {
-	err := keyring.Delete(keyringService, profile)
+	err := keyringDelete(keyringService, profile)
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return err
 	}
@@ -178,7 +227,7 @@ func (k keyringStore) Delete(profile string) error {
 }
 
 func (keyringStore) List() ([]string, error) {
-	raw, err := keyring.Get(keyringService, keyringIndex)
+	raw, err := keyringGet(keyringService, keyringIndex)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return []string{}, nil
 	}
@@ -199,7 +248,7 @@ func (k keyringStore) index(change func([]string) []string) error {
 		names = []string{}
 	}
 	raw, _ := json.Marshal(change(names))
-	return keyring.Set(keyringService, keyringIndex, string(raw))
+	return keyringSet(keyringService, keyringIndex, string(raw))
 }
 
 // withProfile adds a profile to a list of profiles (pure): sorted, without repeats, and never a
