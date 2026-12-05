@@ -98,12 +98,6 @@ type ManagedRelease struct {
 	LiveAt time.Time `json:"live_at"`
 }
 
-type ManagedVariant struct {
-	Name     string   `json:"name"`
-	Title    string   `json:"title"`
-	Settings []string `json:"settings"`
-}
-
 type ProductKind string
 
 const (
@@ -112,29 +106,24 @@ const (
 )
 
 type ManagedProduct struct {
-	Slug        string           `json:"slug"`
-	Name        string           `json:"name"`
-	Kind        ProductKind      `json:"kind,omitempty"`
-	Variants    []ManagedVariant `json:"variants"`
-	Settings    []string         `json:"settings"`
-	Links       []string         `json:"links"`
-	LinkKey     string           `json:"link_key,omitempty"`
-	MonthCents  *int64           `json:"month_cents,omitempty"`
-	FreeMonth   bool             `json:"free_month,omitempty"`
-	Available   bool             `json:"available"`
-	Unavailable string           `json:"unavailable,omitempty"`
+	Slug        string      `json:"slug"`
+	Name        string      `json:"name"`
+	Kind        ProductKind `json:"kind,omitempty"`
+	MonthCents  *int64      `json:"month_cents,omitempty"`
+	FreeMonth   bool        `json:"free_month,omitempty"`
+	Available   bool        `json:"available"`
+	Unavailable string      `json:"unavailable,omitempty"`
 }
 
 type Managed struct {
 	Products []ManagedProduct `json:"products"`
-	Copies   []App            `json:"copies"`
 	Forks    []App            `json:"forks"`
 }
 
 type ManagedAddRequest struct {
 	Product  string            `json:"product"`
 	Variant  string            `json:"variant,omitempty"`
-	Links    map[string]string `json:"links"`
+	Links    map[string]string `json:"links,omitempty"`
 	Settings map[string]string `json:"settings,omitempty"`
 	Channel  string            `json:"channel,omitempty"`
 }

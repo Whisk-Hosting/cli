@@ -78,7 +78,7 @@ func TestForkWords(t *testing.T) {
 }
 
 func TestProductsTable(t *testing.T) {
-	managed := api.ManagedProduct{Slug: "erp-link", Name: "ERP link", Links: []string{"shop"}, Available: true}
+	managed := api.ManagedProduct{Slug: "erp-link", Name: "ERP link", Available: true}
 	forks := api.ManagedProduct{Slug: "crm", Name: "CRM", Kind: api.ProductForks, Available: true}
 
 	header, rows := productsTable([]api.ManagedProduct{managed})
@@ -172,8 +172,7 @@ func forkAPI(t *testing.T, st *forkState) *httptest.Server {
 				map[string]any{"slug": "crm", "name": "CRM", "kind": "forks", "variants": []any{}, "settings": []any{}, "links": []any{}, "available": true},
 				map[string]any{"slug": "erp-link", "name": "ERP link", "kind": "managed", "variants": []any{}, "settings": []any{}, "links": []any{"shop"}, "month_cents": 4900, "available": true},
 			},
-			"copies": []any{},
-			"forks":  []any{st.app()},
+			"forks": []any{st.app()},
 		})
 	})
 	mux.HandleFunc("POST /v1/orgs/acme/managed", func(w http.ResponseWriter, r *http.Request) {

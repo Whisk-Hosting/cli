@@ -320,13 +320,10 @@ func (s *session) managedList() error {
 	if m.Products == nil {
 		m.Products = []api.ManagedProduct{}
 	}
-	if m.Copies == nil {
-		m.Copies = []api.App{}
-	}
 	if m.Forks == nil {
 		m.Forks = []api.App{}
 	}
-	s.printer.Result(map[string]any{"org": org, "products": m.Products, "copies": m.Copies, "forks": m.Forks}, func(w io.Writer) { s.managedTables(w, m) })
+	s.printer.Result(map[string]any{"org": org, "products": m.Products, "forks": m.Forks}, func(w io.Writer) { s.managedTables(w, m) })
 	return nil
 }
 

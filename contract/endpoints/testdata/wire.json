@@ -7710,12 +7710,6 @@
     },
     "apitypes.Managed": {
       "properties": {
-        "copies": {
-          "items": {
-            "$ref": "#/$defs/apitypes.App"
-          },
-          "type": "array"
-        },
         "forks": {
           "items": {
             "$ref": "#/$defs/apitypes.App"
@@ -7730,7 +7724,6 @@
         }
       },
       "required": [
-        "copies",
         "forks",
         "products"
       ],
@@ -7761,7 +7754,6 @@
         }
       },
       "required": [
-        "links",
         "product"
       ],
       "type": "object"
@@ -7778,69 +7770,23 @@
           "type": "string",
           "x-type": "apitypes.ProductKind"
         },
-        "link_key": {
-          "type": "string"
-        },
-        "links": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "month_cents": {
           "type": "integer"
         },
         "name": {
           "type": "string"
         },
-        "settings": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "slug": {
           "type": "string"
         },
         "unavailable": {
           "type": "string"
-        },
-        "variants": {
-          "items": {
-            "$ref": "#/$defs/apitypes.ManagedVariant"
-          },
-          "type": "array"
         }
       },
       "required": [
         "available",
-        "links",
         "name",
-        "settings",
-        "slug",
-        "variants"
-      ],
-      "type": "object"
-    },
-    "apitypes.ManagedVariant": {
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "settings": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "title": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name",
-        "settings",
-        "title"
+        "slug"
       ],
       "type": "object"
     },
