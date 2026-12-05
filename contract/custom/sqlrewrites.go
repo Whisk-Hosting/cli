@@ -1,5 +1,3 @@
-//whisk:pure
-
 package custom
 
 func SQLRewrites(sql string) []SQLMove {

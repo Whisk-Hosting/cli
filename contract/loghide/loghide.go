@@ -1,5 +1,3 @@
-//whisk:pure
-
 package loghide
 
 import (

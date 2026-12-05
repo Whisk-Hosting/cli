@@ -1,5 +1,3 @@
-//whisk:pure
-
 package custom
 
 import "slices"

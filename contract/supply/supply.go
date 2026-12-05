@@ -1,5 +1,3 @@
-//whisk:pure
-
 package supply
 
 import (
