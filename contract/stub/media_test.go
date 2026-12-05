@@ -13,9 +13,6 @@ import (
 	"github.com/whisk-run/contract/medialink"
 )
 
-// The stub signs media links as the platform does and its edge judges them as the platform's
-// does: a signed link works without a sign-in, a changed or expired one is refused, and an
-// unsigned address still needs a sign-in (CONTRACT.md §13, CONTROL-PLANE.md §6.13).
 func TestMediaLinks(t *testing.T) {
 	app := echoApp(t, nil)
 	defer app.Close()

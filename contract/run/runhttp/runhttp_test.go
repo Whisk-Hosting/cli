@@ -37,8 +37,6 @@ func TestClientEndsASlowCall(t *testing.T) {
 	}
 }
 
-// TestDefaultTransportIsHonoured: a program that sets its own default transport, as the harness
-// does with its test CA, has every client trust what that transport trusts.
 func TestDefaultTransportIsHonoured(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
 	defer srv.Close()
@@ -60,8 +58,6 @@ func TestDefaultTransportIsHonoured(t *testing.T) {
 	}
 }
 
-// A socket that is served a moment after the call starts is reached within the call's deadline;
-// one that never is fails when the deadline does; any other dial error fails at once.
 func TestDialSocketWaitsForItsSocket(t *testing.T) {
 	defer func(w []time.Duration) { SocketWaits = w }(SocketWaits)
 	SocketWaits = []time.Duration{10 * time.Millisecond}

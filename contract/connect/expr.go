@@ -27,33 +27,20 @@ import (
 	"time"
 )
 
-// A template is a string with {expression} placeholders (CONTRACT.md §3.1). Text outside the
-// braces is literal; {{ and }} stand for a literal brace. An expression is a reference
-// (secret.NAME, request.path, time.unix, nonce, token), a 'quoted string', a whole number, or a
-// function call f(expression, ...). Templates are parsed once when the manifest is validated
-// and evaluated by the broker for each call; evaluation never touches the network.
-
-// Template is a parsed template.
 type Template struct {
 	src   string
 	parts []node
 }
 
-// String is the template as written.
 func (t Template) String() string { return t.src }
 
-// Context says which references a template may use: the request is absent while a token is
-// fetched, and token exists only when the connection has a token step.
 type Context struct {
 	Request bool
 	Token   bool
 }
 
-// Env is everything an evaluation may read. Now, Nonce and UUID are fixed for one call so a
-// timestamp header and the signature over it agree.
 type Env struct {
 	Secrets map[string]string
-	// Vendor is the vendor app's client_id and client_secret, when the recipe names one.
 	Vendor  map[string]string
 	Request *Request
 	Token   string
@@ -62,8 +49,6 @@ type Env struct {
 	UUID    string
 }
 
-// Request is the app's call as it will be sent upstream, before the recipe adds anything:
-// Method upper case, URL the full upstream URL, Path its escaped path, Query its raw query.
 type Request struct {
 	Method string
 	URL    string
@@ -73,7 +58,6 @@ type Request struct {
 	Body   []byte
 }
 
-// NewEnv fills Now, Nonce and UUID for one call.
 func NewEnv(secrets map[string]string, req *Request, token string, now time.Time) Env {
 	var b [32]byte
 	_, _ = rand.Read(b[:])
@@ -119,8 +103,6 @@ type call struct {
 	args []node
 }
 
-// ParseTemplate parses src, checking every reference and function against ctx. It returns the
-// secret names the template reads.
 func ParseTemplate(src string, ctx Context) (Template, []string, error) {
 	var parts []node
 	var text strings.Builder
@@ -173,7 +155,6 @@ func ParseTemplate(src string, ctx Context) (Template, []string, error) {
 	return Template{src: src, parts: parts}, uniq(secrets), nil
 }
 
-// closing finds the } that ends an expression starting at i, skipping quoted strings.
 func closing(s string, i int) int {
 	for ; i < len(s); i++ {
 		switch s[i] {
@@ -190,7 +171,6 @@ func closing(s string, i int) int {
 	return -1
 }
 
-// readsVendor reports whether the template reads the vendor app anywhere.
 func (t Template) readsVendor() bool {
 	var reads func(n node) bool
 	reads = func(n node) bool {
@@ -214,7 +194,6 @@ func (t Template) readsVendor() bool {
 	return false
 }
 
-// Eval renders the template in env.
 func (t Template) Eval(env Env) (string, error) {
 	var b strings.Builder
 	for _, p := range t.parts {
@@ -227,7 +206,6 @@ func (t Template) Eval(env Env) (string, error) {
 	return b.String(), nil
 }
 
-// MarshalJSON keeps a template's source, so a parsed connection round-trips.
 func (t Template) MarshalJSON() ([]byte, error) { return json.Marshal(t.src) }
 
 type parser struct {
@@ -309,7 +287,6 @@ func (p *parser) quoted() (node, error) {
 	return nil, errors.New("unclosed quote")
 }
 
-// References a template may use, and whether each needs the request or a token.
 var timeFormats = map[string]func(time.Time) string{
 	"unix":    func(t time.Time) string { return strconv.FormatInt(t.Unix(), 10) },
 	"unix_ms": func(t time.Time) string { return strconv.FormatInt(t.UnixMilli(), 10) },
@@ -330,8 +307,6 @@ var requestFields = map[string]func(*Request) []byte{
 	"body":   func(r *Request) []byte { return r.Body },
 }
 
-// UsesBody reports whether a template reads request.body, so the broker buffers the body only
-// when a recipe signs it.
 func (t Template) UsesBody() bool { return strings.Contains(t.src, "request.body") }
 
 func (p *parser) reference(name string) (node, error) {
@@ -412,7 +387,6 @@ func (r ref) eval(env Env) (value, error) {
 	return value{}, errors.New("unknown reference")
 }
 
-// MissingSecretError is an evaluation that needed a secret with no value.
 type MissingSecretError struct{ Name string }
 
 func (e *MissingSecretError) Error() string { return e.Name + " has no value" }
@@ -422,7 +396,7 @@ func (p *parser) call(name string) (node, error) {
 	if !ok {
 		return nil, fmt.Errorf("unknown function %s; one of %s", name, strings.Join(FunctionNames(), ", "))
 	}
-	p.pos++ // (
+	p.pos++
 	var args []node
 	p.space()
 	if p.pos < len(p.src) && p.src[p.pos] == ')' {
@@ -467,10 +441,8 @@ func (p *parser) call(name string) (node, error) {
 	return call{name, args}, nil
 }
 
-// MaxJWTLifetime is the furthest a JWT the broker signs may expire after it is signed.
 const MaxJWTLifetime = 3600
 
-// reads reports whether n reads a reference of that kind anywhere inside it.
 func reads(n node, kind string) bool {
 	switch v := n.(type) {
 	case ref:
@@ -485,8 +457,6 @@ func reads(n node, kind string) bool {
 	return false
 }
 
-// jwtExpiry holds a JWT's claims to a numeric exp after now and no more than MaxJWTLifetime
-// seconds ahead, so no recipe signs a long-lived credential. Pure.
 func jwtExpiry(claims []byte, now time.Time) error {
 	var c struct {
 		Exp *json.Number `json:"exp"`
@@ -503,9 +473,6 @@ func jwtExpiry(claims []byte, now time.Time) error {
 	return nil
 }
 
-// checkJWTs renders the claims of every jwt call in the parts with stand-in secrets at a fixed
-// time and holds them to jwtExpiry, so a recipe that would sign a long-lived token fails its
-// check rather than its first call.
 func checkJWTs(parts []node, secrets []string) error {
 	stand := map[string]string{}
 	for _, s := range secrets {
@@ -578,7 +545,6 @@ func (f function) arity() string {
 	return fmt.Sprintf("%d to %d arguments", f.min, f.max)
 }
 
-// Functions are fixed: a recipe composes them and adds none of its own (CONTRACT.md §3.1).
 var functions = sync.OnceValue(func() map[string]function {
 	one := func(fn func([]byte) []byte) function {
 		return function{min: 1, max: 1, run: func(a []value) (value, error) { return value{b: fn(a[0].bytes())}, nil }}
@@ -669,8 +635,6 @@ var functions = sync.OnceValue(func() map[string]function {
 	}
 })
 
-// FunctionNames is every function a template may call, sorted. The skill lists them all
-// (TestSkillNamesEveryTemplateFunction) and an unknown name's error names them.
 func FunctionNames() []string {
 	names := make([]string, 0, len(functions()))
 	for name := range functions() {
@@ -680,7 +644,6 @@ func FunctionNames() []string {
 	return names
 }
 
-// ReferenceNames is every reference a template may use, as an agent writes it.
 func ReferenceNames() []string {
 	fields := func(prefix string, keys []string) []string {
 		out := make([]string, len(keys))
@@ -794,7 +757,6 @@ func runSign(a []value) (value, error) {
 	return value{b: sig}, err
 }
 
-// signWith signs msg with a PEM private key. ES256 gives r||s, the form JWTs use.
 func signWith(alg string, keyPEM, msg []byte) ([]byte, error) {
 	key, err := privateKey(keyPEM)
 	if err != nil {
@@ -838,7 +800,6 @@ func pad32(n *big.Int) []byte {
 }
 
 func privateKey(p []byte) (any, error) {
-	// A PEM stored as a secret often arrives with literal \n in place of line breaks.
 	p = []byte(strings.ReplaceAll(string(p), `\n`, "\n"))
 	block, _ := pem.Decode(p)
 	if block == nil {
@@ -856,7 +817,6 @@ func privateKey(p []byte) (any, error) {
 	return nil, errors.New("the key is not a PKCS#8, PKCS#1 or EC private key")
 }
 
-// sortQuery orders a raw query string's pairs by name then value, keeping their encoding.
 func sortQuery(q string) string {
 	if q == "" {
 		return ""

@@ -10,7 +10,7 @@ func TestRuns(t *testing.T) {
 		"custom/migrations/001_notes.sql": true,
 		"custom/views/deal_summary.sql":   true,
 		"custom/migrations/README.md":     false,
-		"custom/migrations/old/001.sql":   false, // a folder inside is left alone
+		"custom/migrations/old/001.sql":   false,
 		"custom/001.sql":                  false,
 		"migrations/001.sql":              false,
 		"src/custom/views/a.sql":          false,

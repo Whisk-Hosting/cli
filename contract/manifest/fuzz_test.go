@@ -13,9 +13,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Fuzz targets for whisk.yaml and cron (docs/HARNESS.md §8.3). The seeds are every fixture and
-// every naughty string, as the whole file and as the app's name; they run with go test.
-
 func FuzzParse(f *testing.F) {
 	for _, dir := range []string{"valid", "invalid"} {
 		files, _ := filepath.Glob("../fixtures/manifests/" + dir + "/*.yaml")
@@ -56,7 +53,6 @@ func FuzzParse(f *testing.F) {
 				t.Fatalf("accepted cron %q", fn.Cron)
 			}
 		}
-		// What Parse accepted, written back out with its defaults, parses to the same manifest.
 		again, err := json.Marshal(m)
 		if err != nil {
 			t.Fatalf("accepted manifest does not marshal: %v", err)
@@ -85,7 +81,6 @@ func FuzzCron(f *testing.F) {
 		if err != nil || zone == "" || zone == "Local" {
 			loc = time.UTC
 		}
-		// Keep the clock within years the platform can see.
 		at := time.Unix(1_600_000_000+after%(40*365*86400), 0)
 		valid := CheckCron(expr) == nil
 		next, ok := NextCron(expr, loc, at)
@@ -113,7 +108,6 @@ func FuzzCron(f *testing.F) {
 			return
 		}
 		if !valid && CheckCron(spaced) != nil {
-			// A TZ= prefix is kept in front; what follows it must check.
 			if _, rest, ok := cutTZ(spaced); !ok || CheckCron(rest) != nil {
 				t.Fatalf("SpacedCron(%q) = %q, which does not check", expr, spaced)
 			}

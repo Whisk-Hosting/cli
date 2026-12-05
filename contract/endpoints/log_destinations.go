@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The log destinations routes.
 var (
 	ListLogDestinations  = New[None, apitypes.LogDestinationList]("GET /v1/orgs/{org}/logs/destinations")
 	AddLogDestination    = New[apitypes.LogDestinationRequest, apitypes.LogDestination]("POST /v1/orgs/{org}/logs/destinations")

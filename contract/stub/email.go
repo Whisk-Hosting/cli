@@ -21,11 +21,6 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// The stub's email: POST …/email/send takes the message the platform would, with the same rules
-// for its attachments (mailattach), and keeps it here instead of sending it, so an app sends mail
-// locally without reaching anyone. GET …/email/sent lists what it took, newest first.
-
-// sentMail is one message the stub took.
 type sentMail struct {
 	ID          string     `json:"id"`
 	To          []string   `json:"to"`
@@ -38,7 +33,6 @@ type sentMail struct {
 	SentAt      time.Time  `json:"sent_at"`
 }
 
-// sentFile is what the stub keeps of an attachment: enough to check, not the bytes.
 type sentFile struct {
 	Filename    string `json:"filename"`
 	ContentType string `json:"content_type"`
@@ -48,7 +42,6 @@ type sentFile struct {
 	SHA256      string `json:"sha256"`
 }
 
-// maxSent is how many messages the stub keeps.
 const maxSent = 200
 
 type sendRequest struct {
@@ -116,13 +109,8 @@ func (a *api) sendEmail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, map[string]any{"id": m.ID, "recipients": len(to), "sent_at": m.SentAt})
 }
 
-// keptDetail is what the stub says of every message it took: nothing local delivers mail, so a
-// message stays sent.
 const keptDetail = "whisk dev kept this message rather than sending it; on Whisk the status moves on as the provider reports"
 
-// emailSend answers GET …/email/sends/{id} as the platform does (CONTROL-PLANE.md §6.12,
-// "Delivery"), for a message the stub took: sent, since it delivers nothing. Any other id is
-// EMAIL_SEND_NOT_FOUND.
 func (a *api) emailSend(w http.ResponseWriter, r *http.Request, id string) {
 	if !a.bearerOK(r) {
 		writeError(w, r, 401, authRequired("The email endpoint needs the service token.", "Send Authorization: Bearer $WHISK_SERVICE_TOKEN."))
@@ -139,8 +127,6 @@ func (a *api) emailSend(w http.ResponseWriter, r *http.Request, id string) {
 		Events: []apitypes.EmailSendEvent{{Status: apitypes.EmailSendSent, At: m.SentAt}}})
 }
 
-// checkMessage is the message's own checks, the platform's wording: the recipients as a list,
-// or why the message cannot go.
 func checkMessage(req sendRequest) ([]string, string) {
 	var to []string
 	switch v := req.To.(type) {
@@ -178,7 +164,6 @@ func checkMessage(req sendRequest) ([]string, string) {
 	return to, ""
 }
 
-// env is a variable the stub gives the app beyond its own: the storage whisk dev started.
 func (s *stub) env(name string) string {
 	for _, kv := range s.extraEnv {
 		if k, v, ok := strings.Cut(kv, "="); ok && k == name {
@@ -188,11 +173,8 @@ func (s *stub) env(name string) string {
 	return ""
 }
 
-// fileTimeout bounds reading one attachment from the local storage.
 const fileTimeout = 30 * time.Second
 
-// readFiles reads the files named by storage_key from the storage whisk dev started, the way the
-// platform reads them from the org's bucket, then checks the whole set.
 func (s *stub) readFiles(ctx context.Context, files []mailattach.File) ([]mailattach.File, *mailattach.Problem) {
 	out := make([]mailattach.File, len(files))
 	copy(out, files)
@@ -228,8 +210,6 @@ var (
 	errObjectTooLarge = errors.New("the object is larger than the room left")
 )
 
-// getObject reads one object from the local S3-compatible storage with the app's own
-// credentials, signed with AWS Signature Version 4, path-style.
 func (s *stub) getObject(ctx context.Context, key string, room int64) ([]byte, int64, error) {
 	endpoint, bucket := strings.TrimRight(s.env("WHISK_STORAGE_ENDPOINT"), "/"), s.env("WHISK_STORAGE_BUCKET")
 	if endpoint == "" || bucket == "" {
@@ -276,7 +256,6 @@ func orDefault(v, d string) string {
 	return v
 }
 
-// escapeKey escapes each segment of an object key for a URL path, keeping the slashes.
 func escapeKey(key string) string {
 	parts := strings.Split(key, "/")
 	for i, p := range parts {
@@ -285,7 +264,6 @@ func escapeKey(key string) string {
 	return strings.Join(parts, "/")
 }
 
-// s3Escape is URI encoding as SigV4 wants it: everything but unreserved characters.
 func s3Escape(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {
@@ -299,7 +277,6 @@ func s3Escape(s string) string {
 	return b.String()
 }
 
-// signV4 signs a GET with no body in the Authorization header.
 func signV4(req *http.Request, accessKey, secretKey, region string, now time.Time) {
 	const payload = "UNSIGNED-PAYLOAD"
 	amzDate, day := now.Format("20060102T150405Z"), now.Format("20060102")

@@ -1,7 +1,3 @@
-// whisk-stub runs an app the way the platform would, on one machine. It is the command-line
-// wrapper around package stub; see that package and CONTRACT.md §13.
-//
-//	whisk-stub --as ana@acme.example --database-url postgres://... -- npm start
 package main
 
 import (

@@ -1,12 +1,3 @@
-// Package stub is a local stand-in for the Whisk platform, so an app can be run and tested
-// against the contract before any platform exists: the edge (identity headers, public routes,
-// CSRF, challenge, security headers), the queue and workflow API (events, approvals) in front
-// of the Inngest dev server, and the webhook ingress (presets, storage, delivery, replay).
-//
-// cmd/whisk-stub is the command-line wrapper; the CLI's whisk dev embeds this package with
-// Postgres and the dev server managed. The app receives the same environment it has in
-// production (environment.md) and the same headers (headers.md). Nothing here is production
-// code; it is the contract, executable.
 package stub
 
 import (
@@ -33,40 +24,38 @@ import (
 	"github.com/whisk-run/contract/webhook"
 )
 
-// Options configure one run. Zero values take the defaults documented on each field.
 type Options struct {
-	ManifestPath string // whisk.yaml
-	Listen       string // edge listener, the app hostname: 127.0.0.1:3000
-	API          string // api listener, queue, approvals, webhooks, inngest proxy: 127.0.0.1:3001
-	Internal     string // internal listener, platform deliveries with service identity: 127.0.0.1:3002
-	Upstream     string // where the app listens: http://127.0.0.1:8080
+	ManifestPath string
+	Listen       string
+	API          string
+	Internal     string
+	Upstream     string
 
-	As       string   // sign in as this email (team identity); empty means nobody can sign in
-	Name     string   // display name for As
-	Groups   []string // groups for As
-	Roles    []string // org roles for As; defaults to owner
-	Audience string   // team or customer; defaults to team
+	As       string
+	Name     string
+	Groups   []string
+	Roles    []string
+	Audience string
 
-	OrgID string // generated when empty
-	AppID string // generated when empty
+	OrgID string
+	AppID string
 
-	DatabaseURL string            // DATABASE_URL for the app; required unless database: none
-	DirectURL   string            // a session connection, DATABASE_URL for a worker with database: direct
-	SecretsFile string            // NAME=value lines for declared secrets: .whisk/dev/secrets.env
-	Secrets     map[string]string // secrets in addition to (and over) the file
-	ExtraEnv    []string          // NAME=value pairs the caller injects, for storage and kv in whisk dev
-	Flags       []string          // feature flags on for everyone here, of those whisk.yaml declares (CONTRACT.md §3.3)
+	DatabaseURL string
+	DirectURL   string
+	SecretsFile string
+	Secrets     map[string]string
+	ExtraEnv    []string
+	Flags       []string
 
-	InngestURL  string // a running Inngest dev server; empty starts one on InngestPort
-	InngestPort string // 8288
-	InngestCmd  string // npx --yes inngest-cli@1.46.0
-	NoInngest   bool   // run without a workflow engine
-	Migrate     bool   // run the manifest's migrate command before starting the app
+	InngestURL  string
+	InngestPort string
+	InngestCmd  string
+	NoInngest   bool
+	Migrate     bool
 
-	Log io.Writer // where the stub's own lines go; os.Stderr when nil
+	Log io.Writer
 }
 
-// Defaults are the values cmd/whisk-stub offers on its flags.
 var Defaults = Options{
 	ManifestPath: "whisk.yaml",
 	Listen:       "127.0.0.1:3000",
@@ -113,30 +102,24 @@ type stub struct {
 	orgID    string
 	appID    string
 
-	edgeURL     string
-	apiURL      string
-	internalURL string
-	upstream    *url.URL
-	inngestURL  *url.URL
-	eventKey    string
-	signingKey  string
-	// deliveryKey is WHISK_DELIVERY_KEY, decoded: random per run, the app's own, what the
-	// stub signs webhook deliveries with. deliveryMarker is a private token the stub's own
-	// posts carry so the internal listener can tell them from any other caller.
+	edgeURL        string
+	apiURL         string
+	internalURL    string
+	upstream       *url.URL
+	inngestURL     *url.URL
+	eventKey       string
+	signingKey     string
 	deliveryKey    []byte
 	deliveryMarker string
-	// mediaKey signs and checks media links (media.go): random per run, never handed to the app,
-	// as the platform's key is not.
-	mediaKey []byte
+	mediaKey       []byte
 
 	serviceToken string
-	// push is the run's push key, devices and kept notifications (push.go).
 	push         *pushStore
 	sessionValue string
 	sessionID    string
 	secrets      map[string]string
 	extraEnv     []string
-	flags        []string // the declared flags on, sorted; X-Whisk-Flags and GET …/flags/on answer them
+	flags        []string
 	urlTokens    map[string]string
 	bodyLimit    int64
 	altcha       altcha
@@ -154,7 +137,6 @@ func (s *stub) logf(format string, args ...any) {
 	fmt.Fprintf(w, "stub: "+format+"\n", args...)
 }
 
-// build reads the manifest and secrets and assembles the stub without starting anything.
 func build(o Options) (*stub, manifest.Manifest, error) {
 	src, err := os.ReadFile(o.ManifestPath)
 	if err != nil {
@@ -226,7 +208,6 @@ func inngestURL(o Options) string {
 	return "http://127.0.0.1:" + o.InngestPort
 }
 
-// Env is the environment the app would receive for these options, without starting anything.
 func Env(o Options) ([]string, error) {
 	o = o.withDefaults()
 	s, _, err := build(o)
@@ -236,8 +217,6 @@ func Env(o Options) ([]string, error) {
 	return s.appEnv(o.DatabaseURL), nil
 }
 
-// Run serves the three listeners, starts the dev server, migrates, starts the app and blocks
-// until ctx is done, then stops what it started.
 func Run(ctx context.Context, o Options, appCmd []string) error {
 	o = o.withDefaults()
 	s, m, err := build(o)
@@ -287,8 +266,6 @@ func Run(ctx context.Context, o Options, appCmd []string) error {
 		}
 		children = append(children, cmd)
 		s.logf("app started (pid %d): %s", cmd.Process.Pid, strings.Join(appCmd, " "))
-		// A Promoted app's workers run beside it, each with its own name and, with database:
-		// direct, a session connection (CONTRACT.md §3.2).
 		for _, w := range m.Workers {
 			wcmd := command(ctx, w.Command, WorkerEnv(env, w, o.DirectURL), "worker:"+w.Name, o.Log)
 			if err := wcmd.Start(); err != nil {
@@ -321,8 +298,6 @@ func Run(ctx context.Context, o Options, appCmd []string) error {
 	return nil
 }
 
-// waitAtMost waits for a started child to exit, for no longer than grace, and answers whether it
-// did.
 func waitAtMost(c *exec.Cmd, grace time.Duration) bool {
 	done := make(chan struct{})
 	run.Spawn(context.Background(), "stub child wait", func(context.Context) error {
@@ -338,8 +313,6 @@ func waitAtMost(c *exec.Cmd, grace time.Duration) bool {
 	}
 }
 
-// serveLoop is a listener's loop: it serves on ln until the server is closed, and listens on
-// the address again when it is started after a failure.
 func serveLoop(srv *http.Server, ln net.Listener) func(context.Context) error {
 	return func(context.Context) error {
 		if ln == nil {
@@ -395,13 +368,10 @@ func (s *stub) describe() map[string]any {
 		"webhooks": prefix + "/webhooks/{name}/events", "domains": prefix + "/domains", "email_domains": prefix + "/email/domains", "hooks": s.apiURL + "/hooks/" + s.orgID + "/" + s.appID + "/{source}",
 		"inbox":    s.describeInbox(),
 		"identity": s.identity, "public_routes": s.manifest.Routes.Public, "service_routes": s.manifest.ServiceRoutes(),
-		// The service token is the app's own credential; a local run may read it here to drive
-		// the queue endpoint from a test script. The platform never exposes it this way.
 		"service_token": tok,
 	}
 }
 
-// describeInbox is the inbox of a local run, or nil when the app declares none.
 func (s *stub) describeInbox() map[string]any {
 	if s.manifest.Inbox == nil {
 		return nil
@@ -409,7 +379,6 @@ func (s *stub) describeInbox() map[string]any {
 	return map[string]any{"address": s.inboxAddress(), "handler": s.manifest.Inbox.Handler, "send": s.apiURL + "/v1/stub/inbox"}
 }
 
-// appEnv is the environment the platform would inject (environment.md), for a local run.
 func (s *stub) appEnv(databaseURL string) []string {
 	m := s.manifest
 	env := []string{
@@ -463,7 +432,7 @@ func (s *stub) waitHealthy(ctx context.Context) {
 }
 
 func reachable(u string) bool {
-	resp, err := runhttp.Client(500 * time.Millisecond).Get(u) //nolint:noctx // the client's timeout bounds it
+	resp, err := runhttp.Client(500 * time.Millisecond).Get(u) //nolint:noctx
 	if err != nil {
 		return false
 	}
@@ -472,7 +441,7 @@ func reachable(u string) bool {
 }
 
 func reachableOK(u string) bool {
-	resp, err := runhttp.Client(2 * time.Second).Get(u) //nolint:noctx // the client's timeout bounds it
+	resp, err := runhttp.Client(2 * time.Second).Get(u) //nolint:noctx
 	if err != nil {
 		return false
 	}
@@ -480,11 +449,6 @@ func reachableOK(u string) bool {
 	return resp.StatusCode == 200
 }
 
-// command runs a shell line with the given environment added, prefixing its output when a
-// label is given so the app's own log stays clean. It runs for as long as ctx lasts; when ctx
-// ends its process group is asked to stop, and killed 30 seconds later.
-// WorkerEnv is a worker's environment: the app's with WHISK_WORKER naming it and, for one with
-// database: direct, DATABASE_URL set to direct when there is one. Later entries win. Pure.
 func WorkerEnv(env []string, w manifest.Worker, direct string) []string {
 	out := append(append([]string{}, env...), "WHISK_WORKER="+w.Name)
 	if w.Database == manifest.WorkerDirect && direct != "" {
@@ -512,8 +476,6 @@ func command(ctx context.Context, line string, env []string, label string, log i
 	return cmd
 }
 
-// prefixed is a pipe whose lines are copied to log behind the label. The copy outlives ctx, so
-// what the child says while it stops is kept.
 func prefixed(ctx context.Context, label string, log io.Writer) *os.File {
 	r, w, err := os.Pipe()
 	if err != nil {
@@ -530,7 +492,6 @@ func prefixed(ctx context.Context, label string, log io.Writer) *os.File {
 	return w
 }
 
-// readSecrets parses NAME=value lines. A missing file is fine: no secrets are set.
 func readSecrets(path string) (map[string]string, error) {
 	out := map[string]string{}
 	f, err := os.Open(path)
@@ -556,7 +517,6 @@ func readSecrets(path string) (map[string]string, error) {
 	return out, sc.Err()
 }
 
-// SplitList splits a comma-separated flag value, dropping blanks.
 func SplitList(s string) []string {
 	var out []string
 	for _, p := range strings.Split(s, ",") {
@@ -592,8 +552,6 @@ func sortedKeys(m map[string]string) []string {
 	return keys
 }
 
-// onFlags (pure) is the flags asked for that the manifest declares, each once, sorted: what the
-// stub sends in X-Whisk-Flags, as the platform sends only declared flags.
 func onFlags(m manifest.Manifest, asked []string) []string {
 	out := []string{}
 	for _, f := range asked {

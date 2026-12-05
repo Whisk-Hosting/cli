@@ -1,7 +1,3 @@
-// Package mediaplan decides how a video or audio file is transcoded into the copies every browser
-// plays: which copies, with which ffmpeg arguments, and whether a copy made elsewhere is one Whisk
-// would have made (Check). Whisk's nodes run it on uploads, and whisk uploads add --transcode-locally runs
-// it on the developer's computer, so a copy made either way is the same. All of it is pure.
 package mediaplan
 
 import (
@@ -14,7 +10,6 @@ import (
 	"strings"
 )
 
-// Copy names: each copy is stored under them beside the upload.
 const (
 	File1080   = "1080.mp4"
 	File720    = "720.mp4"
@@ -23,20 +18,16 @@ const (
 	FileAudio  = "audio.m4a"
 )
 
-// Kinds of transcoded media.
 const (
 	KindVideo = "video"
 	KindAudio = "audio"
 )
 
-// MinThreads and MaxThreads bound a transcode's threads (Threads): two on the busiest machine,
-// and about where x264 stops getting faster for these sizes.
 const (
 	MinThreads = 2
 	MaxThreads = 12
 )
 
-// Probe is the part of ffprobe's JSON (-show_format -show_streams) a plan reads.
 type Probe struct {
 	Streams []Stream `json:"streams"`
 	Format  struct {
@@ -45,7 +36,6 @@ type Probe struct {
 	} `json:"format"`
 }
 
-// Stream is one stream of the probe.
 type Stream struct {
 	Index             int               `json:"index"`
 	CodecType         string            `json:"codec_type"`
@@ -69,7 +59,6 @@ type Stream struct {
 	} `json:"disposition"`
 }
 
-// ParseProbe reads ffprobe's JSON.
 func ParseProbe(raw []byte) (Probe, error) {
 	var p Probe
 	if err := json.Unmarshal(raw, &p); err != nil {
@@ -78,35 +67,25 @@ func ParseProbe(raw []byte) (Probe, error) {
 	return p, nil
 }
 
-// Output is one file a conversion makes: its name, the type it is stored with, and the
-// ffmpeg arguments that write it to MediaWork/name.
 type Output struct {
 	Name        string
 	ContentType string
 	Args        []string
 }
 
-// Planned is what a conversion makes of one original.
 type Planned struct {
-	Kind          string // video or audio
-	Width, Height int    // as displayed; zero for audio
+	Kind          string
+	Width, Height int
 	DurationMS    int64
 	Outputs       []Output
 }
 
-// ErrNoMedia is the plan for an original with neither a video nor an audio stream the
-// converter can read.
 var ErrNoMedia = errors.New("mediaplan: no video or audio stream")
 
-// ProbeArgs are ffprobe's arguments: the format and streams of in, as JSON, into out.
 func ProbeArgs(in, out string) []string {
 	return []string{"-hide_banner", "-loglevel", "error", "-print_format", "json", "-show_format", "-show_streams", "-o", out, in}
 }
 
-// MediaThreads is how many threads a conversion runs with on a node of cores CPUs that is busy
-// percent busy (100 is every CPU): the idle cores, between MinThreads and MaxThreads
-// and never more than the node has. The conversion runs at the lowest CPU weight besides, so
-// work that starts after it still comes first. Pure.
 func Threads(cores int, busy float64) int {
 	if cores <= 0 {
 		return MinThreads
@@ -115,9 +94,6 @@ func Threads(cores int, busy float64) int {
 	return max(MinThreads, min(idle, MaxThreads, cores))
 }
 
-// MediaPlan decides the outputs of a conversion from the probe (NODE-AGENT.md §A11b), each run
-// with threads threads (MediaThreads). Only the outputs allowed names are planned; allowed is
-// the request's put_urls.
 func Plan(p Probe, allowed map[string]string, threads int, in, dir string) (Planned, error) {
 	n := strconv.Itoa(max(1, threads))
 	video, hasVideo := firstStream(p, isPicture)
@@ -190,8 +166,6 @@ func inputArgs(threads, in string) []string {
 	return []string{"-hide_banner", "-nostdin", "-loglevel", "error", "-threads", threads, "-filter_threads", threads, "-i", in}
 }
 
-// audioArgs encodes the sound as stereo AAC, or copies it when it already is AAC in one or two
-// channels, which every browser plays.
 func audioArgs(s Stream) []string {
 	if s.CodecName == "aac" && s.Channels > 0 && s.Channels <= 2 {
 		return []string{"-c:a", "copy"}
@@ -199,9 +173,6 @@ func audioArgs(s Stream) []string {
 	return []string{"-c:a", "aac", "-b:a", "128k", "-ac", "2"}
 }
 
-// PlaysAsIs is whether a copy with its short side at target can be the original's picture
-// unchanged: H.264 in yuv420p at a profile every browser plays, already that size with square
-// pixels, unturned, and within the copy's frame rate. Such a copy is remuxed, not encoded. Pure.
 func PlaysAsIs(s Stream, fps float64, target int) bool {
 	profiles := map[string]bool{"High": true, "Main": true, "Constrained Baseline": true, "Baseline": true}
 	if s.CodecName != "h264" || s.PixFmt != "yuv420p" || !profiles[s.Profile] || turned(s) {
@@ -213,8 +184,6 @@ func PlaysAsIs(s Stream, fps float64, target int) bool {
 	return min(s.Width, s.Height) == target && fps > 0 && fps <= float64(limitFor(target))
 }
 
-// videoFilter caps the frame rate (30, or 60 for a copy with a short side of 720 or more) and
-// scales to the copy's size. ffmpeg has already applied the rotation when the filter runs.
 func videoFilter(fps float64, short, w, h int) string {
 	limit := limitFor(short)
 	scale := fmt.Sprintf("scale=%d:%d,setsar=1", w, h)
@@ -224,7 +193,6 @@ func videoFilter(fps float64, short, w, h int) string {
 	return scale
 }
 
-// isPicture is a moving picture: a video stream with a size that is not cover art or a still.
 func isPicture(s Stream) bool {
 	return s.CodecType == "video" && s.Width > 0 && s.Height > 0 && s.Disposition.AttachedPic == 0 && s.Disposition.StillImage == 0
 }
@@ -240,8 +208,6 @@ func firstStream(p Probe, ok func(Stream) bool) (Stream, bool) {
 
 func streamRef(s Stream) string { return "0:" + strconv.Itoa(s.Index) }
 
-// displayed is the size the picture is shown at: the sample aspect ratio applied, and width and
-// height swapped for a quarter turn.
 func displayed(s Stream) (int, int) {
 	w, h := s.Width, s.Height
 	if num, den, ok := ratio(s.SampleAspectRatio); ok && num > 0 && den > 0 && num != den {
@@ -258,7 +224,6 @@ func quarterTurn(s Stream) bool {
 	return turns != 0
 }
 
-// turned is whether the picture is shown turned at all.
 func turned(s Stream) bool { return int(math.Round(rotation(s)/90))%4 != 0 }
 
 func rotation(s Stream) float64 {
@@ -275,8 +240,6 @@ func rotation(s Stream) float64 {
 	return rotation
 }
 
-// scaled is the size with the short side at target, the long side in proportion; both even,
-// as H.264 in yuv420p needs.
 func scaled(width, height, target int) (int, int) {
 	short, long := min(width, height), max(width, height)
 	l := max(2, 2*int(math.Round(float64(long)*float64(target)/float64(short)/2)))
@@ -316,8 +279,6 @@ func durationMS(p Probe, video, audio Stream, hasVideo bool) int64 {
 		candidates = []string{p.Format.Duration, video.Duration, audio.Duration}
 	}
 	for _, d := range candidates {
-		// The bound keeps a duration too long for int64 milliseconds (a file can claim any)
-		// from wrapping to a negative number.
 		if f, err := strconv.ParseFloat(d, 64); err == nil && f > 0 && f*1000 < math.MaxInt64 {
 			return int64(math.Round(f * 1000))
 		}
@@ -343,11 +304,6 @@ func concat(parts ...[]string) []string {
 	return out
 }
 
-// Check is why a copy made elsewhere, named name, is not one Whisk would have made, or nil when
-// it is: a video copy is MP4 holding H.264 in yuv420p at a profile every browser plays, square
-// pixels, unturned, its short side the copy's size (480.mp4 at most 480) and its frame rate
-// within the copy's, with stereo or mono AAC or no sound; audio.m4a is MP4 holding only stereo
-// or mono AAC; poster.jpg is one JPEG picture with a short side of at most 720. Pure.
 func Check(name string, p Probe) error {
 	video, hasVideo := firstStream(p, isPicture)
 	audio, hasAudio := firstStream(p, func(s Stream) bool { return s.CodecType == "audio" })
@@ -396,7 +352,6 @@ func Check(name string, p Probe) error {
 	return nil
 }
 
-// Files are the names of the copies, in the order a player prefers them.
 func Files() []string { return []string{File1080, File720, File480, FilePoster, FileAudio} }
 
 func soundPlays(name string, s Stream) error {
@@ -413,10 +368,6 @@ func limitFor(short int) int {
 	return 30
 }
 
-// Provided is what a set of copies made elsewhere stands for, once every copy passes Check: video
-// with a poster and at least one MP4, or audio alone, the copies agreeing on the length within a
-// second. The answer is the plan as Whisk would have recorded it, its outputs the copies' names in
-// Files' order. Pure.
 func Provided(copies map[string]Probe) (Planned, error) {
 	names := []string{}
 	for _, n := range Files() {

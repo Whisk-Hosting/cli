@@ -10,9 +10,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// FuzzVerify (docs/HARNESS.md §8.3): any header verifies only when it is a signature over
-// exactly this request made with the key, and every refusal is one of the stated reasons. A
-// request signed by the key verifies whatever its method, URI, body and token.
 func FuzzVerify(f *testing.F) {
 	seed := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{7}, ed25519.SeedSize))
 	now := time.Unix(1788782400, 0)

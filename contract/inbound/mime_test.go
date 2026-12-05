@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// crlf writes a message the way it travels.
 func crlf(s string) []byte {
 	return []byte(strings.ReplaceAll(strings.TrimPrefix(s, "\n"), "\n", "\r\n"))
 }

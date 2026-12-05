@@ -19,21 +19,12 @@ import (
 	"github.com/whisk-run/contract/medialink"
 )
 
-// The stub's stand-in for the platform's image and media addresses and its signed links
-// (CONTROL-PLANE.md §6.13, CONTRACT.md §13). The stub keeps no uploads, so /.whisk/img/<id>
-// answers a plain grey picture of the size asked for, and /.whisk/media/<id> and
-// /.whisk/file/<id> answer that no file is kept. What it does as the platform does is decide who may have them: a link signed by
-// POST …/uploads/links (under a key of the run's own, generation 1) is let in until it expires
-// and refused when changed, and an address without a signature needs a sign-in.
-
 const stubKeyGeneration = 1
 
-// mediaPath reports whether a path is one of the addresses the platform answers itself.
 func mediaPath(path string) bool {
 	return strings.HasPrefix(path, "/.whisk/img/") || strings.HasPrefix(path, "/.whisk/media/") || strings.HasPrefix(path, "/.whisk/file/")
 }
 
-// media answers /.whisk/img/…, /.whisk/media/… and /.whisk/file/… on the edge.
 func (e *edge) media(w http.ResponseWriter, r *http.Request) {
 	s := e.stub
 	path := r.URL.Path
@@ -53,7 +44,7 @@ func (e *edge) media(w http.ResponseWriter, r *http.Request) {
 	} else if !e.signedIn(r) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		if isNavigation(r) {
-			// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- the local stub, never deployed
+			// nosemgrep: go.lang.security.injection.open-redirect.open-redirect
 			http.Redirect(w, r, "/.whisk/login?return="+url.QueryEscape(r.URL.RequestURI()), http.StatusFound)
 			return
 		}
@@ -89,8 +80,6 @@ func (e *edge) media(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(greyPNG(wide, high))
 }
 
-// judgeLink decides a signed request as the platform does: the signature over exactly what the
-// address shows, under this run's key, then the time.
 func (s *stub) judgeLink(path string, q url.Values, now time.Time) (time.Time, *werrors.Body) {
 	invalid := func(msg string) *werrors.Body {
 		b := werrors.New("MEDIA_LINK_INVALID", msg, "Use the link exactly as POST …/uploads/links answered it, changing nothing in its query; ask for another size with a new link.", nil)
@@ -119,8 +108,6 @@ func (s *stub) judgeLink(path string, q url.Values, now time.Time) (time.Time, *
 	return time.Unix(c.Expires, 0), nil
 }
 
-// links is POST …/uploads/links on the stub's API: the platform's answer, signed with the run's
-// key. The stub keeps no uploads, so it signs any address of the right form.
 func (a *api) links(w http.ResponseWriter, r *http.Request) {
 	s := a.stub
 	if !a.bearerOK(r) {
@@ -168,8 +155,6 @@ func (a *api) links(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, out)
 }
 
-// stubImageSize is the size the grey picture is drawn at: w and h from 1 to 4096, one
-// following from the other at 4:3, 640×480 when neither is given.
 func stubImageSize(q url.Values) (int, int, error) {
 	side := func(name string) (int, error) {
 		v := strings.TrimSpace(q.Get(name))
@@ -201,7 +186,6 @@ func stubImageSize(q url.Values) (int, int, error) {
 	return wide, high, nil
 }
 
-// greyPNG is a plain grey picture of the size given.
 func greyPNG(wide, high int) []byte {
 	img := image.NewGray(image.Rect(0, 0, wide, high))
 	for i := range img.Pix {

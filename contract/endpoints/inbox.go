@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The inbox routes.
 var (
 	GetInbox          = New[None, apitypes.Inbox]("GET /v1/orgs/{org}/apps/{app}/inbox")
 	AddInboxDomain    = New[apitypes.InboxDomainRequest, apitypes.InboxDomain]("POST /v1/orgs/{org}/apps/{app}/inbox/domains")

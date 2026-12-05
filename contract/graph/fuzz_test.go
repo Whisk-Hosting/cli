@@ -10,9 +10,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// FuzzParse feeds graph files to Parse (docs/HARNESS.md §8.3): the answer is Problems or a graph
-// whose ids are unique and whose targets resolve, and an accepted graph written back out parses
-// to the same graph.
 func FuzzParse(f *testing.F) {
 	for _, dir := range []string{"valid", "invalid"} {
 		files, _ := filepath.Glob("../fixtures/graphs/" + dir + "/*.yaml")

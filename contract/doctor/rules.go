@@ -1,6 +1,3 @@
-// Package doctor is the doctor rule table as data, parsed from doctor-rules.md. The CLI's
-// doctor command and the pre-receive hook take rule ids, levels and fix text from here so the
-// document and the implementations cannot disagree.
 package doctor
 
 import (
@@ -11,7 +8,6 @@ import (
 	"github.com/whisk-run/contract"
 )
 
-// Level is error or warning.
 type Level string
 
 const (
@@ -19,7 +15,6 @@ const (
 	Warning Level = "warning"
 )
 
-// Rule is one section of doctor-rules.md.
 type Rule struct {
 	ID      string `json:"id"`
 	Level   Level  `json:"level"`
@@ -28,7 +23,6 @@ type Rule struct {
 	SafeFix bool   `json:"safe_fix"`
 }
 
-// Finding is one doctor result, the shape whisk doctor --json prints.
 type Finding struct {
 	Rule    string `json:"rule"`
 	Level   Level  `json:"level"`
@@ -38,7 +32,6 @@ type Finding struct {
 	Fix     string `json:"fix"`
 }
 
-// ManifestRules are the rule ids that also run in the git pre-receive hook.
 var ManifestRules = []string{"W001", "W002", "W003", "W040", "W051", "W052", "W070", "W110", "W130"}
 
 var (
@@ -77,13 +70,11 @@ var table = func() map[string]Rule {
 	return out
 }()
 
-// Lookup returns a rule by id.
 func Lookup(id string) (Rule, bool) {
 	r, ok := table[id]
 	return r, ok
 }
 
-// IDs returns every rule id in order.
 func IDs() []string {
 	out := make([]string, 0, len(table))
 	for id := range table {
@@ -93,7 +84,6 @@ func IDs() []string {
 	return out
 }
 
-// NewFinding builds a finding for a rule with the rule's level and fix text.
 func NewFinding(id, file string, line int, message string) Finding {
 	r := table[id]
 	return Finding{Rule: id, Level: r.Level, File: file, Line: line, Message: message, Fix: r.Fix}

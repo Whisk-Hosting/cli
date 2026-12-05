@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// The stub answers an app's own sending domains as the platform does: the service token is
-// required, a domain registers once with its records, verifies when checked, lists, reads and is
-// removed by its id; Whisk's own domains and names that are not domains are refused.
 func TestStubEmailDomains(t *testing.T) {
 	app := echoApp(t, nil)
 	defer app.Close()

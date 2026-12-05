@@ -11,7 +11,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// fakeStorage is the S3-compatible store whisk dev starts: it answers one object to a signed GET.
 func fakeStorage(t *testing.T, key string, body []byte) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		auth := r.Header.Get("Authorization")

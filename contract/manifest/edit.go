@@ -8,12 +8,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// SetAlwaysOn returns whisk.yaml with always_on set to on, changing as little of the file as it
-// can: the top-level always_on line is rewritten in place, keeping its indentation and comment;
-// with no such line, always_on: true is added at the end, and turning it off leaves the file as
-// it is, since off is the default. The dashboard's switch commits what it returns
-// (CONTRACT.md §3). It refuses a file that does not parse as a manifest, a top level written as
-// a flow mapping ({...}), and an always_on it cannot rewrite on one line. Pure.
 func SetAlwaysOn(src []byte, on bool) ([]byte, error) {
 	if _, err := Parse(src); err != nil {
 		return nil, err

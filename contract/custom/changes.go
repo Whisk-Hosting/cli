@@ -15,30 +15,15 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// A fork's change records (FORKS.md §9). Each change of the business's own gets one file in
-// custom/changes, named for it, that says what the business asked for in its own plain words, the
-// files the change adds, changes or deletes, and the tests that prove it works. Which files differ
-// from the release a fork holds is worked out from its code by machine and joined with the
-// records here: a file no record names is a change without one (Uncovered), and a record whose
-// files are all as the release has them is a change the release holds now, or one undone
-// (Unchanged).
-
-// ChangesDir is the folder of the records, from the code's root.
 const ChangesDir = "custom/changes"
 
 const (
-	// AskedMax caps what a record says was asked, in characters, ListMax each of its lists, and
-	// RecordMax the file, in bytes.
 	AskedMax  = 1000
 	ListMax   = 200
 	RecordMax = 64 << 10
-	// pathMax caps a path a record names.
-	pathMax = 512
+	pathMax   = 512
 )
 
-// Change is one change of the business's own: its name, what the business asked for, the files it
-// adds, changes or deletes from the code's root (a folder ending "/" for everything in it), and the
-// tests that prove it works.
 type Change struct {
 	Name    string   `json:"name"`
 	Asked   string   `json:"asked"`
@@ -46,8 +31,6 @@ type Change struct {
 	Checks  []string `json:"checks"`
 }
 
-// Problem is one reason a file of custom/changes is not a record that can be read, at a line of
-// the file when there is one.
 type Problem struct {
 	Line    int    `json:"line,omitempty"`
 	Message string `json:"message"`
@@ -55,36 +38,24 @@ type Problem struct {
 
 var changeName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
-// ChangeName reports whether name may name a change: lower-case letters, digits and dashes,
-// starting with a letter or a digit, at most 63 characters.
 func ChangeName(name string) bool { return changeName.MatchString(name) }
 
-// RecordPath is the file of the record of the change named name.
 func RecordPath(name string) string { return ChangesDir + "/" + name + ".yaml" }
 
-// RecordName is the change whose record the file at p is, and whether it is one: a file directly in
-// custom/changes, named for its change and ending .yaml.
 func RecordName(p string) (string, bool) {
 	dir, file := path.Split(p)
 	name, ok := strings.CutSuffix(file, ".yaml")
 	return name, ok && dir == ChangesDir+"/" && ChangeName(name)
 }
 
-// InChanges reports whether p is in custom/changes, which holds the records and nothing else.
 func InChanges(p string) bool { return strings.HasPrefix(p, ChangesDir+"/") }
 
-// Exempt reports whether a difference at p is never a change: the records themselves, and the
-// folder .whisk, which holds the checkout's own ties to Whisk.
 func Exempt(p string) bool { return InChanges(p) || strings.HasPrefix(p, ".whisk/") }
 
-// WhiskSQL reports whether p is SQL outside custom/, which in a fork is Whisk's: its migrations,
-// which every update runs as the release has them.
 func WhiskSQL(p string) bool {
 	return strings.HasSuffix(strings.ToLower(p), ".sql") && !strings.HasPrefix(p, "custom/")
 }
 
-// ParseChange reads the record of the change named name: asked, touches and checks, each once and
-// none empty, and nothing else. A record that cannot be read answers each problem, with its line.
 func ParseChange(name string, src []byte) (Change, []Problem) {
 	c := Change{Name: name}
 	switch {
@@ -139,7 +110,6 @@ func ParseChange(name string, src []byte) (Change, []Problem) {
 	return c, out
 }
 
-// asked is a record's asked: one piece of text, not empty, at most AskedMax characters.
 func asked(k, v *yaml.Node) (string, []Problem) {
 	if v.Kind != yaml.ScalarNode {
 		return "", []Problem{{v.Line, "asked is not text: write what the business asked for, in its own plain words"}}
@@ -154,8 +124,6 @@ func asked(k, v *yaml.Node) (string, []Problem) {
 	return text, nil
 }
 
-// paths is a record's touches or checks: a list of paths from the code's root, not empty, at most
-// ListMax of them; folder allows a folder ending "/".
 func paths(key string, k, v *yaml.Node, folder bool) ([]string, []Problem) {
 	if v.Kind != yaml.SequenceNode {
 		if v.Kind == yaml.ScalarNode && v.Tag == "!!null" {
@@ -193,8 +161,6 @@ func emptyList(key string) string {
 	return "names nothing in touches: name each file the change adds, changes or deletes"
 }
 
-// PathProblem is why p cannot be a path a record names, "" when it can: a file from the code's
-// root, or with folder a folder ending "/" for everything in it, never a pattern or a record.
 func PathProblem(p string, folder bool) string {
 	file := strings.TrimSuffix(p, "/")
 	switch {
@@ -219,14 +185,10 @@ func PathProblem(p string, folder bool) string {
 	return ""
 }
 
-// Covers reports whether a path a record names covers the file at p: the file itself, or a folder
-// it is in.
 func Covers(touch, p string) bool {
 	return touch == p || strings.HasSuffix(touch, "/") && strings.HasPrefix(p, touch)
 }
 
-// Uncovered is each of changed, the paths that differ from the release a fork holds, that is a
-// change and that no record names, in order.
 func Uncovered(changed []string, changes []Change) []string {
 	var out []string
 	for _, p := range changed {
@@ -239,8 +201,6 @@ func Uncovered(changed []string, changes []Change) []string {
 	return slices.Compact(out)
 }
 
-// Unchanged is each path c names that covers none of changed: a file as the release has it, or a
-// folder with nothing in it that differs.
 func Unchanged(changed []string, c Change) []string {
 	var out []string
 	for _, t := range c.Touches {
@@ -255,9 +215,6 @@ func names(c Change, p string) bool {
 	return slices.ContainsFunc(c.Touches, func(t string) bool { return Covers(t, p) })
 }
 
-// Records reads the records among files, which are the files of custom/changes by path: the
-// changes that can be read, in name order, and each problem of the files that are not records or
-// cannot be read, by path.
 func Records(files map[string][]byte) ([]Change, map[string][]Problem) {
 	var out []Change
 	problems := map[string][]Problem{}
@@ -280,7 +237,6 @@ func Records(files map[string][]byte) ([]Change, map[string][]Problem) {
 
 var yamlLine = regexp.MustCompile(`^yaml: line (\d+): `)
 
-// yamlError is the line a YAML error names, 0 when it names none, and what it says.
 func yamlError(err error) (int, string) {
 	text := err.Error()
 	if m := yamlLine.FindStringSubmatch(text); m != nil {

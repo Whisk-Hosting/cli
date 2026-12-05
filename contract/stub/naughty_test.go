@@ -18,8 +18,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// serve sends one request with a raw path and headers, bypassing httptest.NewRequest's parser
-// so a path can hold anything a client may send.
 func serve(h http.Handler, method, path, rawQuery string, header http.Header, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, "/", strings.NewReader(body))
 	req.URL.Path, req.URL.RawPath, req.URL.RawQuery = path, "", rawQuery
@@ -32,8 +30,6 @@ func serve(h http.Handler, method, path, rawQuery string, header http.Header, bo
 	return rec
 }
 
-// checkAnswer asserts the stub answered with a status it documents and, for an error, the
-// standard body with a catalogued code: JSON for a client, an escaped page for a browser.
 func checkAnswer(t *testing.T, where, s string, rec *httptest.ResponseRecorder, statuses ...int) {
 	t.Helper()
 	ok := false
@@ -63,14 +59,11 @@ func checkAnswer(t *testing.T, where, s string, rec *httptest.ResponseRecorder, 
 	}
 }
 
-// browserLocation is where a browser goes for a Location header on this host: tabs and
-// newlines are removed and a backslash reads as a slash (WHATWG URL), so "/\evil" is "//evil".
 func browserLocation(loc string) string {
 	loc = strings.NewReplacer("\t", "", "\n", "", "\r", "").Replace(loc)
 	return strings.ReplaceAll(loc, `\`, "/")
 }
 
-// staysHere reports whether a redirect target keeps the browser on this hostname.
 func staysHere(loc string) bool {
 	b := browserLocation(loc)
 	return strings.HasPrefix(b, "/") && !strings.HasPrefix(b, "//")
@@ -96,7 +89,6 @@ func TestNaughtyEdge(t *testing.T) {
 	nav := http.Header{"Sec-Fetch-Mode": {"navigate"}, "Accept": {"text/html"}}
 	for _, n := range naughty.Strings() {
 		for _, p := range []string{"/" + n, "/embed/" + n, "/hooks/" + n} {
-			// A path with a dot segment is refused as ambiguous, like the platform's edge does.
 			checkAnswer(t, "edge GET", p, serve(e, "GET", p, "", http.Header{}, ""), 200, 400, 401, 502)
 			checkAnswer(t, "edge navigation", p, serve(e, "GET", p, "", nav, ""), 200, 302, 400, 401, 502)
 			checkAnswer(t, "edge signed-in POST", p, serve(e, "POST", p, "", http.Header{"Cookie": cookie["Cookie"], "Origin": {n}, "Sec-Fetch-Site": {n}}, n), 200, 400, 401, 403, 502)
@@ -154,8 +146,6 @@ func TestNaughtyAPI(t *testing.T) {
 	}
 }
 
-// The internal listener takes job headers from the run body; a naughty run id either reaches
-// the app as that exact header or the request is refused, and never adds another header.
 func TestNaughtyInternal(t *testing.T) {
 	seen := make(chan http.Header, 1)
 	app := echoApp(t, seen)

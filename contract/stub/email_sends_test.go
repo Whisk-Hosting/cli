@@ -8,9 +8,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// GET …/email/sends/{id} answers a message the stub took as sent, since nothing local delivers
-// mail, with the platform's shape; it needs the service token, and any other id is
-// EMAIL_SEND_NOT_FOUND (CONTRACT.md §13).
 func TestStubEmailSendStatus(t *testing.T) {
 	app := echoApp(t, nil)
 	defer app.Close()

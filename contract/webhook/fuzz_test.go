@@ -8,11 +8,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Fuzz targets for webhook verification (docs/HARNESS.md §8.3).
-
-// FuzzVerify sends every provider preset a fuzzed delivery: a made-up signature header never
-// verifies under a secret it was not made with, every refusal has a stated reason, and the same
-// delivery signed by the provider verifies.
 func FuzzVerify(f *testing.F) {
 	f.Add("whsec_test", "POST", "https://hooks.whisk.run/a/b/c", []byte("{}"), "v1=00")
 	for _, s := range naughty.Strings() {
@@ -53,8 +48,6 @@ func FuzzVerify(f *testing.F) {
 	})
 }
 
-// FuzzLoad reads preset files: whatever Load accepts checks, and a preset that does not check
-// never verifies a delivery.
 func FuzzLoad(f *testing.F) {
 	f.Add([]byte("x:\n  header: X-Sig\n  algorithm: sha256\n  encoding: hex\n  payload: \"{body}\"\n"))
 	for _, s := range naughty.Strings() {
@@ -85,7 +78,6 @@ func FuzzLoad(f *testing.F) {
 	})
 }
 
-// FuzzVerifyDelivery: the platform's delivery signature verifies exactly what it signed.
 func FuzzVerifyDelivery(f *testing.F) {
 	f.Add([]byte("0123456789abcdef"), "01J8Z3WQ9XN4M6P8R0T2V4X6Y8", "2026-09-23T10:15:30Z", []byte("{}"), "v1=00")
 	for _, s := range naughty.Strings() {

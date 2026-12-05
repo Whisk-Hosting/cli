@@ -78,8 +78,6 @@ func TestAllowed(t *testing.T) {
 	}
 }
 
-// TestClientRefusesLoopback proves the check happens at connect time, after the name resolved:
-// localhost is a name, not a literal, and the server is really listening.
 func TestClientRefusesLoopback(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("inside")) }))
 	defer srv.Close()
@@ -97,7 +95,6 @@ func TestClientRefusesLoopback(t *testing.T) {
 	}
 }
 
-// TestRedirectNotFollowed proves a redirect, here to a loopback address, is handed back.
 func TestRedirectNotFollowed(t *testing.T) {
 	inside := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("inside")) }))
 	defer inside.Close()
@@ -116,7 +113,6 @@ func TestRedirectNotFollowed(t *testing.T) {
 	}
 }
 
-// TestAllowedAddressReached proves an allowed private address is reached, and only it.
 func TestAllowedAddressReached(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("store")) }))
 	defer srv.Close()

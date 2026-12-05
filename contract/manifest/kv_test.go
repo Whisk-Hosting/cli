@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// A cache evicts unless the app sets kv_evict: false, which keeps every key for a job queue
-// such as BullMQ (SKILL.md §9), and kv_evict means nothing without kv: true.
 func TestKVEvict(t *testing.T) {
 	cases := []struct {
 		name, yaml string

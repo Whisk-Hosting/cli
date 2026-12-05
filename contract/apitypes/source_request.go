@@ -1,6 +1,5 @@
 package apitypes
 
-// SourceRequest is a deploy from files.
 type SourceRequest struct {
 	Files      []SourceFile `json:"files"`
 	Delete     []string     `json:"delete"`

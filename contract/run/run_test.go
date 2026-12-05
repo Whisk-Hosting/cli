@@ -222,7 +222,6 @@ func TestSpawnReportsACrashOnce(t *testing.T) {
 		panic("lost")
 	})
 	<-done
-	// done closes before Spawn recovers the panic and reports it, so wait for the report.
 	deadline := time.Now().Add(5 * time.Second)
 	for len(r.of("session")) == 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
@@ -255,7 +254,6 @@ func TestEveryOfReadsItsIntervalEachRound(t *testing.T) {
 		t.Fatalf("ran %d times at a 2 ms interval", runs.Load())
 	}
 	interval.Store(int64(time.Hour))
-	// Once the loop has read the hour it is waiting on it, so no run can follow.
 	deadline = time.Now().Add(2 * time.Second)
 	for !hourly.Load() && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)

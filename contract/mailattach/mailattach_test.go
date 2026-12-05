@@ -160,8 +160,6 @@ func TestBudget(t *testing.T) {
 	}
 }
 
-// Every naughty string as each field answers files or a problem with a code, and never a file
-// whose name or content id could break a header.
 func TestPlanNaughty(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, r := range []Request{

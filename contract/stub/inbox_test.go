@@ -28,8 +28,6 @@ const labMessage = "From: Lab <results@lab.example>\r\nTo: lab-results.dev+batch
 	"--x\r\nContent-Type: text/plain\r\n\r\nResults attached.\r\n" +
 	"--x\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"batch-12.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--x--\r\n"
 
-// The stub's inbox: a raw message posted to /v1/stub/inbox reaches the handler signed, as a
-// stored event of the inbox source, with files the app reads back with its service token.
 func TestInbox(t *testing.T) {
 	type hit struct {
 		h    http.Header
@@ -90,7 +88,6 @@ func TestInbox(t *testing.T) {
 		t.Fatalf("the stored message differs from what was sent")
 	}
 
-	// A sender the inbox does not allow is kept, not delivered.
 	rec, _ = get(t, a, "POST", "/v1/stub/inbox", nil, strings.Replace(labMessage, "results@lab.example", "x@spam.example", 1))
 	if rec.Code != 202 || !strings.Contains(rec.Body.String(), inbound.ReasonSenderNotAllowed) {
 		t.Fatalf("a refused sender: %d %s", rec.Code, rec.Body.String())

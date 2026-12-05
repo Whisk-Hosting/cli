@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The app's admin, which the Whisk bar links (CONTRACT.md §3.1): a path on the app's own address,
-// and an editor link with {path} once; anything a browser could read as another host is refused.
 func TestAdmin(t *testing.T) {
 	m, err := Parse([]byte("whisk: 1\nname: site\nadmin:\n  path: /app\n  edit: /app/edit?path={path}\n"))
 	if err != nil {

@@ -1,5 +1,3 @@
-// Package webhook loads webhook-presets.yaml and implements the one generic HMAC verifier the
-// platform ingress and whisk-stub use. A preset is configuration; Verify is the only code.
 package webhook
 
 import (
@@ -26,13 +24,11 @@ import (
 	"github.com/whisk-run/contract"
 )
 
-// Reserved preset names that carry no fields of their own.
 const (
 	PresetHMAC  = "hmac"
 	PresetToken = "token"
 )
 
-// Preset is one entry of webhook-presets.yaml, or the inline hmac settings of a manifest.
 type Preset struct {
 	Header           string        `yaml:"header" json:"header"`
 	Algorithm        string        `yaml:"algorithm" json:"algorithm"`
@@ -46,16 +42,12 @@ type Preset struct {
 	ToleranceSeconds int           `yaml:"tolerance_seconds,omitempty" json:"tolerance_seconds,omitempty"`
 }
 
-// HeaderSource says where a timestamp or id comes from: a whole header (header_name) or a
-// regexp group extracted from the signature header (header).
 type HeaderSource struct {
 	From    string `yaml:"from" json:"from"`
 	Name    string `yaml:"name,omitempty" json:"name,omitempty"`
 	Pattern string `yaml:"pattern,omitempty" json:"pattern,omitempty"`
 }
 
-// Check reports whether the preset is internally consistent: known algorithm and encoding,
-// placeholders that can be filled, patterns that compile.
 func (p Preset) Check() error {
 	if p.Header == "" || p.Algorithm == "" || p.Encoding == "" || p.Payload == "" {
 		return errors.New("header, algorithm, encoding and payload are required")
@@ -123,10 +115,8 @@ var loaded = func() map[string]Preset {
 	return m
 }()
 
-// Presets returns the embedded preset table, including the reserved hmac and token entries.
 func Presets() map[string]Preset { return loaded }
 
-// Load parses a presets document and checks every preset.
 func Load(src []byte) (map[string]Preset, error) {
 	var raw map[string]Preset
 	if err := yaml.Unmarshal(src, &raw); err != nil {
@@ -143,7 +133,6 @@ func Load(src []byte) (map[string]Preset, error) {
 	return raw, nil
 }
 
-// Names returns the preset names in order.
 func Names() []string {
 	out := make([]string, 0, len(loaded))
 	for k := range loaded {
@@ -153,17 +142,12 @@ func Names() []string {
 	return out
 }
 
-// Verdict is the outcome of Verify.
 type Verdict struct {
-	Verified bool `json:"verified"`
-	// Reason is one of "" (verified), "missing_signature", "signature_mismatch",
-	// "missing_timestamp", "bad_timestamp", "stale_timestamp", "missing_id", "no_secret".
-	Reason string `json:"reason,omitempty"`
-	// ID is the provider message id when the preset extracts one.
-	ID string `json:"id,omitempty"`
+	Verified bool   `json:"verified"`
+	Reason   string `json:"reason,omitempty"`
+	ID       string `json:"id,omitempty"`
 }
 
-// Request is what the verifier needs from a delivery. URL is the full URL the provider called.
 type Request struct {
 	Method string
 	URL    string
@@ -171,9 +155,6 @@ type Request struct {
 	Body   []byte
 }
 
-// Verify checks a delivery against a preset with the given secret. now is the verification
-// time for the tolerance check. Verification is constant-time on the signature comparison and
-// tests every candidate signature in the header.
 func Verify(p Preset, secret string, req Request, now time.Time) Verdict {
 	if secret == "" {
 		return Verdict{Reason: "no_secret"}
@@ -218,7 +199,6 @@ func Verify(p Preset, secret string, req Request, now time.Time) Verdict {
 		if err != nil {
 			continue
 		}
-		// An unknown algorithm has no MAC; an empty candidate must not equal it.
 		if len(expected) > 0 && subtle.ConstantTimeCompare(got, expected) == 1 {
 			verdict.Verified = true
 			return verdict
@@ -228,8 +208,6 @@ func Verify(p Preset, secret string, req Request, now time.Time) Verdict {
 	return verdict
 }
 
-// Sign produces the signature header value for a request, for tests, fixtures and the stub's
-// tunnel. It fills the header in the same shape the provider would use.
 func Sign(p Preset, secret string, req Request, timestamp, id string) string {
 	vars := map[string]string{"body": string(req.Body), "method": strings.ToUpper(req.Method), "url": req.URL, "timestamp": timestamp, "id": id}
 	if strings.Contains(p.Payload, "{form_sorted}") {
@@ -239,7 +217,6 @@ func Sign(p Preset, secret string, req Request, timestamp, id string) string {
 	sig := encode(p.Encoding, mac(p.Algorithm, secret, payload))
 	switch {
 	case p.SignaturePattern != "" && p.Timestamp != nil && p.Timestamp.From == "header":
-		// Stripe shape: t=<ts>,v1=<sig>
 		return "t=" + timestamp + "," + "v1=" + sig
 	case p.SignaturePrefix != "":
 		return p.SignaturePrefix + sig
@@ -275,7 +252,6 @@ func candidates(p Preset, sigHeader string) []string {
 		}
 		return out
 	}
-	// Space-separated lists (Standard Webhooks) and single values.
 	var out []string
 	for _, part := range strings.Fields(sigHeader) {
 		if p.SignaturePrefix != "" {
@@ -341,8 +317,6 @@ func encode(enc string, b []byte) string {
 	return hex.EncodeToString(b)
 }
 
-// formSorted renders a form-encoded body as Twilio signs it: fields sorted by name, each
-// appended as name followed by value, no separators.
 func formSorted(body []byte) string {
 	values, err := url.ParseQuery(string(body))
 	if err != nil {

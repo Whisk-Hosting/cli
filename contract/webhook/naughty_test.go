@@ -11,8 +11,6 @@ import (
 
 var verdictReasons = map[string]bool{"": true, "missing_signature": true, "signature_mismatch": true, "missing_timestamp": true, "bad_timestamp": true, "stale_timestamp": true, "missing_id": true, "no_secret": true}
 
-// naughtyRequest is a delivery to preset p signed with secret, with s as its body, URL and
-// method, and the timestamp and id headers the preset reads.
 func naughtyRequest(p Preset, s string, now time.Time) (Request, string, string) {
 	ts := strconv.FormatInt(now.Unix(), 10)
 	if p.TimestampFormat == "unix_ms" {
@@ -28,8 +26,6 @@ func naughtyRequest(p Preset, s string, now time.Time) (Request, string, string)
 	return Request{Method: "POST", URL: "https://hooks.whisk.run/acme/app/src?q=" + s, Header: h, Body: []byte(s)}, ts, "msg_1"
 }
 
-// A naughty body, URL or secret signed by the provider verifies, the same request with the
-// wrong secret does not, and a naughty signature header never verifies.
 func TestNaughtyVerify(t *testing.T) {
 	now := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
 	for name, p := range Presets() {
@@ -73,8 +69,6 @@ func TestNaughtyVerify(t *testing.T) {
 	}
 }
 
-// Inline hmac settings with a naughty field either fail Check or verify only what they sign;
-// a preset that does not check never verifies anything.
 func TestNaughtyPresetCheck(t *testing.T) {
 	now := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
 	for _, s := range naughty.Strings() {
@@ -92,8 +86,6 @@ func TestNaughtyPresetCheck(t *testing.T) {
 		}
 		for i, p := range presets {
 			if p.Check() != nil {
-				// Verify never compiles a pattern that did not check, and an unknown algorithm or
-				// encoding must not verify an empty signature against an empty MAC.
 				if p.SignaturePattern == "" && (p.Timestamp == nil || p.Timestamp.Pattern == "") {
 					req := Request{Method: "POST", URL: "https://x", Header: http.Header{"X-Sig": {"v1="}}, Body: []byte(s)}
 					if p.Header != "" {
@@ -107,7 +99,7 @@ func TestNaughtyPresetCheck(t *testing.T) {
 			}
 			req := Request{Method: "POST", URL: "https://hooks.whisk.run/x", Header: http.Header{}, Body: []byte(s)}
 			if p.Timestamp != nil {
-				continue // a pattern that compiles may still find no timestamp in a signature it did not write
+				continue
 			}
 			req.Header.Set(p.Header, Sign(p, "k", req, "", ""))
 			if v := Verify(p, "k", req, now); !v.Verified && p.SignaturePattern == "" && p.SignaturePrefix == "" {
@@ -131,8 +123,6 @@ func TestNaughtyPresetCheck(t *testing.T) {
 	}
 }
 
-// The platform's own delivery signature: a naughty id, time or body signed is verified, and
-// any naughty header in its place is refused with a stated reason.
 func TestNaughtyDelivery(t *testing.T) {
 	key := []byte("0123456789abcdef0123456789abcdef")
 	reasons := map[string]bool{"no_key": true, "service_app": true, "missing": true, "mismatch": true}

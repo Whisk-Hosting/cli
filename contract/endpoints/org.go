@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The org routes.
 var (
 	GetOrg          = New[None, apitypes.Org]("GET /v1/orgs/{org}")
 	PatchOrg        = New[apitypes.PatchOrgRequest, apitypes.Org]("PATCH /v1/orgs/{org}")

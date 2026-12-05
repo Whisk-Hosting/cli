@@ -8,23 +8,10 @@ import (
 	"github.com/whisk-run/contract/graph"
 )
 
-// Workflows (CONTROL-PLANE.md §6.9): an app's functions, their runs and the approvals runs wait
-// on.
-
-// List wraps a list the API answers whole, with no cursor.
 type List[T any] struct {
 	Items []T `json:"items"`
 }
 
-// Run is one run of one of an app's functions. App and AppID are set on org-wide listings and
-// details. Status is the engine's word, lower-cased (queued, running, completed, failed,
-// cancelled and whatever else it reports), so it is not a closed set. Trigger is what started
-// the run: the event's bare name, "cron" or "replay". Manual marks a run of a cron function
-// someone started by hand (whisk cron run), and Whisk's re-run of one. StepDetails carries each
-// step on a run's own page; listings leave it out. Error says why a failed run failed, its
-// details.fault whose side (CONTRACT.md §10). Parked explains the guard that parked the run's
-// function. RerunRunID is the run Whisk started after it interrupted this one; RerunOf marks a
-// run that is itself such a re-run.
 type Run struct {
 	ID          string          `json:"id"`
 	App         string          `json:"app,omitempty"`
@@ -48,8 +35,6 @@ type Run struct {
 	RerunOf     string          `json:"rerun_of,omitempty"`
 }
 
-// RunStep is one step of a run with what it took and produced. Input and output are JSON,
-// truncated at 10 KB, which the truncated flags say. Status is the engine's word, lower-cased.
 type RunStep struct {
 	Name            string          `json:"name"`
 	Status          string          `json:"status"`
@@ -64,14 +49,12 @@ type RunStep struct {
 	Error           *werrors.Detail `json:"error,omitempty"`
 }
 
-// Parked explains the guard that parked a run's function.
 type Parked struct {
 	Guard   string `json:"guard"`
 	Message string `json:"message"`
 	Fix     string `json:"fix"`
 }
 
-// RunsHold explains why an org's event-triggered runs are not starting.
 type RunsHold struct {
 	Code       string `json:"code"`
 	Message    string `json:"message"`
@@ -79,9 +62,6 @@ type RunsHold struct {
 	HeldEvents int    `json:"held_events"`
 }
 
-// RunList is one page of runs, failures first, with the hold on the org when there is one.
-// AsOf is set only when the workflow engine did not answer in time and the page is the one it
-// gave for the same listing at that moment, a few minutes ago at most.
 type RunList struct {
 	Items      []Run      `json:"items"`
 	NextCursor string     `json:"next_cursor"`
@@ -90,7 +70,6 @@ type RunList struct {
 	AsOf       *time.Time `json:"as_of,omitempty"`
 }
 
-// WorkflowFunction is a declared function with what its runs have done.
 type WorkflowFunction struct {
 	Name     string    `json:"name"`
 	Triggers []Trigger `json:"triggers"`
@@ -100,10 +79,6 @@ type WorkflowFunction struct {
 	Ran      bool      `json:"ran"`
 }
 
-// Trigger is what starts a function, with the event name the app wrote. A cron trigger carries
-// the next time it is due. On a plan that spaces scheduled functions out (cron_min_minutes),
-// RunsAs is the schedule it really runs on when that differs from the one the app wrote, and
-// NextRun follows it.
 type Trigger struct {
 	Event   string     `json:"event,omitempty"`
 	Cron    string     `json:"cron,omitempty"`
@@ -112,21 +87,17 @@ type Trigger struct {
 	NextRun *time.Time `json:"next_run,omitempty"`
 }
 
-// Drift is the difference between the declared graph and what ran.
 type Drift struct {
 	Unexpected []string `json:"unexpected"`
 	NeverRan   []string `json:"never_ran"`
 }
 
-// FunctionGraph is GET /orgs/:org/apps/:app/functions/:name/graph: the function, the paths its
-// runs took, and the declared graph when it has one (CONTROL-PLANE.md §8).
 type FunctionGraph struct {
 	Function WorkflowFunction `json:"function"`
 	Paths    [][]string       `json:"paths"`
 	Graph    *graph.Graph     `json:"graph,omitempty"`
 }
 
-// ApprovalStatus is where a decision a workflow waits on stands.
 type ApprovalStatus string
 
 const (
@@ -136,9 +107,6 @@ const (
 	ApprovalExpired  ApprovalStatus = "expired"
 )
 
-// Approval is one decision a workflow is waiting on. Org and App are the slugs of the business
-// and app it belongs to, so a decided approval links to its run. Body is Markdown the workflow
-// supplied, empty when it sent none, rendered without scripts or raw HTML.
 type Approval struct {
 	ID        string          `json:"id"`
 	Org       string          `json:"org"`

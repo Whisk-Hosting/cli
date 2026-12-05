@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Writes types_gen.go from mime-db's db.json at the version named here (MIT,
-# https://github.com/jshttp/mime-db). Raise the version and run it again to take a newer list.
 set -euo pipefail
 version=1.54.0
 here=$(cd "$(dirname "$0")" && pwd)

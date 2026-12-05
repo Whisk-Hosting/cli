@@ -2,9 +2,6 @@ package apitypes
 
 import "testing"
 
-// Only an analysis that found no call sets a finding aside; anything else, including the empty
-// value of a scan stored before reachability was recorded, counts as called (CONTROL-PLANE.md
-// §6.28).
 func TestPackageReachNotCalled(t *testing.T) {
 	for _, tc := range []struct {
 		reach PackageReach

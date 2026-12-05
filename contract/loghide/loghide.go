@@ -1,11 +1,5 @@
 //whisk:pure
 
-// Package loghide is a business's own rules for what its apps' logs never keep, on top of the
-// secrets and credential shapes Whisk masks: the values of fields it names, text of shapes it
-// gives, card numbers and email addresses. The log pipeline on each node applies the same rules
-// in Lua (node-agent's vectorconf, tested against Hide); Hide is what the node's log recovery
-// and the control plane apply. Matching is byte-wise and ASCII: names and letters match in
-// either case, and nothing outside ASCII is ever a letter or a digit.
 package loghide
 
 import (
@@ -13,10 +7,6 @@ import (
 	"strings"
 )
 
-// Rules are what a business hides in its logs. Fields are names whose values are hidden
-// wherever a line sets them (`name: value`, `"name": "value"`, `name=value`); Patterns are
-// shapes, where # is any digit and ? any letter; Cards hides card numbers that pass the Luhn
-// check; Emails hides email addresses.
 type Rules struct {
 	Fields   []string `json:"fields"`
 	Patterns []string `json:"patterns"`
@@ -24,22 +14,18 @@ type Rules struct {
 	Emails   bool     `json:"email_addresses"`
 }
 
-// The limits a business's rules keep, so every line of every app stays cheap to check.
 const (
-	MaxFields     = 50
-	MaxPatterns   = 20
-	MaxNameLength = 64
-	MaxPattern    = 64
-	// MinPlaceholders is the fewest # and ? a pattern has, so one never hides every number.
+	MaxFields       = 50
+	MaxPatterns     = 20
+	MaxNameLength   = 64
+	MaxPattern      = 64
 	MinPlaceholders = 4
 )
 
-// Empty reports whether the rules hide nothing.
 func (r Rules) Empty() bool {
 	return len(r.Fields) == 0 && len(r.Patterns) == 0 && !r.Cards && !r.Emails
 }
 
-// Problem is why rules were refused: the entry, a sentence and the fix.
 type Problem struct {
 	Entry   string
 	Message string
@@ -48,9 +34,6 @@ type Problem struct {
 
 func (p *Problem) Error() string { return p.Message }
 
-// Normalize is the rules as kept: names trimmed and lower-cased, patterns trimmed, blanks and
-// repeats dropped, in the order given. It refuses a name or pattern Hide could not use, and
-// more than the limits allow.
 func Normalize(r Rules) (Rules, *Problem) {
 	out := Rules{Fields: []string{}, Patterns: []string{}, Cards: r.Cards, Emails: r.Emails}
 	seen := map[string]bool{}
@@ -85,8 +68,6 @@ func Normalize(r Rules) (Rules, *Problem) {
 	return out, nil
 }
 
-// ValidName reports whether name is a field name Hide matches: 1 to MaxNameLength lower-case
-// letters, digits, dots, dashes and underscores.
 func ValidName(name string) bool {
 	if name == "" || len(name) > MaxNameLength {
 		return false
@@ -100,8 +81,6 @@ func ValidName(name string) bool {
 	return true
 }
 
-// ValidPattern reports whether p is a pattern Hide matches: printable ASCII up to MaxPattern
-// characters, with at least MinPlaceholders of # and ?.
 func ValidPattern(p string) bool {
 	if len(p) > MaxPattern {
 		return false
@@ -119,15 +98,10 @@ func ValidPattern(p string) bool {
 	return holes >= MinPlaceholders
 }
 
-// Mask is the text a hidden value reads as.
 func Mask(name string) string { return "[HIDDEN:" + name + "]" }
 
-// CardShapes are the spaced and dashed ways a card number is written; a run of 13 to 19 digits
-// is the unspaced way.
 var CardShapes = []string{"#### #### #### ####", "####-####-####-####", "#### ###### #####", "####-######-#####"}
 
-// Hide is message with everything the rules hide masked: each field's values in the order
-// listed, then each pattern, then card numbers, then email addresses.
 func Hide(message string, r Rules) string {
 	for _, f := range r.Fields {
 		message = hideField(message, f)
@@ -147,10 +121,6 @@ func Hide(message string, r Rules) string {
 	return message
 }
 
-// hideField masks the value after each place name is set: the name (in either case, not
-// preceded by a letter, digit or underscore, optionally closed by a quote), spaces, : or =,
-// spaces, then a quoted value up to its closing quote or a bare one up to the next space or
-// separator.
 func hideField(m, name string) string {
 	lower := asciiLower(m)
 	mask := Mask(name)
@@ -205,8 +175,6 @@ func hideField(m, name string) string {
 	return b.String()
 }
 
-// closingQuote is the index of the quote that closes the one at q, past backslash escapes, or
-// len(m) when the line ends first.
 func closingQuote(m string, q int) int {
 	k := q + 1
 	for k < len(m) {
@@ -237,9 +205,6 @@ func stopsBare(c byte) bool {
 	return false
 }
 
-// hideShape masks each place shape matches whole: # a digit, ? a letter, anything else itself
-// in either case, not touching a letter or digit on either side, and passing check when there
-// is one.
 func hideShape(m, shape, mask string, check func(string) bool) string {
 	var b strings.Builder
 	from := 0
@@ -281,8 +246,6 @@ func shapeAt(m string, p int, shape string) bool {
 	return true
 }
 
-// hideCardRuns masks each whole run of 13 to 19 digits that is not part of a word and passes
-// the Luhn check.
 func hideCardRuns(m string) string {
 	var b strings.Builder
 	from := 0
@@ -310,7 +273,6 @@ func hideCardRuns(m string) string {
 	return b.String()
 }
 
-// luhn reports whether the digits of s pass the Luhn check.
 func luhn(s string) bool {
 	sum, double := 0, false
 	for i := len(s) - 1; i >= 0; i-- {
@@ -330,8 +292,6 @@ func luhn(s string) bool {
 	return sum%10 == 0
 }
 
-// hideEmails masks each address: letters, digits and . _ % + - before an @, and a domain of
-// letters, digits, dots and dashes after it whose last part is two or more letters.
 func hideEmails(m string) string {
 	var b strings.Builder
 	from := 0
@@ -394,7 +354,6 @@ func lowerByte(c byte) byte {
 	return c
 }
 
-// asciiLower lower-cases A to Z alone, so every byte keeps its place.
 func asciiLower(s string) string {
 	b := []byte(s)
 	for i, c := range b {

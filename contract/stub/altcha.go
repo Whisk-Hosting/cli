@@ -11,9 +11,6 @@ import (
 	"time"
 )
 
-// Altcha is the proof-of-work challenge the platform applies to routes.challenge. A challenge
-// is sha256(salt + number) for a secret number under maxNumber, signed with the org key; the
-// client finds the number and returns the solution.
 type altcha struct {
 	key       []byte
 	maxNumber int
@@ -42,7 +39,6 @@ func (a altcha) newChallenge(now time.Time) altchaChallenge {
 	return altchaChallenge{Algorithm: "SHA-256", Challenge: challenge, Salt: salt, Signature: a.sign(challenge), MaxNumber: a.maxNumber}
 }
 
-// solve finds the number for a challenge, for tests and the canary.
 func solve(c altchaChallenge) (altchaSolution, bool) {
 	for n := 0; n <= c.MaxNumber; n++ {
 		if sha256Hex(c.Salt+strconv.Itoa(n)) == c.Challenge {
@@ -52,7 +48,6 @@ func solve(c altchaChallenge) (altchaSolution, bool) {
 	return altchaSolution{}, false
 }
 
-// verify checks a base64 solution payload as the Altcha widget submits it.
 func (a altcha) verify(payload string, now time.Time) bool {
 	raw, err := base64.StdEncoding.DecodeString(payload)
 	if err != nil {

@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The settings routes.
 var (
 	GetSettings      = New[None, apitypes.OrgSettings]("GET /v1/orgs/{org}/settings")
 	PutSettings      = New[apitypes.OrgSettingsRequest, apitypes.OrgSettings]("PUT /v1/orgs/{org}/settings")

@@ -96,8 +96,6 @@ func TestTemplateRefusals(t *testing.T) {
 	}
 }
 
-// TestJWTRules holds the mechanical limits on a signed JWT (CONTRACT.md §3.1): its claims are
-// the recipe's own, never the request's, and it expires within the hour.
 func TestJWTRules(t *testing.T) {
 	refused := []string{
 		"{jwt('HS256', secret.KK, json('aud', request.body, 'exp', add(time.unix, 60)))}",
@@ -159,7 +157,7 @@ func TestJWT(t *testing.T) {
 	_, dk, _ := ed25519.GenerateKey(rand.Reader)
 	db, _ := x509.MarshalPKCS8PrivateKey(dk)
 	keys := map[string]string{
-		"RSA": strings.ReplaceAll(string(rp), "\n", `\n`), // stored with escaped line breaks
+		"RSA": strings.ReplaceAll(string(rp), "\n", `\n`),
 		"EC":  string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: eb})),
 		"ED":  string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: db})),
 	}

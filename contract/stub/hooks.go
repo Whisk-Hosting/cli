@@ -16,12 +16,8 @@ import (
 	"github.com/whisk-run/contract/webhook"
 )
 
-// hooks is the stand-in for hooks.whisk.run: verify with the source's preset, store the
-// event whatever the verdict, deliver verified events to the handler through the internal
-// path with retries, and offer replay.
 type hooks struct {
-	stub *stub
-	// retry delays stand in for the platform's 1m, 5m, 30m, 2h, 12h.
+	stub       *stub
 	retryAfter []time.Duration
 }
 
@@ -95,14 +91,10 @@ func (h *hooks) verify(src manifest.Webhook, tokenParts []string, r *http.Reques
 	}
 }
 
-// deliveryTimeout bounds one event's deliveries: every attempt at the post timeout plus the
-// waits between them, with room to spare.
 const deliveryTimeout = 5 * time.Minute
 
-// postTimeout bounds one post to the handler.
 const postTimeout = 30 * time.Second
 
-// deliverLater delivers a stored event after the request that stored it has been answered.
 func (h *hooks) deliverLater(ctx context.Context, id string) {
 	run.Detach(ctx, "webhook delivery", deliveryTimeout, func(ctx context.Context) error {
 		h.deliver(ctx, id)
@@ -110,8 +102,6 @@ func (h *hooks) deliverLater(ctx context.Context, id string) {
 	})
 }
 
-// deliver posts a stored event to the handler through the internal listener, retrying on
-// anything but 2xx, then marks it dead.
 func (h *hooks) deliver(ctx context.Context, id string) {
 	s := h.stub
 	evt, ok := s.store.event(id)
@@ -169,8 +159,6 @@ func (h *hooks) post(ctx context.Context, handler string, evt *webhookEvent) int
 	req.Header.Set("X-Whisk-Webhook-Id", evt.ID)
 	req.Header.Set("X-Whisk-Webhook-Source", evt.Source)
 	req.Header.Set("X-Whisk-Webhook-Received-At", receivedAt)
-	// The platform signs what it delivers (CONTRACT.md §7); the marker lets the internal
-	// listener keep these headers on the stub's own posts and strip them from every other call.
 	req.Header.Set(webhook.DeliverySignatureHeader, webhook.DeliverySignature(s.deliveryKey, evt.ID, receivedAt, evt.Body))
 	req.Header.Set(stubDeliveryMarker, s.deliveryMarker)
 	resp, err := runhttp.Client(postTimeout).Do(req)
@@ -182,8 +170,6 @@ func (h *hooks) post(ctx context.Context, handler string, evt *webhookEvent) int
 	return resp.StatusCode
 }
 
-// handlerFor is the route a source's deliveries go to: a declared webhook's handler, or the
-// inbox's for the inbox source.
 func (s *stub) handlerFor(source string) (string, bool) {
 	if w, ok := s.manifest.WebhookByName(source); ok {
 		return w.Handler, true

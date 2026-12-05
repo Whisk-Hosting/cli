@@ -10,10 +10,6 @@ import (
 	"time"
 )
 
-// Wire is a set of routes written as JSON Schema, field by field: each route's input and answer,
-// and every named type they use once, under $defs. A golden copy of it is what pins the wire
-// format, so a field renamed, retyped, dropped or made optional fails a test however the change
-// was made (TestWireIsCurrent). Pure.
 func Wire(specs []Spec) map[string]any {
 	defs := map[string]any{}
 	g := &schemas{defs: defs, ref: "#/$defs/"}
@@ -39,16 +35,12 @@ var (
 	pkgPath       = regexp.MustCompile(`[\w.-]+(/[\w.-]+)+\.`)
 )
 
-// typeName is a named type's name with its package's name: apitypes.Page[apitypes.App].
 func typeName(t reflect.Type) string {
 	return pkgPath.ReplaceAllStringFunc(t.PkgPath()+"."+t.Name(), func(s string) string {
 		return s[strings.LastIndex(s[:len(s)-1], "/")+1:]
 	})
 }
 
-// Body is a route's JSON body as OpenAPI 3.0 writes it: its schema, with each named struct put
-// in components (an OpenAPI document's components.schemas) once and referred to there. A struct
-// refuses fields it does not name, as the API's decoder does. Nil for a route with no body.
 func Body(s Spec, components map[string]any) map[string]any {
 	in, _ := s.Wire()
 	if in == reflect.TypeFor[None]() || len(QueryNames(in)) > 0 {
@@ -58,8 +50,6 @@ func Body(s Spec, components map[string]any) map[string]any {
 	return g.of(in)
 }
 
-// QueryTypes is a route's query parameters with each one's JSON Schema type: string, integer,
-// boolean or array.
 func QueryTypes(s Spec) map[string]string {
 	in, _ := s.Wire()
 	out := map[string]string{}
@@ -70,15 +60,12 @@ func QueryTypes(s Spec) map[string]string {
 	return out
 }
 
-// schemas writes types as JSON Schema into defs, referring to each named struct by ref and its
-// name; closed structs refuse unnamed fields.
 type schemas struct {
 	defs   map[string]any
 	ref    string
 	closed bool
 }
 
-// of writes a type as JSON Schema, putting each named struct in defs once.
 func (g *schemas) of(t reflect.Type) map[string]any {
 	switch {
 	case t == reflect.TypeFor[None]():
@@ -89,7 +76,6 @@ func (g *schemas) of(t reflect.Type) map[string]any {
 		return map[string]any{}
 	case t.Kind() != reflect.Pointer && t.Kind() != reflect.Interface &&
 		(t.Implements(marshaler) || reflect.PointerTo(t).Implements(marshaler) || t.Implements(textMarshaler) || reflect.PointerTo(t).Implements(textMarshaler)):
-		// It writes itself; its name is what pins it.
 		return map[string]any{"x-marshals": typeName(t)}
 	}
 	switch t.Kind() {
@@ -121,7 +107,7 @@ func (g *schemas) of(t reflect.Type) map[string]any {
 		}
 		name := typeName(t)
 		if _, ok := g.defs[name]; !ok {
-			g.defs[name] = map[string]any{} // a type that refers to itself stops here
+			g.defs[name] = map[string]any{}
 			g.defs[name] = g.structSchema(t)
 		}
 		return map[string]any{"$ref": g.ref + name}
@@ -129,7 +115,6 @@ func (g *schemas) of(t reflect.Type) map[string]any {
 	return map[string]any{"x-unsupported": t.String()}
 }
 
-// named adds a named basic type's name, so an enum's type is pinned too.
 func named(t reflect.Type, s map[string]any) map[string]any {
 	if t.Name() != "" && t.PkgPath() != "" {
 		s["x-type"] = typeName(t)
@@ -137,13 +122,9 @@ func named(t reflect.Type, s map[string]any) map[string]any {
 	return s
 }
 
-// structSchema writes a struct's JSON fields as encoding/json writes them: by tag name, embedded
-// structs' fields in their place, "-" and unexported fields left out, omitempty optional.
 func (g *schemas) structSchema(t reflect.Type) map[string]any {
 	props := map[string]any{}
 	var required []string
-	// A field of t's own hides an embedded struct's field of the same name, as encoding/json
-	// does: t's own fields are written last, and an embedded field's requirement goes with it.
 	own := map[string]bool{}
 	var embeddedRequired []string
 	for _, embedded := range []bool{true, false} {
@@ -171,7 +152,6 @@ func (g *schemas) structSchema(t reflect.Type) map[string]any {
 	}
 	out := map[string]any{"type": "object", "properties": props}
 	if g.closed {
-		// A body's fields may each be left out: the decoder fills them with their zero values.
 		out["additionalProperties"] = false
 		return out
 	}
@@ -182,8 +162,6 @@ func (g *schemas) structSchema(t reflect.Type) map[string]any {
 	return out
 }
 
-// fieldSchema is one struct field's properties, with those required: none for a field JSON
-// leaves out, an embedded struct's own fields for one it flattens.
 func (g *schemas) fieldSchema(f reflect.StructField) (map[string]any, []string) {
 	tag, hasTag := f.Tag.Lookup("json")
 	name, opts, _ := strings.Cut(tag, ",")
@@ -211,7 +189,6 @@ func (g *schemas) fieldSchema(f reflect.StructField) (map[string]any, []string) 
 	return map[string]any{name: s}, []string{name}
 }
 
-// derefType is a type without its pointer.
 func derefType(t reflect.Type) reflect.Type {
 	if t.Kind() == reflect.Pointer {
 		return t.Elem()
@@ -219,7 +196,6 @@ func derefType(t reflect.Type) reflect.Type {
 	return t
 }
 
-// querySchema writes a query input's parameters.
 func querySchema(t reflect.Type) map[string]any {
 	props := map[string]any{}
 	for i := range t.NumField() {
@@ -231,7 +207,6 @@ func querySchema(t reflect.Type) map[string]any {
 	return props
 }
 
-// isEmbedded says whether f is a struct whose fields JSON writes as its parent's own. Pure.
 func isEmbedded(f reflect.StructField) bool {
 	_, hasTag := f.Tag.Lookup("json")
 	return f.Anonymous && !hasTag && derefType(f.Type).Kind() == reflect.Struct

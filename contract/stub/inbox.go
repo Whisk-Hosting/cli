@@ -12,17 +12,8 @@ import (
 	"github.com/whisk-run/contract/inbound"
 )
 
-// The stand-in for the platform's receiving (CONTRACT.md §7 "Inbound email", §13): a raw message
-// posted to POST /v1/stub/inbox is read the way the platform reads one, its original and
-// attachments are kept in memory as the app's uploads, and the delivery goes to the inbox's
-// handler as a stored event of the inbox source, with the same retries and replay as a webhook.
-// The app reads a file back with GET /v1/orgs/<org>/apps/<app>/uploads/<id> and the service
-// token, as on the platform.
-
-// stubDomain is the receiving domain a local run gives the app's address.
 const stubDomain = "in.localhost"
 
-// stubFile is one object the stub keeps for the app.
 type stubFile struct {
 	ID           string    `json:"id"`
 	Key          string    `json:"key"`
@@ -37,10 +28,8 @@ type stubFile struct {
 	content      []byte
 }
 
-// inboxAddress is the app's address in a local run.
 func (s *stub) inboxAddress() string { return inbound.Address(s.manifest.Name, "dev", stubDomain) }
 
-// receiveMail is POST /v1/stub/inbox: one raw message, as a mail server would hand it over.
 func (a *api) receiveMail(w http.ResponseWriter, r *http.Request) {
 	s := a.stub
 	if s.manifest.Inbox == nil {
@@ -99,7 +88,6 @@ func (a *api) receiveMail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, map[string]any{"id": evt.ID, "delivered": true, "recipient": target.Address, "raw": delivery.Raw, "attachments": delivery.Attachments})
 }
 
-// keep stores one object for the app and answers how a delivery names it.
 func (s *stub) keep(key, filename, contentType string, content []byte) inbound.File {
 	if contentType == "" {
 		contentType = "application/octet-stream"
@@ -110,8 +98,6 @@ func (s *stub) keep(key, filename, contentType string, content []byte) inbound.F
 	return inbound.File{UploadID: f.ID, Key: f.Key, Bytes: f.Bytes, ContentType: f.ContentType}
 }
 
-// upload is GET /v1/orgs/<org>/apps/<app>/uploads/<id>: the record and a link to read it, for
-// the app's own service token, as the platform answers it.
 func (a *api) upload(w http.ResponseWriter, r *http.Request, id string) {
 	if !a.bearerOK(r) {
 		writeError(w, r, 401, authRequired("Reading an upload needs the service token.", "Send Authorization: Bearer $WHISK_SERVICE_TOKEN."))
@@ -127,7 +113,6 @@ func (a *api) upload(w http.ResponseWriter, r *http.Request, id string) {
 	writeJSON(w, 200, out)
 }
 
-// fileContent is GET /v1/stub/files/<id>: the bytes, as the store's link would answer them.
 func (a *api) fileContent(w http.ResponseWriter, r *http.Request, id string) {
 	f, ok := a.stub.store.file(strings.Trim(id, "/"))
 	if !ok {

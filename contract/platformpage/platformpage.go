@@ -1,12 +1,3 @@
-// Package platformpage draws the pages the platform itself answers a browser with when there is
-// no app or dashboard page to show: the waking page, sign-in and access walls in front of an
-// app, an app that is paused or unreachable, an address nothing answers, and API errors opened
-// in a browser (CADDY.md §5, CONTROL-PLANE.md §9). They are in the Workbench Mustard design
-// (DASHBOARD.md §2): warm white paper, navy ink, the dot-and-serif wordmark and one mustard
-// accent. Each page is one self-contained document with its styles inline, because it is served
-// from an app's own address where nothing else of Whisk's can be loaded. A plain page (Page.Plain)
-// is the same page in a neutral design with the app's name in place of the wordmark and nothing
-// of Whisk's on it, for the app's own customers (CADDY.md §5.1, "Plain pages").
 package platformpage
 
 import (
@@ -15,68 +6,33 @@ import (
 	"strings"
 )
 
-// Page is what one platform page shows.
 type Page struct {
-	// Heading is the sentence at the top, and the browser tab's title.
-	Heading string
-	// App names the app the page stands in front of; empty for the platform's own pages.
-	App string
-	// Lines are the paragraphs under the heading: what happened, then what to do.
-	Lines []string
-	// Code and RequestID go in the small print, for whoever reports the problem.
+	Heading   string
+	App       string
+	Lines     []string
 	Code      string
 	RequestID string
-	// Waiting shows the mustard spinner above the heading, for the waking page.
-	Waiting bool
-	// Offer is one line under the paragraphs that leads with a link, for the waking page's
-	// upgrade line; nil leaves it out. Its URL must be an https address.
-	Offer *Offer
-	// Account names who the browser is signed in as, with a link to sign in as someone else, on
-	// a refusal; nil leaves it out. Its SwitchURL must be an https address.
-	Account *Account
-	// Script is inline JavaScript run at the end of the page (the waking page's readiness poll),
-	// and NoScript the line shown instead when scripts are off.
-	Script   string
-	NoScript string
-	// Retry makes the page heal itself (RESILIENCE.md 1): a Retry button, and one reload on
-	// its own; nil leaves both out.
-	Retry *Retry
-	// Plain draws the page without Whisk's name, wordmark or colours: a neutral grey design,
-	// the app's name at the top in place of the wordmark, no footer, and PlainReloadFlag for
-	// its one reload. Every line on it must leave Whisk out too (PlainLines).
-	Plain bool
+	Waiting   bool
+	Offer     *Offer
+	Account   *Account
+	Script    string
+	NoScript  string
+	Retry     *Retry
+	Plain     bool
 }
 
-// Retry is how a page heals itself. The page reloads itself at most once within five minutes
-// for the same address, remembered in the tab's session storage, or, where a browser keeps
-// none, by the query flag __whisk_reload=1 on the reloaded address. After that it stays put
-// and shows its sentence and the Retry button, so a page that keeps failing never spins or
-// reloads for ever.
 type Retry struct {
-	// After is how many seconds the page waits before it reloads itself once; zero never
-	// reloads on its own unless AfterJS is set.
-	After int
-	// AfterJS, when set, is a JavaScript expression for those seconds instead, for a page whose
-	// server fills the value in (the edge quotes the response's Retry-After). It is clamped to
-	// between 1 and 120 seconds, and 5 when it is not a number.
-	AfterJS string
-	// Hidden keeps the sentence and the button out of sight until the page's own Script gives
-	// up by calling whiskHeal(0) (the waking page, which polls first).
-	Hidden bool
-	// Sentence is said beside the button; empty when the page's lines already say it.
+	After    int
+	AfterJS  string
+	Hidden   bool
 	Sentence string
 }
 
-// ReloadFlag is the query parameter a page that cannot use session storage adds to the address
-// it reloads, so it reloads only once. A plain page uses PlainReloadFlag, which names nobody.
 const (
 	ReloadFlag      = "__whisk_reload"
 	PlainReloadFlag = "__reload"
 )
 
-// healScript defines whiskHeal(seconds): reload the page once after seconds, or, when it has
-// already done so for this address in the last five minutes, stop the spinner and show the
-// Retry line. whiskGiveUp() does the second part alone. flag is the page's reload flag.
 func healScript(flag string) string {
 	return `var whiskKey='whisk_reload:'+location.pathname+location.search;` +
 		`function whiskMay(){` +
@@ -93,8 +49,6 @@ func healScript(flag string) string {
 		`location.replace(u+(u.indexOf('?')<0?'?':'&')+'` + flag + `=1');},after*1000);}`
 }
 
-// script is the page's inline JavaScript: the healing functions and the reload when the page
-// has a Retry, then its own Script.
 func (p Page) script() string {
 	r := p.Retry
 	if r == nil {
@@ -114,13 +68,11 @@ func (p Page) script() string {
 	return out + p.Script
 }
 
-// Account is the signed-in line of a refusal: "Signed in as <Email> · Switch account".
 type Account struct {
 	Email     string
 	SwitchURL string
 }
 
-// Offer is a link followed by the rest of its sentence: "<Link> <Rest>".
 type Offer struct {
 	Link string
 	URL  string
@@ -154,8 +106,6 @@ const style = `:root{color-scheme:light}*{box-sizing:border-box}` +
 	`.retry a:focus-visible{outline:3px solid #e3a92b;outline-offset:2px}` +
 	`@media (max-width:480px){.card{padding:1.5rem}h1{font-size:1.5rem}}`
 
-// plainStyle is the neutral design of a plain page: greys on white, system fonts, no accent
-// colour, the app's name where the wordmark would be.
 const plainStyle = `:root{color-scheme:light}*{box-sizing:border-box}` +
 	`body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f5f6f8;color:#1f2328;` +
 	`font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}` +
@@ -176,7 +126,6 @@ const plainStyle = `:root{color-scheme:light}*{box-sizing:border-box}` +
 	`.retry a:focus-visible{outline:3px solid #57606a;outline-offset:2px}` +
 	`@media (max-width:480px){.card{padding:1.5rem}h1{font-size:1.35rem}}`
 
-// Render draws a page as a complete HTML document; every value is escaped.
 func Render(p Page) string {
 	esc := html.EscapeString
 	title := p.Heading
@@ -263,10 +212,6 @@ func smallPrint(p Page) string {
 	return strings.Join(parts, " · ")
 }
 
-// PlainLines are the paragraphs a plain page shows for an error: its message, unless the message
-// names Whisk, then one sentence the app's customer can act on for the status. The error's fix
-// is left out: it is written for the app's developer and their agent, and names Whisk's files
-// and commands. Pure, table-tested.
 func PlainLines(message string, status int) []string {
 	var out []string
 	if message != "" && !strings.Contains(strings.ToLower(message), "whisk") {
@@ -275,7 +220,6 @@ func PlainLines(message string, status int) []string {
 	return append(out, plainNext(status))
 }
 
-// plainNext is what a customer can do about a status, in words that name nobody.
 func plainNext(status int) string {
 	switch {
 	case status >= 500:

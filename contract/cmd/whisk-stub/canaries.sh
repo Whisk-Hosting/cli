@@ -1,12 +1,4 @@
 #!/bin/sh
-# Runs each canary (templates/canary/) under whisk-stub and its canary.test, one after another.
-#
-#   canaries.sh <postgres base url, e.g. postgres://whisk:whisk@127.0.0.1:5432>
-#
-# A database named whisk_<template> is dropped and created for each run, owned by a login role
-# of its own that is not a superuser, as an app's role is on the platform, so row-level security
-# applies to it. Needs Node (the TypeScript template and the Inngest dev server), uv (Python), Go,
-# curl and openssl.
 set -eu
 BASE=${1:?postgres base url}
 HOSTPORT=${BASE#*://}; HOSTPORT=${HOSTPORT#*@}
@@ -15,7 +7,7 @@ SECRET=whsec_canary_0123456789abcdef
 
 go build -o /tmp/whisk-stub "$ROOT/contract/cmd/whisk-stub"
 
-run() { # run <template> <app command...>
+run() {
   T=$1; shift
   DB="whisk_$T"
   cd "$ROOT/templates/canary/$T"

@@ -8,9 +8,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-// globModel is the route glob as a regular expression, the obvious reading of the edge's rule:
-// a trailing "/" is ignored, "**" is any number of whole segments (none included), "*" is any
-// run of characters within a segment, and everything else matches itself.
 func globModel(pattern, path string) bool {
 	var re strings.Builder
 	re.WriteString("^")
@@ -41,9 +38,6 @@ func modelSegments(p string) []string {
 	return strings.Split(strings.TrimPrefix(p, "/"), "/")
 }
 
-// TestGlobModel checks Match and MatchAny against the regular-expression model over patterns
-// and paths built from a small alphabet, so stars, double stars, empty segments and trailing
-// slashes meet often (HARNESS.md §8.5).
 func TestGlobModel(t *testing.T) {
 	patSeg := rapid.SampledFrom([]string{"a", "b", "ab", "", "*", "**", "a*", "*b", "a*b", "*a*", "**a", "a**"})
 	pathSeg := rapid.SampledFrom([]string{"a", "b", "ab", "ba", "aab", "abb", "", "*"})

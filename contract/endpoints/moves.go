@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The moves routes.
 var (
 	MoveTargets = New[None, apitypes.AppMoveTargets]("GET /v1/orgs/{org}/apps/{app}/move/targets")
 	WarmMove    = New[apitypes.AppMoveRequest, None]("POST /v1/orgs/{org}/apps/{app}/move/warm")

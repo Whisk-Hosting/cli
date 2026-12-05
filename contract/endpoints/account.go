@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The account routes.
 var (
 	Whoami          = New[None, apitypes.Whoami]("GET /v1/whoami")
 	RevokeSelf      = New[None, None]("DELETE /v1/tokens/self")

@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The repository paths in whisk.yaml (functions[].graph, static[].dir) stay inside the
-// repository: no segment is "..", none is absolute.
 func TestRepositoryPathsStayInside(t *testing.T) {
 	cases := []struct {
 		path     string

@@ -1,6 +1,5 @@
 package apitypes
 
-// SourceCommit is what a deploy from files did.
 type SourceCommit struct {
 	Commit      string `json:"commit"`
 	Changed     bool   `json:"changed"`
@@ -8,13 +7,11 @@ type SourceCommit struct {
 	Environment string `json:"environment,omitempty"`
 }
 
-// SourceTreeEntry is one file of an app's code.
 type SourceTreeEntry struct {
 	Path  string `json:"path"`
 	Bytes int64  `json:"bytes"`
 }
 
-// SourceListing is what Read answers: the files under a folder, or one file's text.
 type SourceListing struct {
 	Commit    *string           `json:"commit"`
 	Path      string            `json:"path,omitempty"`

@@ -43,8 +43,6 @@ func TestAmbiguous(t *testing.T) {
 	}
 }
 
-// Every path that classifies differently from its cleaned form is ambiguous: an unambiguous
-// path's segments are exactly the segments the app routes on.
 func TestAmbiguousCoversDotTraversal(t *testing.T) {
 	for _, p := range []string{"/public/../admin", "/public/%2e%2e/admin", "/public/x/../../admin"} {
 		if Match("/public/**", p) && !Ambiguous(p) {

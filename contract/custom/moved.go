@@ -14,21 +14,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// What a release moved (FORKS.md §4). A product's source keeps one note in moved/ for what its
-// migrations remove or rename: each name that moved and where it went, what became of the values
-// it held, and what code that used it does instead. The source cannot deploy a migration that
-// moves a name no note names (SQLMoves, Unexplained), and a merge of the release hands each change
-// of a business's own whose files use a name that moved the note and the lines that use it
-// (NoteUses).
-
-// MovedDir is the folder of a product's source that keeps its notes on what moved.
 const MovedDir = "moved"
 
-// movedNameMax caps a name a note says moved.
 const movedNameMax = 200
 
-// Moved is one note: its ID, which is its file's name; each name that moved and where to; what
-// became of the values the names held, "" when they held none; and the fix for code that used them.
 type Moved struct {
 	ID     string `json:"id"`
 	Moves  []Move `json:"moved"`
@@ -36,30 +25,21 @@ type Moved struct {
 	Fix    string `json:"fix"`
 }
 
-// Move is one name a release moved and where it went, "" for one that went away. A name is a table,
-// a table's column as table.column, a view, a function, a type, a type's value as type.value, or a
-// file from the code's root.
 type Move struct {
 	From string `json:"from"`
 	To   string `json:"to,omitempty"`
 }
 
-// MovedPath is the file of the note id.
 func MovedPath(id string) string { return MovedDir + "/" + id + ".yaml" }
 
-// MovedID is the note the file at p is, and whether it is one: a file directly in moved/, named in
-// lower-case letters, digits and dashes and ending .yaml.
 func MovedID(p string) (string, bool) {
 	dir, file := path.Split(p)
 	id, ok := strings.CutSuffix(file, ".yaml")
 	return id, ok && dir == MovedDir+"/" && ChangeName(id)
 }
 
-// InMoved reports whether p is in moved/, which holds the notes and nothing else.
 func InMoved(p string) bool { return strings.HasPrefix(p, MovedDir+"/") }
 
-// ParseMoved reads the note id: moved, a list of from and to; fix; and values when the names held
-// any, each once and nothing else. A note that cannot be read answers each problem, with its line.
 func ParseMoved(id string, src []byte) (Moved, []Problem) {
 	m := Moved{ID: id}
 	switch {
@@ -111,7 +91,6 @@ func ParseMoved(id string, src []byte) (Moved, []Problem) {
 	return m, out
 }
 
-// noteText is a note's values or fix: one piece of text, not empty, at most AskedMax characters.
 func noteText(key string, k, v *yaml.Node) (string, []Problem) {
 	if v.Kind != yaml.ScalarNode {
 		return "", []Problem{{v.Line, key + " is not text"}}
@@ -126,8 +105,6 @@ func noteText(key string, k, v *yaml.Node) (string, []Problem) {
 	return text, nil
 }
 
-// moves is a note's moved: a list, not empty and at most ListMax long, of mappings of from, a name,
-// and to, where it went, which may be left out for a name that went away.
 func moves(k, v *yaml.Node) ([]Move, []Problem) {
 	if v.Kind != yaml.SequenceNode || len(v.Content) == 0 {
 		return nil, []Problem{{k.Line, "names nothing in moved: name each name that moved, with from and, unless it went away, to"}}
@@ -178,7 +155,6 @@ func moves(k, v *yaml.Node) ([]Move, []Problem) {
 	return out, ps
 }
 
-// movedNameProblem is why name cannot be a name a note says moved, "" when it can.
 func movedNameProblem(name string, v *yaml.Node) string {
 	switch {
 	case v.Kind != yaml.ScalarNode || v.Tag == "!!null" || name == "":
@@ -191,12 +167,8 @@ func movedNameProblem(name string, v *yaml.Node) string {
 	return ""
 }
 
-// SameName reports whether a and b name the same thing in a database: unquoted names in any case,
-// with or without the schema public.
 func SameName(a, b string) bool { return normalName(a) == normalName(b) }
 
-// normalName is a name as a database knows it: lower-case unless quoted, without the schema public
-// and without a function's arguments.
 func normalName(n string) string {
 	n, _, _ = strings.Cut(strings.TrimSpace(n), "(")
 	parts := strings.Split(n, ".")
@@ -213,7 +185,6 @@ func normalName(n string) string {
 	return strings.Join(parts, ".")
 }
 
-// Unexplained is each of moves, named as SQLMoves names them, that no note says moved, in order.
 func Unexplained(moves []SQLMove, notes []Moved) []SQLMove {
 	return slices.DeleteFunc(slices.Clone(moves), func(m SQLMove) bool {
 		return slices.ContainsFunc(notes, func(n Moved) bool {
@@ -222,26 +193,19 @@ func Unexplained(moves []SQLMove, notes []Moved) []SQLMove {
 	})
 }
 
-// Use is a line of a file that uses a name a release moved.
 type Use struct {
 	File string `json:"file"`
 	Line int    `json:"line"`
 	Text string `json:"text"`
 }
 
-// Line is one line of a file, by its number from 1.
 type Line struct {
 	Number int
 	Text   string
 }
 
-// useTextMax caps the text of a line a Use carries, in characters.
 const useTextMax = 200
 
-// NoteUses is each of lines, by the path of its file, that uses a name the note says moved, in
-// order of path and line. A file's name is looked for as written, with or without its extension;
-// any other name by its last part as a whole word in any case, so a column is found wherever code
-// names it, whatever table it is read through.
 func NoteUses(n Moved, lines map[string][]Line) []Use {
 	words := make([]*regexp.Regexp, 0, len(n.Moves))
 	var paths []string
@@ -265,7 +229,6 @@ func NoteUses(n Moved, lines map[string][]Line) []Use {
 	return out
 }
 
-// FileLines is the lines of a file's text, numbered from 1.
 func FileLines(text []byte) []Line {
 	split := strings.Split(strings.TrimSuffix(string(text), "\n"), "\n")
 	out := make([]Line, 0, len(split))
@@ -275,7 +238,6 @@ func FileLines(text []byte) []Line {
 	return out
 }
 
-// clip is s cut to at most n characters, marked with … when cut.
 func clip(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {
 		return s

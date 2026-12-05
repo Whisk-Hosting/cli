@@ -11,9 +11,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// cdnPurge is POST /v1/orgs/{org}/apps/{app}/cdn/purge with the app's service token. No CDN
-// serves an app under whisk dev, so a purge with good paths answers on false, as the platform
-// does for an app whose CDN is off, and one with a bad path is refused as there.
 func (a *api) cdnPurge(w http.ResponseWriter, r *http.Request) {
 	if !a.bearerOK(r) {
 		writeError(w, r, 401, authRequired("The CDN purge route needs the app's service token.", "Send Authorization: Bearer $WHISK_SERVICE_TOKEN."))
@@ -31,7 +28,6 @@ func (a *api) cdnPurge(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, apitypes.CdnPurge{Urls: []string{}})
 }
 
-// cdnPurgeProblem is the refusal the platform gives the paths, nil when it takes them. Pure.
 func cdnPurgeProblem(paths []string) *werrors.Body {
 	if len(paths) > cdnpurge.MaxPaths {
 		e := werrors.New("INVALID_REQUEST", fmt.Sprintf("A purge names at most %d paths; this one named %d.", cdnpurge.MaxPaths, len(paths)),

@@ -8,13 +8,11 @@ import (
 	"strings"
 )
 
-// Parsed is a redirects file read into rules, with the line each rule came from.
 type Parsed struct {
 	Rules []Rule
 	Lines []int
 }
 
-// LineProblem is a line of the file that is not a rule.
 type LineProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
@@ -22,10 +20,6 @@ type LineProblem struct {
 
 func (p LineProblem) String() string { return fmt.Sprintf("line %d: %s", p.Line, p.Message) }
 
-// ParseFile reads a redirects file (CONTRACT.md §3.1): one rule a line, its fields separated by
-// spaces or tabs, as from, to, an optional status and an optional query=keep or query=drop. A
-// 410 rule is from and 410. Blank lines and lines starting with # are skipped. Each rule is
-// then checked by Check, together with the manifest's.
 func ParseFile(src []byte) (Parsed, []LineProblem) {
 	var out Parsed
 	var bad []LineProblem
@@ -83,8 +77,6 @@ func parseLine(f []string) (Rule, string) {
 	return r, ""
 }
 
-// Format writes rules in the file's form, one a line, so a tool can produce the file from a
-// list. ParseFile(Format(rules)) gives the rules back.
 func Format(rules []Rule) []byte {
 	var b strings.Builder
 	for _, r := range rules {

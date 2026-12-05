@@ -7,8 +7,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Naughty strings (HARNESS.md §8) as secret values, paths and recipe text: nothing panics, and
-// no rendered header value carries a line break.
 func TestNaughty(t *testing.T) {
 	c := conn()
 	for _, s := range naughty.Strings() {

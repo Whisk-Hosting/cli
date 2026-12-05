@@ -7,8 +7,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Every naughty string as a rule's from and to, as a request path and as a query: nothing
-// panics, a rule Check accepts answers its own path, and the edge's Match stays fast.
 func TestNaughty(t *testing.T) {
 	list := naughty.Strings()
 	var rules []Rule

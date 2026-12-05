@@ -13,9 +13,6 @@ import (
 
 var update = flag.Bool("update", false, "rewrite testdata/wire.json from the declarations")
 
-// The public routes' wire format, field by field, is testdata/wire.json. A change to any route's
-// input or answer, or to a type either uses, changes the document, so it is made on purpose:
-// go test ./endpoints -run TestWireIsCurrent -update rewrites it, and the diff is the change.
 func TestWireIsCurrent(t *testing.T) {
 	got, err := json.MarshalIndent(Wire(Public()), "", "  ")
 	if err != nil {
@@ -106,7 +103,6 @@ type shadowing struct {
 	shadowedBase
 }
 
-// A field of a struct's own hides an embedded one of the same name, as encoding/json writes it.
 func TestSchemaOwnFieldHidesEmbedded(t *testing.T) {
 	defs := map[string]any{}
 	(&schemas{defs: defs, ref: "#/$defs/"}).of(reflect.TypeFor[shadowing]())

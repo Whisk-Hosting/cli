@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// A note says what moved, where it went, what became of the values and what code that used it
-// does instead; anything else is a problem at its line.
 func TestParseMoved(t *testing.T) {
 	good := "moved:\n  - from: companies.phone_number\n    to: companies.phone_jsonb\nvalues: every number kept, as a \"Work\" entry\nfix: read phone_jsonb where you read phone_number\n"
 	m, ps := ParseMoved("company-phones-as-list", []byte(good))
@@ -56,8 +54,6 @@ func TestMovedID(t *testing.T) {
 	}
 }
 
-// What a migration removes or renames counts as it stood before the file ran; what the file made
-// itself, and a view or function made again under its name, does not.
 func TestSQLMoves(t *testing.T) {
 	for _, c := range []struct {
 		name, sql string
@@ -104,7 +100,6 @@ func TestSQLMoves(t *testing.T) {
 	}
 }
 
-// A name a note says moved explains it however it is written; each other is unexplained.
 func TestUnexplained(t *testing.T) {
 	moves := []SQLMove{{"companies.phone_number", "", 3}, {"contact_notes", "", 9}, {"merge", "combine", 12}}
 	notes := []Moved{{ID: "phones", Moves: []Move{{From: "public.Companies.phone_number", To: "companies.phone_jsonb"}}},
@@ -120,8 +115,6 @@ func TestUnexplained(t *testing.T) {
 	}
 }
 
-// A column is found wherever code names it, as a whole word in any case; a file by its path, with
-// or without its extension.
 func TestNoteUses(t *testing.T) {
 	n := Moved{ID: "phones", Moves: []Move{{From: "companies.phone_number", To: "companies.phone_jsonb"}, {From: "src/deals/won.ts"}}}
 	files := map[string][]Line{

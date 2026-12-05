@@ -13,9 +13,6 @@ import (
 	"github.com/whisk-run/contract/webpush"
 )
 
-// The stub keeps a person's devices and their notifications as the platform takes them, with the
-// platform's checks, and delivers nothing; the edge serves Whisk's push scripts and this run's
-// key (CONTRACT.md §13).
 func TestStubPush(t *testing.T) {
 	app := echoApp(t, nil)
 	defer app.Close()

@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The analytics routes.
 var (
 	GetAnalytics         = New[GetAnalyticsQuery, apitypes.AppAnalytics]("GET /v1/orgs/{org}/apps/{app}/analytics")
 	GetAnalyticsVisitors = New[GetAnalyticsVisitorsQuery, apitypes.AppVisitors]("GET /v1/orgs/{org}/apps/{app}/analytics/visitors")
@@ -20,7 +19,6 @@ var (
 	_ = public.Add(GetAnalytics, GetAnalyticsVisitors, GetAnalyticsVisitor, GetAnalyticsChart, GetAnalyticsFunnel, GetAnalyticsTable, GetAnalyticsChanges, OpenAnalytics, GetTraffic, GetTrafficRequests)
 )
 
-// GetAnalyticsQuery is what GetAnalytics reads from the query.
 type GetAnalyticsQuery struct {
 	Browser string `query:"browser"`
 	City    string `query:"city"`
@@ -40,7 +38,6 @@ type GetAnalyticsQuery struct {
 	Tz      string `query:"tz"`
 }
 
-// GetAnalyticsVisitorsQuery is what GetAnalyticsVisitors reads from the query.
 type GetAnalyticsVisitorsQuery struct {
 	Browser string `query:"browser"`
 	City    string `query:"city"`
@@ -59,9 +56,6 @@ type GetAnalyticsVisitorsQuery struct {
 	Tz      string `query:"tz"`
 }
 
-// GetAnalyticsChartQuery is what GetAnalyticsChart reads from the query: the reading, the unit
-// (by: hour, day, week or month), the measure (visitors, visits, views, bounce_rate or
-// average_seconds) and what to compare with (previous or year).
 type GetAnalyticsChartQuery struct {
 	Browser string `query:"browser"`
 	City    string `query:"city"`
@@ -81,9 +75,6 @@ type GetAnalyticsChartQuery struct {
 	Tz      string `query:"tz"`
 }
 
-// GetAnalyticsFunnelQuery is what GetAnalyticsFunnel reads from the query: the span and the
-// steps in order, each a path (/pricing) or an event (event:signup), sent as step once each. A
-// funnel reads every visitor of the span: a filter (source, page, event) is refused.
 type GetAnalyticsFunnelQuery struct {
 	Event  string   `query:"event"`
 	From   string   `query:"from"`
@@ -95,7 +86,6 @@ type GetAnalyticsFunnelQuery struct {
 	Tz     string   `query:"tz"`
 }
 
-// GetAnalyticsVisitorQuery is what GetAnalyticsVisitor reads from the query.
 type GetAnalyticsVisitorQuery struct {
 	Browser string `query:"browser"`
 	City    string `query:"city"`
@@ -112,7 +102,6 @@ type GetAnalyticsVisitorQuery struct {
 	Tz      string `query:"tz"`
 }
 
-// TrafficQuery is what GetTraffic and GetTrafficRequests read from the query: the window, how to group, and each filter. Cached is true or false, left empty for both.
 type TrafficQuery struct {
 	Address   string `query:"address"`
 	Agent     string `query:"agent"`
@@ -141,9 +130,6 @@ type TrafficQuery struct {
 	UserId    string `query:"user_id"`
 }
 
-// GetAnalyticsTableQuery is what GetAnalyticsTable reads from the query: the reading, what each
-// row is (by), how many rows by name (limit), what to compare with (previous or year), and format
-// csv for the table as a CSV file.
 type GetAnalyticsTableQuery struct {
 	Browser string `query:"browser"`
 	By      string `query:"by"`
@@ -164,8 +150,6 @@ type GetAnalyticsTableQuery struct {
 	Tz      string `query:"tz"`
 }
 
-// GetAnalyticsChangesQuery is what GetAnalyticsChanges reads from the query: the reading and what
-// to compare with (previous, the default, or year).
 type GetAnalyticsChangesQuery struct {
 	Browser string `query:"browser"`
 	City    string `query:"city"`

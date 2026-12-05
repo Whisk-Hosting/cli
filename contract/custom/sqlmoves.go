@@ -4,22 +4,12 @@ package custom
 
 import "strings"
 
-// SQLMove is a name a migration removes or renames, at the line of the statement that does: To is
-// the name a rename gave it, "" for one removed.
 type SQLMove struct {
 	Name string `json:"name"`
 	To   string `json:"to,omitempty"`
 	Line int    `json:"line"`
 }
 
-// SQLMoves is each table, column (table.column), view, function, procedure, type, type's value
-// (type.value) or schema the migration sql removes or renames, as it stood before the file ran, in
-// order. Moving one to another schema renames it, and a schema dropped went with all it held.
-// What the file made itself is no move, and neither is a view, function, procedure or type it
-// takes away and makes again under the same name, as a migration that changes one does. A table or
-// a column made again is still a move: what it held is gone, or means something else. SQL run
-// through EXECUTE, inside a function or a DO block, is not read, nor what a migration tool runs only
-// to undo the file (goose's -- +goose Down, dbmate's -- migrate:down).
 func SQLMoves(sql string) []SQLMove {
 	s := &sqlScan{made: map[string]bool{}, was: map[string]string{}}
 	for _, st := range sqlStatements(sqlTokens(upOnly(sql))) {
@@ -34,8 +24,6 @@ func SQLMoves(sql string) []SQLMove {
 	return out
 }
 
-// upOnly is sql with the lines a migration tool runs only to undo it left blank, so every other
-// line keeps its number.
 func upOnly(sql string) string {
 	lines := strings.Split(sql, "\n")
 	down := false
@@ -53,20 +41,17 @@ func upOnly(sql string) string {
 	return strings.Join(lines, "\n")
 }
 
-// sqlScan is what a migration made, renamed and moved so far, statement by statement.
 type sqlScan struct {
-	made  map[string]bool   // names the file made: tables, views, functions, types and table.column
-	was   map[string]string // a name a rename gave, and the name it had before the file ran
+	made  map[string]bool
+	was   map[string]string
 	moves []sqlMoveAt
 }
 
 type sqlMoveAt struct {
 	SQLMove
-	replaceable bool // a view, function, procedure or type, which a migration may make again
+	replaceable bool
 }
 
-// gone records that the statement at line removed what, or renamed it to to; of is the table, view
-// or type what is a column or value of, "" for one of those itself.
 func (s *sqlScan) gone(of, what, to string, line int, replaceable bool) {
 	name := what
 	if of != "" {
@@ -93,7 +78,6 @@ func (s *sqlScan) gone(of, what, to string, line int, replaceable bool) {
 	s.moves = append(s.moves, sqlMoveAt{SQLMove{before, to, line}, replaceable})
 }
 
-// before is the name n had before the file ran.
 func (s *sqlScan) before(n string) string {
 	if w, ok := s.was[n]; ok {
 		return w
@@ -113,11 +97,8 @@ func (s *sqlScan) statement(t []sqlToken) {
 	}
 }
 
-// replaceableKinds are the kinds of what a migration may take away and make again.
 var replaceableKinds = []string{"view", "function", "procedure", "type", "domain"}
 
-// kind reads what a statement acts on: table, view (materialized too), function, procedure, type
-// or domain, "" for anything else.
 func (c *sqlCursor) kind() string {
 	c.words("materialized")
 	for _, k := range append([]string{"table"}, replaceableKinds...) {
@@ -132,7 +113,6 @@ func (s *sqlScan) drop(c *sqlCursor) {
 	line := c.line()
 	kind := c.kind()
 	if kind == "" && c.words("schema") {
-		// A schema goes with everything in it, so the schema is what moved.
 		kind = "table"
 	}
 	if kind == "" {
@@ -201,8 +181,6 @@ func (s *sqlScan) alter(c *sqlCursor) {
 	}
 }
 
-// renameInTable reads what follows RENAME in ALTER TABLE name: the table's own new name, a column's,
-// or a constraint's, which is no move.
 func (s *sqlScan) renameInTable(a *sqlCursor, table string, line int) {
 	if a.words("to") {
 		if to, ok := a.ident(); ok {
@@ -223,8 +201,6 @@ func (s *sqlScan) renameInTable(a *sqlCursor, table string, line int) {
 	}
 }
 
-// alterOther reads ALTER of a view, function, procedure, type or domain: a rename of it, of a
-// view's column or of a type's value.
 func (s *sqlScan) alterOther(c *sqlCursor, name, kind string, line int) {
 	if c.words("set", "schema") {
 		if to, ok := c.ident(); ok {
@@ -258,8 +234,6 @@ func (s *sqlScan) alterOther(c *sqlCursor, name, kind string, line int) {
 	}
 }
 
-// renamed is the name a table, view, function or type has once it is renamed to to: a rename
-// keeps it in its schema.
 func renamed(name, to string) string {
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		return name[:i+1] + to
@@ -267,8 +241,6 @@ func renamed(name, to string) string {
 	return to
 }
 
-// inSchema is the name a table, view, function or type has once it is moved to schema, as a
-// database knows it: its last part in that schema, or alone in the schema public.
 func inSchema(schema, name string) string {
 	last := name[strings.LastIndex(name, ".")+1:]
 	if schema == "public" {
@@ -291,15 +263,12 @@ func (s *sqlScan) create(c *sqlCursor) {
 	}
 }
 
-// sqlToken is a word (lower-case), a quoted name (as written inside its quotes), a string's
-// contents, or one character of punctuation, at its line.
 type sqlToken struct {
-	kind byte // 'w' word, 'q' quoted name, 's' string, 'p' punctuation
+	kind byte
 	text string
 	line int
 }
 
-// sqlTokens reads sql as PostgreSQL does, leaving out comments and whitespace.
 func sqlTokens(sql string) []sqlToken {
 	var out []sqlToken
 	line := 1
@@ -315,8 +284,6 @@ func sqlTokens(sql string) []sqlToken {
 	return out
 }
 
-// sqlNext is the token at the start of s, which is not empty, and its length: a token of kind 0
-// for whitespace or a comment.
 func sqlNext(s string) (sqlToken, int) {
 	switch ch := s[0]; {
 	case ch == ' ' || ch == '\t' || ch == '\r' || ch == '\f' || ch == '\n':
@@ -342,7 +309,6 @@ func sqlNext(s string) (sqlToken, int) {
 	return sqlToken{kind: 'p', text: s[:1]}, 1
 }
 
-// blockComment is the length of the comment at the start of s, which nests as PostgreSQL's do.
 func blockComment(s string) int {
 	depth := 0
 	for i := 0; i < len(s); {
@@ -361,8 +327,6 @@ func blockComment(s string) int {
 	return len(s)
 }
 
-// dollarQuoted is the dollar-quoted string at the start of s, such as $$…$$ or $body$…$body$, and
-// its length.
 func dollarQuoted(s string) (sqlToken, int) {
 	tag := dollarTag(s)
 	body := s[len(tag):]
@@ -372,8 +336,6 @@ func dollarQuoted(s string) (sqlToken, int) {
 	return sqlToken{kind: 's', text: body}, len(s)
 }
 
-// sqlWord is the word at the start of s, in lower case, or the string it prefixes (E'…', where a
-// backslash escapes, X'…', B'…' or N'…'), and its length.
 func sqlWord(s string) (sqlToken, int) {
 	j := 1
 	for j < len(s) && isWordPart(s[j]) {
@@ -387,8 +349,6 @@ func sqlWord(s string) (sqlToken, int) {
 	return sqlToken{kind: 'w', text: word}, j
 }
 
-// quoted reads a quoted string or name at the start of s, quoted by q, which doubles inside it, or
-// escaped by a backslash where backslash says so: its contents and its length.
 func quoted(s string, q byte, backslash bool) (string, int) {
 	var b strings.Builder
 	i := 1
@@ -410,8 +370,6 @@ func quoted(s string, q byte, backslash bool) (string, int) {
 	return b.String(), len(s)
 }
 
-// dollarTag is the tag that opens a dollar-quoted string at the start of s, such as $$ or $body$,
-// or "" when s does not start one.
 func dollarTag(s string) string {
 	for j := 1; j < len(s); j++ {
 		switch {
@@ -430,7 +388,6 @@ func isWordStart(c byte) bool {
 
 func isWordPart(c byte) bool { return isWordStart(c) || c >= '0' && c <= '9' || c == '$' }
 
-// sqlStatements splits tokens at each semicolon.
 func sqlStatements(t []sqlToken) [][]sqlToken {
 	var out [][]sqlToken
 	start := 0
@@ -448,7 +405,6 @@ func sqlStatements(t []sqlToken) [][]sqlToken {
 	return out
 }
 
-// sqlCursor reads a statement's tokens in order.
 type sqlCursor struct {
 	t []sqlToken
 	i int
@@ -456,7 +412,6 @@ type sqlCursor struct {
 
 func (c *sqlCursor) line() int { return c.lineOr(0) }
 
-// lineOr is the line of the next token, or line when there is none.
 func (c *sqlCursor) lineOr(line int) int {
 	if c.i < len(c.t) {
 		return c.t[c.i].line
@@ -467,7 +422,6 @@ func (c *sqlCursor) lineOr(line int) int {
 	return line
 }
 
-// words takes the words ws when the statement goes on with them, and reports whether it did.
 func (c *sqlCursor) words(ws ...string) bool {
 	if c.i+len(ws) > len(c.t) {
 		return false
@@ -489,8 +443,6 @@ func (c *sqlCursor) punct(p string) bool {
 	return false
 }
 
-// ident takes one name, a word or a quoted name, as a database knows it: a word in lower case, a
-// quoted name as written inside its quotes.
 func (c *sqlCursor) ident() (string, bool) {
 	if c.i < len(c.t) && (c.t[c.i].kind == 'w' || c.t[c.i].kind == 'q') {
 		c.i++
@@ -499,7 +451,6 @@ func (c *sqlCursor) ident() (string, bool) {
 	return "", false
 }
 
-// str takes a string's contents.
 func (c *sqlCursor) str() (string, bool) {
 	if c.i < len(c.t) && c.t[c.i].kind == 's' {
 		c.i++
@@ -508,7 +459,6 @@ func (c *sqlCursor) str() (string, bool) {
 	return "", false
 }
 
-// name takes a name with its schema, if any, as a database knows it, without the schema public.
 func (c *sqlCursor) name() (string, bool) {
 	first, ok := c.ident()
 	if !ok {
@@ -528,7 +478,6 @@ func (c *sqlCursor) name() (string, bool) {
 	return strings.Join(parts, "."), true
 }
 
-// skipParens takes a parenthesised list, such as a function's arguments, when one comes next.
 func (c *sqlCursor) skipParens() {
 	if !c.punct("(") {
 		return
@@ -543,7 +492,6 @@ func (c *sqlCursor) skipParens() {
 	}
 }
 
-// actions splits the rest of an ALTER TABLE into its actions, at each comma outside parentheses.
 func (c *sqlCursor) actions() [][]sqlToken {
 	var out [][]sqlToken
 	start, depth := c.i, 0

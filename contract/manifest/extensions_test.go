@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// An app names the Postgres extensions Whisk turns on in its database, from the allowed list
-// only, and only with a database (SKILL.md §5).
 func TestExtensions(t *testing.T) {
 	cases := []struct {
 		name, yaml string
@@ -41,7 +39,6 @@ func TestExtensions(t *testing.T) {
 	}
 }
 
-// The schema's list is AllowedExtensions.
 func TestSchemaListsTheAllowedExtensions(t *testing.T) {
 	for _, e := range AllowedExtensions {
 		if _, err := Parse([]byte("whisk: 1\nname: shop\nextensions: [" + e + "]\n")); err != nil {

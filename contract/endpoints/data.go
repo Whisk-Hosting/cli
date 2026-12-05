@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The routes of control-plane/internal/api/handlers_data.go.
 var (
 	StartRestore    = New[apitypes.StartRestoreRequest, apitypes.RestoreJSON]("POST /v1/orgs/{org}/apps/{app}/restore")
 	ListRestores    = New[None, apitypes.Page[apitypes.RestoreJSON]]("GET /v1/orgs/{org}/apps/{app}/restores")

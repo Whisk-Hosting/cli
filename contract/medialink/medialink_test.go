@@ -154,7 +154,6 @@ func TestExpiry(t *testing.T) {
 		if life := exp.Sub(now); life > ttl || life < ttl*3/4-time.Second {
 			t.Errorf("ttl %s: lives %s", ttl, life)
 		}
-		// Issued again later in the same step, the link is the same address.
 		if again := Expiry(now.Add(time.Second), ttl); !again.Equal(exp) && again.Sub(exp) < max(ttl/4, 15*time.Second)-time.Second {
 			t.Errorf("ttl %s: a second later moved the expiry by %s", ttl, again.Sub(exp))
 		}
@@ -185,8 +184,6 @@ func TestLifetime(t *testing.T) {
 	}
 }
 
-// FuzzVerify (HARNESS.md §8.3): a query verifies only when its signature is the key's over
-// exactly the resource asked for, and every refusal is one of the stated reasons.
 func FuzzVerify(f *testing.F) {
 	now := time.Unix(1_800_000_000, 0)
 	f.Add("/.whisk/img/U", "w=800&"+Query(1_800_003_600, 1, Sign(key, app, ImageResource("U", query("w=800")), 1_800_003_600, 1)))
@@ -247,8 +244,6 @@ func TestAddress(t *testing.T) {
 	}
 }
 
-// A path signed as asked is let in at itself: what Address reads and SignedPath writes is
-// what Resource and Parse read back.
 func TestSignedPathRoundTrip(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	exp := Expiry(now, time.Hour).Unix()

@@ -25,8 +25,6 @@ func TestFixturesValid(t *testing.T) {
 	}
 }
 
-// Each invalid fixture starts with "# expect: CODE substring". CODE is the Problems code and
-// the substring must appear in the error, so a fixture cannot fail for the wrong reason.
 func TestFixturesInvalid(t *testing.T) {
 	files, _ := filepath.Glob("../fixtures/manifests/invalid/*.yaml")
 	if len(files) == 0 {
@@ -63,7 +61,6 @@ func TestFixturesInvalid(t *testing.T) {
 }
 
 func TestTemplatesPass(t *testing.T) {
-	// The three starters, the shop and the three canaries.
 	files, _ := filepath.Glob("../../templates/*/whisk.yaml")
 	canaries, _ := filepath.Glob("../../templates/canary/*/whisk.yaml")
 	files = append(files, canaries...)
@@ -125,7 +122,7 @@ webhooks:
 	if err != nil {
 		t.Fatal(err)
 	}
-	cases := map[string][3]bool{ // public, service, challenge
+	cases := map[string][3]bool{
 		"/":               {true, false, false},
 		"/public/a/b":     {true, false, false},
 		"/notes":          {false, false, false},
@@ -177,8 +174,6 @@ func TestCheckCron(t *testing.T) {
 	}
 }
 
-// Only what the app uses needs a Promoted app; whisk.yaml's promoted key is dropped before
-// decoding, so it changes nothing, whatever its value (CONTRACT.md §3, doctor-rules.md W179).
 func TestNeedsPromoted(t *testing.T) {
 	base := "whisk: 1\nname: app\n"
 	worker := "workers:\n  - name: jobs\n    command: node dist/worker.js\n"

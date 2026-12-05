@@ -13,8 +13,6 @@ import (
 
 var reNaughtyStepID = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?\??$`)
 
-// checkGraph asserts what Parse promises: Problems, or a graph whose ids are unique and well
-// formed and whose every target resolves.
 func checkGraph(t *testing.T, where, s string, src []byte) {
 	t.Helper()
 	g, err := Parse(src)
@@ -84,7 +82,6 @@ func TestNaughtyGraph(t *testing.T) {
 	}
 }
 
-// Drift reports every observed name that is not declared, once, and nothing else.
 func TestNaughtyDrift(t *testing.T) {
 	g, err := Parse([]byte("steps:\n  - id: receive\n  - id: ok?\n    branches: {yes: approve, no: end}\n  - id: approve\n    kind: approval\n"))
 	if err != nil {

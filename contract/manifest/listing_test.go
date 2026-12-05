@@ -2,7 +2,6 @@ package manifest
 
 import "testing"
 
-// The listing (CONTRACT.md §3.4) is optional, trimmed, and refuses a control character.
 func TestListing(t *testing.T) {
 	m, err := Parse([]byte("whisk: 1\nname: job-tracker\ntitle: \" Job board \"\ndescription: Every open job.\ncategory: Jobs\n"))
 	if err != nil {

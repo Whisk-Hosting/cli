@@ -10,9 +10,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The stub answers the custom domain routes with the app's service token: an added domain
-// carries its records; a name under .test or .example verifies at once and any other answers
-// DOMAIN_UNVERIFIED; a name already added is DOMAIN_TAKEN; removal is by id.
 func TestDomains(t *testing.T) {
 	app := echoApp(t, nil)
 	defer app.Close()

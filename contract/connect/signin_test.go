@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-// books is a connection that signs in, the shape of Xero's.
 func books() Connection {
 	return Connection{URL: "https://api.example.com", Operations: []Operation{{Name: "Read pay runs", Method: "GET", Path: "/payruns/**"}},
 		Auth: Auth{
@@ -94,7 +93,6 @@ func TestAuthorizeURL(t *testing.T) {
 	q := got.Query()
 	want := map[string]string{"response_type": "code", "client_id": "id 1", "redirect_uri": "https://auth.whisk.run/connections/callback",
 		"scope": "offline_access payroll.read", "state": "st", "code_challenge_method": "S256", "prompt": "consent",
-		// RFC 7636 appendix B's shape: the unpadded base64url SHA-256 of the verifier.
 		"code_challenge": Challenge("verifier")}
 	for k, v := range want {
 		if q.Get(k) != v {

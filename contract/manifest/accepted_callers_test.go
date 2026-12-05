@@ -7,9 +7,6 @@ import (
 	"testing"
 )
 
-// accepted_callers left out, empty and listed are three different things (CONTRACT.md §3.1):
-// left out declares nothing, [] accepts no caller, a list accepts those apps. The difference
-// survives storing the manifest as JSON and reading it back, as the control plane does.
 func TestAcceptedCallers(t *testing.T) {
 	cases := []struct {
 		name     string

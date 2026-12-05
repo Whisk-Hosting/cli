@@ -35,8 +35,6 @@ func TestCoversAll(t *testing.T) {
 	}
 }
 
-// TestCoversAllAgreesWithMatch checks the answer against Match over paths of every shape the
-// patterns could tell apart: a pattern set that covers everything matches each of them.
 func TestCoversAllAgreesWithMatch(t *testing.T) {
 	paths := []string{"/", "/a", "/a/b", "/a/b/c", "/edit", "/public/x", "/x/y/z/w/v"}
 	sets := [][]string{{"/**"}, {"/", "/*", "/*/**"}, {"/*/**"}, {"/", "/*"}, {"/**/edit"}}

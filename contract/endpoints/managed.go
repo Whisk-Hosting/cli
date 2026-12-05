@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The managed routes.
 var (
 	ListManaged        = New[None, apitypes.Managed]("GET /v1/orgs/{org}/managed")
 	AddManaged         = New[apitypes.ManagedAddRequest, apitypes.App]("POST /v1/orgs/{org}/managed")

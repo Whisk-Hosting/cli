@@ -10,19 +10,12 @@ import (
 	"pgregory.net/rapid"
 )
 
-// signed is one request the computer signed, as the model remembers it.
 type signed struct {
 	header, method, uri, token string
 	body                       []byte
 	at                         time.Time
 }
 
-// TestSignatureStateMachine runs a computer signing requests with its key while the server's
-// clock moves, against the model of CONTROL-PLANE.md §4.4: a signature verifies for exactly the
-// request it was made for (the method in any case, the request URI, the body and the token),
-// with the key it was made with, within five minutes of the server's clock either way; a
-// missing header is ErrMissing, a malformed one ErrMalformed, and the time is judged before
-// the signature (HARNESS.md §8.5).
 func TestSignatureStateMachine(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		pub, priv, _ := ed25519.GenerateKey(nil)

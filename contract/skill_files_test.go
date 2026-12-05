@@ -10,10 +10,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// TestSkillFilesAreNamedAndWhole holds SKILL.md and contract/skill/ to each other: every file
-// there is named by a section's last line and in the table at the top, every named file exists,
-// a pointer's link and name agree, and each file opens with its title and one line saying what
-// it is, so FullSkill can put its body back.
 func TestSkillFilesAreNamedAndWhole(t *testing.T) {
 	onDisk, err := fs.Glob(skillFiles, "skill/*.md")
 	if err != nil || len(onDisk) == 0 {
@@ -47,7 +43,6 @@ func TestSkillFilesAreNamedAndWhole(t *testing.T) {
 	}
 }
 
-// TestFullSkillHoldsEverything: the whole skill has every file's body and no More in line left.
 func TestFullSkillHoldsEverything(t *testing.T) {
 	full := FullSkill()
 	if skillPointer.MatchString(full) {
@@ -60,19 +55,14 @@ func TestFullSkillHoldsEverything(t *testing.T) {
 	}
 }
 
-// coreBudget is the most SKILL.md may hold. Every agent reads all of it before its first line
-// of code, so what only some apps need goes in a file of its own.
 const coreBudget = 64 << 10
 
-// TestSkillCoreStaysSmall keeps SKILL.md to what every app needs.
 func TestSkillCoreStaysSmall(t *testing.T) {
 	if len(Skill) > coreBudget {
 		t.Fatalf("SKILL.md is %d bytes, over its %d; move what only some apps need into a file in contract/skill and end its section with a More in line", len(Skill), coreBudget)
 	}
 }
 
-// yamlKeys answers every key path in a whisk.yaml: top-level keys and the keys of the maps
-// under them, and of maps inside lists (a function's or a webhook's fields). Pure.
 func yamlKeys(prefix string, v any, out map[string]bool) {
 	switch x := v.(type) {
 	case map[string]any:
@@ -93,9 +83,6 @@ func yamlKeys(prefix string, v any, out map[string]bool) {
 	}
 }
 
-// TestSkillCoreShipsEveryStarter is the one-page test: an agent that has read SKILL.md alone,
-// and none of its files, meets every key the starters' whisk.yaml use, so it can make one of
-// them live and change it without fetching anything more.
 func TestSkillCoreShipsEveryStarter(t *testing.T) {
 	starters := []string{"typescript", "python", "go", "next", "astro"}
 	for _, name := range starters {

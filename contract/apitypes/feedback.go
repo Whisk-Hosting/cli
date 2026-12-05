@@ -4,9 +4,6 @@ import (
 	"time"
 )
 
-// Feedback as its sender sends and reads it (CONTROL-PLANE.md §6.23).
-
-// FeedbackKind is what a piece of feedback is (CONTROL-PLANE.md §6.23).
 type FeedbackKind string
 
 const (
@@ -16,7 +13,6 @@ const (
 	FeedbackPraise     FeedbackKind = "praise"
 )
 
-// FeedbackStatus is whether the Whisk team has resolved a piece of feedback.
 type FeedbackStatus string
 
 const (
@@ -24,9 +20,6 @@ const (
 	FeedbackResolved FeedbackStatus = "resolved"
 )
 
-// OwnFeedback is one piece of feedback as its sender reads it: what they said, where it stands
-// and the Whisk team's note, without the address, client or other people's emails. SentByYou is
-// whether the caller's person, or the calling token, sent it.
 type OwnFeedback struct {
 	ID         string            `json:"id"`
 	Kind       FeedbackKind      `json:"kind"`
@@ -42,13 +35,11 @@ type OwnFeedback struct {
 	Note       string            `json:"note,omitempty"`
 }
 
-// OwnFeedbackPage is a page of the caller's own feedback.
 type OwnFeedbackPage struct {
 	Items      []OwnFeedback `json:"items"`
 	NextCursor string        `json:"next_cursor"`
 }
 
-// FeedbackReceipt is what the sender of feedback gets back: the id, and the thanks.
 type FeedbackReceipt struct {
 	ID        string       `json:"id"`
 	Kind      FeedbackKind `json:"kind"`

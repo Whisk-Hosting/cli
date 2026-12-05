@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// A release meets a change when it changed a file the change names, the file itself or one in a
-// folder it names; each file belongs to every change that names it.
 func TestMeets(t *testing.T) {
 	warehouse := Change{Name: "tell-the-warehouse", Touches: []string{"custom/server/warehouse.ts", "src/deals/won.ts"}}
 	region := Change{Name: "company-region", Touches: []string{"src/companies/", "custom/migrations/0001_region.sql"}}

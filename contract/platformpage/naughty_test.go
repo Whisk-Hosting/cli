@@ -8,10 +8,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Every field a platform page shows can carry text from a request (an app name, a path, a
-// request id). Rendered with naughty text, the page has exactly the markup it has with plain
-// text, so no input opens a tag (an empty field leaves its element out), and the heading reads
-// as the escaped text.
 func TestNaughtyRender(t *testing.T) {
 	page := func(s string) Page {
 		return Page{Heading: s, App: s, Lines: []string{s, "then " + s}, Code: s, RequestID: s, Waiting: true, NoScript: s}

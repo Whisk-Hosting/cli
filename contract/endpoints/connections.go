@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The connections routes.
 var (
 	ListConnections       = New[None, apitypes.Page[apitypes.Connection]]("GET /v1/orgs/{org}/apps/{app}/connections")
 	GrantConnection       = New[apitypes.GrantConnectionRequest, apitypes.Connection]("POST /v1/orgs/{org}/apps/{app}/connections/{name}/grant")

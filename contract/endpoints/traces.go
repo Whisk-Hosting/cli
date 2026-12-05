@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The traces routes.
 var (
 	GetTrace   = New[None, apitypes.TraceDetail]("GET /v1/orgs/{org}/apps/{app}/traces/{id}")
 	ListTraces = New[ListTracesQuery, apitypes.TraceList]("GET /v1/orgs/{org}/apps/{app}/traces")
@@ -12,7 +11,6 @@ var (
 	_ = public.Add(GetTrace, ListTraces)
 )
 
-// ListTracesQuery is what ListTraces reads from the query.
 type ListTracesQuery struct {
 	Env   string `query:"env"`
 	Limit int    `query:"limit"`

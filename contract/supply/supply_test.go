@@ -180,7 +180,7 @@ func TestDecide(t *testing.T) {
 		name string
 		pkg  Package
 		days int
-		want string // the code, or "" for none
+		want string
 	}{
 		{"published over a week ago", reg("old"), 0, ""},
 		{"published two hours ago", reg("fresh"), 0, CodeTooNew},

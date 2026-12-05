@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The email routes.
 var (
 	GetEmail          = New[None, apitypes.EmailStatus]("GET /v1/orgs/{org}/email")
 	ListEmailDomains  = New[None, apitypes.List[apitypes.EmailDomain]]("GET /v1/orgs/{org}/email/domains")

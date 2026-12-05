@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-// odoo is Odoo 16 to 18's JSON-RPC: every call is POST /jsonrpc, and the API key is the third
-// argument of execute_kw.
 func odoo() Connection {
 	return Connection{
 		URL:        "https://erp.example.com",

@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// A naughty event name round-trips through the prefix, and bodies built from naughty text come
-// back as valid JSON with only event names changed.
 func TestNaughtyNames(t *testing.T) {
 	const app = "01J8Z3WQ9XN4M6P8R0T2V4X6Y8"
 	for _, s := range naughty.Strings() {

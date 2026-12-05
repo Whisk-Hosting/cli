@@ -15,33 +15,6 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// api is the stand-in for api.whisk.run and hooks.whisk.run in one listener:
-//
-//	POST /v1/orgs/{org}/apps/{app}/events                      enqueue (service token)
-//	POST /v1/orgs/{org}/apps/{app}/uploads/links               sign media links (service token)
-//	GET  /v1/orgs/{org}/apps/{app}/approvals[?status=pending]   list approvals
-//	POST /approvals/{id}                                        decide {decision, note}
-//	GET  /v1/orgs/{org}/apps/{app}/webhooks/{name}/events       stored deliveries
-//	POST /v1/orgs/{org}/apps/{app}/webhooks/{name}/events/{id}/replay
-//	POST /v1/orgs/{org}/apps/{app}/email/send                  send an email (service token), kept here
-//	GET  /v1/orgs/{org}/apps/{app}/email/sent                  what the app sent, newest first
-//	GET  /v1/orgs/{org}/apps/{app}/email/sends/{id}            what became of one (service token)
-//	*    /v1/orgs/{org}/apps/{app}/push/devices                 a person's devices (service token; push.go)
-//	POST /v1/orgs/{org}/apps/{app}/push/send                    send a notification (service token), kept here
-//	GET  /v1/orgs/{org}/apps/{app}/push/sent                    what the app sent, newest first
-//	GET  /v1/orgs/{org}/apps/{app}/push/sends/{id}              what became of one (service token)
-//	POST /hooks/{org}/{app}/{source}[/{token}]                  webhook ingress
-//	POST /v1/orgs/{org}/apps/{app}/cdn/purge                   drop paths from the CDN (service token; cdn.go)
-//	*    /v1/orgs/{org}/apps/{app}/domains[/{id}[/verify]]       custom domains (domains.go)
-//	*    /v1/orgs/{org}/apps/{app}/email/domains[/{id}[/verify]]  the app's own sending domains
-//	POST /v1/stub/inbox                                         a raw message to the app's inbox
-//	GET  /v1/orgs/{org}/apps/{app}/uploads/{id}                 a file the inbox kept (service token)
-//	GET  /v1/stub/files/{id}                                    its bytes
-//	*    everything else                                        the workflow API (Inngest dev server)
-//
-// The workflow API is served at the listener's root because the SDKs resolve absolute paths
-// such as /fn/register and /e/<key> against WHISK_INNGEST_URL; the stub's own routes never
-// collide with Inngest's.
 type api struct {
 	stub           *stub
 	inngest        *httputil.ReverseProxy
@@ -53,7 +26,7 @@ func newAPI(s *stub) *api {
 	if s.inngestURL != nil {
 		a.inngest = httputil.NewSingleHostReverseProxy(s.inngestURL)
 		director := a.inngest.Director
-		// nosemgrep: go.lang.security.reverseproxy-director.reverseproxy-director -- the local stub, never deployed
+		// nosemgrep: go.lang.security.reverseproxy-director.reverseproxy-director
 		a.inngest.Director = func(r *http.Request) {
 			director(r)
 			r.Host = s.inngestURL.Host
@@ -118,8 +91,6 @@ type enqueueRequest struct {
 	DedupeKey string          `json:"dedupe_key,omitempty"`
 }
 
-// flagsOn is GET …/flags/on?user=<id>: the flags on here, the same for every person
-// (CONTRACT.md §3.3).
 func (a *api) flagsOn(w http.ResponseWriter, r *http.Request) {
 	if !a.bearerOK(r) {
 		writeError(w, r, 401, authRequired("The flags endpoint needs the service token.", "Send Authorization: Bearer $WHISK_SERVICE_TOKEN."))
@@ -150,11 +121,8 @@ func (a *api) enqueue(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]string{"id": id})
 }
 
-// eventTimeout bounds one event sent to the dev server on this machine.
 const eventTimeout = 30 * time.Second
 
-// sendEvent posts one event to the Inngest dev server. dedupe becomes the event id, which
-// Inngest uses for idempotency.
 func (s *stub) sendEvent(name string, data json.RawMessage, dedupe string) (string, error) {
 	if s.inngestURL == nil {
 		return "", fmt.Errorf("no workflow engine configured")
@@ -164,7 +132,7 @@ func (s *stub) sendEvent(name string, data json.RawMessage, dedupe string) (stri
 		evt["id"] = dedupe
 	}
 	body, _ := json.Marshal(evt)
-	resp, err := runhttp.Client(eventTimeout).Post(s.inngestURL.String()+"/e/"+s.eventKey, "application/json", bytes.NewReader(body)) //nolint:noctx // the client's timeout bounds it
+	resp, err := runhttp.Client(eventTimeout).Post(s.inngestURL.String()+"/e/"+s.eventKey, "application/json", bytes.NewReader(body)) //nolint:noctx
 	if err != nil {
 		return "", err
 	}
@@ -183,8 +151,6 @@ func (s *stub) sendEvent(name string, data json.RawMessage, dedupe string) (stri
 	return dedupe, nil
 }
 
-// proxyInngest forwards SDK traffic to the dev server and watches outgoing events for
-// approval requests, which is how the platform learns a run is waiting for a human.
 func (a *api) proxyInngest(w http.ResponseWriter, r *http.Request) {
 	if a.inngest == nil {
 		writeError(w, r, 404, werrors.New("NOT_FOUND", fmt.Sprintf("The stub does not serve %s %s and no workflow engine is configured.", r.Method, r.URL.Path), "See GET /v1/stub for the endpoints this stub serves. Start without --no-inngest to serve the workflow API here.", nil))

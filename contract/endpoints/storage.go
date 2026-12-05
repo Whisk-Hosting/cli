@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The storage routes.
 var (
 	GetStorage         = New[None, apitypes.StorageInfo]("GET /v1/orgs/{org}/storage")
 	GetAppStorage      = New[None, apitypes.AppStorage]("GET /v1/orgs/{org}/apps/{app}/storage")
@@ -23,9 +22,6 @@ var (
 	_ = public.Add(GetStorage, GetAppStorage, SetStorageProvider, ListUploads, GetUpload, DeleteUpload, ListNotifications, LinkUploads, RotateLinkKey, PatchUpload, AuthoriseUpload, UploadParts, CompleteUpload)
 )
 
-// ListUploadsQuery is what ListUploads reads from the query: newest first, a page at a time.
-// Env, when set, is the name of one of the app's environments (production, preview:<branch>),
-// and only the uploads in its files are listed.
 type ListUploadsQuery struct {
 	Cursor string `query:"cursor"`
 	Env    string `query:"env"`

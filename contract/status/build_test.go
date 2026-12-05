@@ -2,7 +2,6 @@ package status
 
 import "testing"
 
-// A build runs once and ends once (buildMoves): nothing moves a finished build on.
 func TestBuildMoves(t *testing.T) {
 	for _, c := range []struct {
 		from, to Build
@@ -10,7 +9,7 @@ func TestBuildMoves(t *testing.T) {
 	}{
 		{BuildQueued, BuildRunning, true},
 		{BuildQueued, BuildCancelled, true},
-		{BuildQueued, BuildSucceeded, true}, // a release's build, recorded built
+		{BuildQueued, BuildSucceeded, true},
 		{BuildRunning, BuildSucceeded, true},
 		{BuildRunning, BuildFailed, true},
 		{BuildRunning, BuildCancelled, true},

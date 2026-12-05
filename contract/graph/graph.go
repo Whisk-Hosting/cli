@@ -1,6 +1,3 @@
-// Package graph parses and validates a declared workflow graph (*.graph.yaml) against
-// graph.schema.json and the graph rules: unique ids, resolvable targets, reachability, and
-// decisions with branches.
 package graph
 
 import (
@@ -19,15 +16,12 @@ import (
 	"github.com/whisk-run/contract"
 )
 
-// End is the reserved target that finishes the workflow.
 const End = "end"
 
-// Graph is a parsed, validated declared graph.
 type Graph struct {
 	Steps []Step `json:"steps"`
 }
 
-// StepKind is what a step does.
 type StepKind string
 
 const (
@@ -37,7 +31,6 @@ const (
 	KindWait     StepKind = "wait"
 )
 
-// Step is one node. Kind is run, approval, sleep or wait; decisions are ids ending in "?".
 type Step struct {
 	ID       string            `json:"id"`
 	Kind     StepKind          `json:"kind,omitempty"`
@@ -46,10 +39,8 @@ type Step struct {
 	Label    string            `json:"label,omitempty"`
 }
 
-// IsDecision reports whether the step is a decision node.
 func (s Step) IsDecision() bool { return strings.HasSuffix(s.ID, "?") }
 
-// Problem is one validation finding with a JSON pointer into the graph file.
 type Problem struct {
 	Path    string `json:"path"`
 	Message string `json:"message"`
@@ -57,7 +48,6 @@ type Problem struct {
 
 func (p Problem) String() string { return p.Path + ": " + p.Message }
 
-// Problems is the error type returned by Parse.
 type Problems []Problem
 
 func (ps Problems) Error() string {
@@ -86,7 +76,6 @@ var compiled = func() *jsonschema.Schema {
 
 var printer = message.NewPrinter(language.English)
 
-// Parse decodes and validates a graph file.
 func Parse(src []byte) (Graph, error) {
 	var raw any
 	if err := yaml.Unmarshal(src, &raw); err != nil {
@@ -179,8 +168,6 @@ func rules(g Graph) Problems {
 	return ps
 }
 
-// Successors returns the ids a step can lead to, resolving the implicit "next step in the
-// list" for steps without next or branches. End is excluded.
 func (g Graph) Successors(i int) []string {
 	s := g.Steps[i]
 	var out []string
@@ -225,8 +212,6 @@ func unreachable(g Graph) []string {
 	return out
 }
 
-// StepIDs returns the ids that must exist as step names in code: every step that is not a
-// decision node.
 func (g Graph) StepIDs() []string {
 	var out []string
 	for _, s := range g.Steps {
@@ -237,9 +222,6 @@ func (g Graph) StepIDs() []string {
 	return out
 }
 
-// Drift compares observed step names from runs with the declared graph. Unexpected are
-// observed names not declared; neverRan are declared ids never observed. Names ending in
-// "/request" belong to the approval step they prefix and are folded into it.
 func (g Graph) Drift(observed []string) (unexpected, neverRan []string) {
 	declared := map[string]bool{}
 	for _, id := range g.StepIDs() {

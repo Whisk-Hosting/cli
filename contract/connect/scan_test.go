@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// TestScanBody: the strings at the pointers asked for, from one pass over the body.
 func TestScanBody(t *testing.T) {
 	big := strings.Repeat("A", 3<<20)
 	for _, c := range []struct {
@@ -36,7 +35,6 @@ func TestScanBody(t *testing.T) {
 		{"numbers of every shape", `[0,-0,1.5,-2e10,3E+2,4e-1,10]`, nil, map[string]string{}},
 		{"half a pair where nothing is matched", `{"note":"\ud800","model":"m"}`, []string{"/model"}, map[string]string{"/model": "m"}},
 	} {
-		// One byte at a time, so nothing depends on where a read ends.
 		for _, r := range []io.Reader{strings.NewReader(c.body), iotest.OneByteReader(strings.NewReader(c.body))} {
 			if len(c.body) > 1<<20 {
 				r = strings.NewReader(c.body)
@@ -58,8 +56,6 @@ func TestScanBody(t *testing.T) {
 	}
 }
 
-// TestScanBodyRefuses: what is not one JSON document, and what two readers could take two ways
-// where an operation matches.
 func TestScanBodyRefuses(t *testing.T) {
 	for _, c := range []struct {
 		name      string
@@ -114,17 +110,14 @@ func TestScanBodyRefuses(t *testing.T) {
 	}
 }
 
-// agrees holds ScanBody to encoding/json: it reads a body exactly when the decoder does, bar
-// what it refuses on purpose, and finds the strings the decoder finds.
 func agrees(t *testing.T, body string, pointers []string) {
 	t.Helper()
 	found, err := ScanBody(strings.NewReader(body), pointers)
 	doc, decErr := DecodeBody([]byte(body))
 	var amb *AmbiguousBodyError
 	if errors.As(err, &amb) {
-		return // refused either way; it may also stop being JSON further on
+		return
 	}
-	// Refused on purpose where the decoder reads on: bytes that are not UTF-8.
 	if err != nil && decErr == nil && !utf8.ValidString(body) {
 		return
 	}
@@ -138,7 +131,6 @@ func agrees(t *testing.T, body string, pointers []string) {
 		toks, _ := pointer(p)
 		want, isString := valueAt(doc, toks).(string)
 		got, ok := found[p]
-		// A string past maxScanString is left out, as is one with half a pair (ambiguous above).
 		if isString && len(want) > maxScanString {
 			isString = false
 		}
@@ -160,7 +152,7 @@ func TestScanBodyAgreesWithTheDecoder(t *testing.T) {
 	pointers := []string{"/model", "/params/service", "/params/args/3", "/a/a/a", "/a/1", "/0", "/"}
 	for _, s := range scanSeeds {
 		agrees(t, s, pointers)
-		for i := range s { // every prefix, and every body with one byte dropped
+		for i := range s {
 			agrees(t, s[:i], pointers)
 			agrees(t, s[:i]+s[i+1:], pointers)
 		}
@@ -182,8 +174,6 @@ func FuzzScanBody(f *testing.F) {
 	})
 }
 
-// TestMatchScanned: an operation with body conditions matches a streamed body exactly as it
-// matches a decoded one.
 func TestMatchScanned(t *testing.T) {
 	ops := rpc().Operations
 	if got := BodyPointers(ops); strings.Join(got, " ") != "/params/args/3 /params/args/4 /params/service" {

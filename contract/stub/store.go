@@ -6,25 +6,19 @@ import (
 	"time"
 )
 
-// Stored state of one stub run: webhook events, approvals, the email the app sent, custom
-// domains and the files an inbox kept. Memory only; a restart is a
-// fresh platform, which is what a local run wants.
-
 type webhookEvent struct {
-	ID         string            `json:"id"`
-	Source     string            `json:"source"`
-	ReceivedAt time.Time         `json:"received_at"`
-	Headers    map[string]string `json:"headers"`
-	Body       []byte            `json:"-"`
-	BodyText   string            `json:"body"`
-	Verified   bool              `json:"verified"`
-	Reason     string            `json:"reason,omitempty"`
-	// DeliveryStatus is queued, delivered, failed or dead; never_delivered for unverified, and
-	// skipped for an inbox message that was dropped (Reason says why).
-	DeliveryStatus string `json:"delivery_status"`
-	Attempts       int    `json:"attempts"`
-	LastStatus     int    `json:"last_status,omitempty"`
-	seq            uint64 // the order it was put in, which breaks a tie between equal times
+	ID             string            `json:"id"`
+	Source         string            `json:"source"`
+	ReceivedAt     time.Time         `json:"received_at"`
+	Headers        map[string]string `json:"headers"`
+	Body           []byte            `json:"-"`
+	BodyText       string            `json:"body"`
+	Verified       bool              `json:"verified"`
+	Reason         string            `json:"reason,omitempty"`
+	DeliveryStatus string            `json:"delivery_status"`
+	Attempts       int               `json:"attempts"`
+	LastStatus     int               `json:"last_status,omitempty"`
+	seq            uint64
 }
 
 type approval struct {
@@ -35,19 +29,19 @@ type approval struct {
 	Function    string         `json:"function,omitempty"`
 	RunID       string         `json:"run_id,omitempty"`
 	RequestedAt time.Time      `json:"requested_at"`
-	Status      string         `json:"status"` // pending | approved | rejected
+	Status      string         `json:"status"`
 	Decision    map[string]any `json:"decision,omitempty"`
-	seq         uint64         // the order it was put in, which breaks a tie between equal times
+	seq         uint64
 }
 
 type store struct {
 	mu        sync.Mutex
 	events    map[string]*webhookEvent
 	approvals map[string]*approval
-	mails     []*sentMail // oldest first, at most maxSent
+	mails     []*sentMail
 	domains   *domains
 	files     map[string]*stubFile
-	seq       uint64 // the last order number given to an event or approval
+	seq       uint64
 }
 
 func newStore() *store {
@@ -63,7 +57,6 @@ func (s *store) putMail(m *sentMail) {
 	}
 }
 
-// mailList is what the stub took, newest first.
 func (s *store) mailList() []*sentMail {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -74,7 +67,6 @@ func (s *store) mailList() []*sentMail {
 	return out
 }
 
-// mail is the message the stub took under id, if it still keeps it.
 func (s *store) mail(id string) (*sentMail, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

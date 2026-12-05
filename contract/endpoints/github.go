@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The github routes.
 var (
 	GithubOverview = New[None, apitypes.GitHubOverview]("GET /v1/orgs/{org}/github")
 	GithubLink     = New[None, apitypes.GitHubLink]("GET /v1/orgs/{org}/apps/{app}/github")

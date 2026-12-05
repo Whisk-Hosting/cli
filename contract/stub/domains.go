@@ -13,18 +13,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// domains stands in for the platform's custom domain routes as the app's own service token calls
-// them (CONTRACT.md §8, "Custom domains"):
-//
-//	GET    /v1/orgs/{org}/apps/{app}/domains
-//	POST   /v1/orgs/{org}/apps/{app}/domains               {hostname}
-//	POST   /v1/orgs/{org}/apps/{app}/domains/{id}/verify
-//	DELETE /v1/orgs/{org}/apps/{app}/domains/{id}
-//
-// The stub reads no DNS, so a name under the reserved .test or .example top-level domains
-// verifies at once with its certificate issued, and every other name answers DOMAIN_UNVERIFIED
-// with its records, so both of an app's screens can be built locally. The plan's cap and the
-// hourly limits are not emulated.
 type domains struct {
 	mu    sync.Mutex
 	items map[string]*apitypes.Domain
@@ -32,14 +20,10 @@ type domains struct {
 
 func newDomains() *domains { return &domains{items: map[string]*apitypes.Domain{}} }
 
-// stubVerifies reports whether the stub verifies a name: one under a reserved top-level domain
-// that can never be anyone's (RFC 2606, RFC 6761).
 func stubVerifies(hostname string) bool {
 	return strings.HasSuffix(hostname, ".test") || strings.HasSuffix(hostname, ".example")
 }
 
-// validHostname is a lower-case DNS name of at least two labels of letters, digits and hyphens,
-// whose last label has a letter, as the platform takes one.
 func validHostname(h string) bool {
 	if len(h) == 0 || len(h) > 253 || !strings.Contains(h, ".") || !strings.ContainsAny(h[strings.LastIndex(h, ".")+1:], "abcdefghijklmnopqrstuvwxyz") {
 		return false
@@ -57,7 +41,6 @@ func validHostname(h string) bool {
 	return true
 }
 
-// target is the name a custom domain points at in a local run.
 func (a *api) domainTarget() string {
 	name := strings.ToLower(a.stub.manifest.Name)
 	if name == "" {

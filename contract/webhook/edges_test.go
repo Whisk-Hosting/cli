@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// echoable takes 1 to 1024 printable ASCII characters, ! to ~ both included.
 func TestEchoableBounds(t *testing.T) {
 	for v, want := range map[string]bool{
 		"":                        false,
@@ -26,8 +25,6 @@ func TestEchoableBounds(t *testing.T) {
 	}
 }
 
-// Without a tolerance the timestamp is signed but never read as a time, so a value in no
-// known format still verifies.
 func TestTimestampWithoutToleranceIsNotParsed(t *testing.T) {
 	p := Preset{Header: "X-Sig", Algorithm: "sha256", Encoding: "hex", Payload: "{timestamp}.{body}",
 		Timestamp: &HeaderSource{From: "header_name", Name: "X-Time"}}
@@ -46,7 +43,6 @@ func TestTimestampWithoutToleranceIsNotParsed(t *testing.T) {
 	}
 }
 
-// A signature pattern without a group yields no candidate, so nothing verifies.
 func TestSignaturePatternWithoutGroup(t *testing.T) {
 	p := Preset{Header: "X-Sig", Algorithm: "sha256", Encoding: "hex", Payload: "{body}", SignaturePattern: `v1=[0-9a-f]+`}
 	if err := p.Check(); err != nil {

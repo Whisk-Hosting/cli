@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// whisk dev answers a CDN purge as the platform does for an app no CDN serves, and refuses the
-// paths the platform refuses.
 func TestCDNPurge(t *testing.T) {
 	app := echoApp(t, nil)
 	defer app.Close()

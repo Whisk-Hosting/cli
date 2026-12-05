@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-// manifestKeys answers every key whisk.yaml takes that an agent writes by hand: the top-level
-// properties, the properties of the top-level objects, and the fields of a function and a
-// webhook. The fields of hmac settings are a preset's, documented in webhook-presets.yaml.
 func manifestKeys(t *testing.T) []string {
 	t.Helper()
 	type node struct {
@@ -39,10 +36,6 @@ func manifestKeys(t *testing.T) []string {
 	return keys
 }
 
-// keyWritten reports whether text names a manifest key written as YAML or in backticks: the leaf
-// at a line's start or after a space, brace, comma, backtick, dot or dash, and followed by a colon
-// or a backtick. It looks with strings.Index, which stays quick under the race detector where a
-// regular expression per key does not.
 func keyWritten(text, leaf string) bool {
 	for at := 0; leaf != ""; {
 		i := strings.Index(text[at:], leaf)
@@ -60,9 +53,6 @@ func keyWritten(text, leaf string) bool {
 	return false
 }
 
-// TestSkillNamesEveryManifestKey holds the skill to CONTRACT.md §12: an agent learns every
-// feature from the skill, so every key the manifest takes appears in SKILL.md or one of its
-// files, written as YAML or in backticks.
 func TestSkillNamesEveryManifestKey(t *testing.T) {
 	full := FullSkill()
 	for _, key := range manifestKeys(t) {

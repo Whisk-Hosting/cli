@@ -70,7 +70,6 @@ type sent struct {
 	in           any
 }
 
-// record is a Doer that keeps what it was asked and answers with answer.
 func record(got *sent, answer string) Doer {
 	return func(_ context.Context, method, path string, in, out any) error {
 		*got = sent{method, path, in}
@@ -133,7 +132,6 @@ func TestNewRefusesAMalformedRoute(t *testing.T) {
 	}
 }
 
-// Every public route is declared once.
 func TestTable(t *testing.T) {
 	seen := map[string]bool{}
 	for _, s := range Public() {

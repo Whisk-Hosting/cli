@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The app's MCP server (CONTRACT.md §3, §4 "A chat assistant in an app"): one private path of
-// the app's own, and the tools that only read.
 func TestMCP(t *testing.T) {
 	m, err := Parse([]byte("whisk: 1\nname: ledger\nroutes:\n  public: ['/**']\nmcp:\n  path: /mcp\n  read_tools: [list_invoices, get.invoice]\n"))
 	if err != nil {

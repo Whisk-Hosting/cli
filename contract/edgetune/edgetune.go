@@ -1,10 +1,3 @@
-// Package edgetune holds the edge's tunables (docs/CONTROL-PLANE.md §11 "Tunables"): the
-// timings and limits the Caddy modules work by that an operator may change while the edge runs.
-// The control plane registers each as a tunable under its key, lists and bounds it, and writes
-// every stored value into the edge document as each whisk_gate, whisk_trap and whisk_wake
-// handler's "tune" object; the modules Apply it when they are provisioned, so a stored value
-// reaches every edge with the next document. The edge's own copy of each default is the one
-// here, so the two cannot drift apart.
 package edgetune
 
 import (
@@ -14,7 +7,6 @@ import (
 	"time"
 )
 
-// Kind is how a knob's value is written: a duration in nanoseconds, a count, or a size in bytes.
 type Kind string
 
 const (
@@ -23,8 +15,6 @@ const (
 	Bytes    Kind = "bytes"
 )
 
-// Knob is one edge tunable: its key (edge.<name>), what it is, and its default, floor and
-// ceiling, durations in nanoseconds.
 type Knob struct {
 	Key, Label        string
 	Kind              Kind
@@ -33,7 +23,6 @@ type Knob struct {
 
 func d(t time.Duration) int64 { return int64(t) }
 
-// Knobs are every edge tunable.
 var Knobs = []Knob{
 	{Key: "edge.challenge_lifetime", Label: "How long a proof-of-work challenge the gate hands out stays good", Kind: Duration, Default: d(10 * time.Minute), Min: d(time.Minute), Max: d(time.Hour)},
 	{Key: "edge.challenge_base", Label: "The maxnumber of the proof-of-work challenge the gate hands an address that has not been sending", Kind: Count, Default: 100_000, Min: 1_000, Max: 10_000_000},
@@ -53,8 +42,6 @@ var Knobs = []Knob{
 
 var stored atomic.Pointer[map[string]int64]
 
-// Apply makes values the edge's tunables, every knob values leaves out at its default, and gives
-// the keys it refused: unknown, or outside their bounds.
 func Apply(values map[string]int64) (refused []string) {
 	m := map[string]int64{}
 	for k, v := range values {
@@ -69,7 +56,6 @@ func Apply(values map[string]int64) (refused []string) {
 	return refused
 }
 
-// Values is what Apply was last given and kept.
 func Values() map[string]int64 {
 	if p := stored.Load(); p != nil {
 		return maps.Clone(*p)
@@ -77,7 +63,6 @@ func Values() map[string]int64 {
 	return map[string]int64{}
 }
 
-// ByKey is the knob named key.
 func ByKey(key string) (Knob, bool) {
 	for _, k := range Knobs {
 		if k.Key == key {
@@ -87,7 +72,6 @@ func ByKey(key string) (Knob, bool) {
 	return Knob{}, false
 }
 
-// Get is the knob's value now: the one applied, else its default.
 func (k Knob) Get() int64 {
 	if p := stored.Load(); p != nil {
 		if v, ok := (*p)[k.Key]; ok {
@@ -97,7 +81,6 @@ func (k Knob) Get() int64 {
 	return k.Default
 }
 
-// Of is the value now of the knob named key; it panics on a key no knob has, a mistake in code.
 func Of(key string) int64 {
 	k, ok := ByKey(key)
 	if !ok {
@@ -106,5 +89,4 @@ func Of(key string) int64 {
 	return k.Get()
 }
 
-// DurationOf is Of as a duration.
 func DurationOf(key string) time.Duration { return time.Duration(Of(key)) }

@@ -7,19 +7,12 @@ import (
 	"strings"
 )
 
-// Use says how a recipe uses one secret (BROKER.md §4).
 type Use struct {
-	Name string `json:"name"`
-	// Sent is true when the secret, or something that turns back into it, leaves Whisk; false
-	// when it only ever keys a MAC or signature or is hashed, so only a signature leaves.
-	Sent bool `json:"sent"`
-	// To lists the hosts it is sent to, sorted; empty when it only signs.
-	To []string `json:"to"`
+	Name string   `json:"name"`
+	Sent bool     `json:"sent"`
+	To   []string `json:"to"`
 }
 
-// oneWay reports whether argument i of fn can be read back from fn's result. A MAC, digest or
-// signature reveals neither its key nor its message; a JWT's claims, algorithm and key id are
-// readable in the token, its key is not.
 func oneWay(fn string, i int) bool {
 	switch fn {
 	case "hmac_sha1", "hmac_sha256", "hmac_sha512", "sha1", "sha256", "sha512", "sign":
@@ -30,7 +23,6 @@ func oneWay(fn string, i int) bool {
 	return false
 }
 
-// Usage reports how the recipe uses each secret it reads, sorted by name.
 func Usage(c Connection) []Use {
 	c = c.WithDefaults()
 	sent := map[string]map[string]bool{}
@@ -64,7 +56,6 @@ func Usage(c Connection) []Use {
 		visit(c.Auth.Body[k], host, Context{Token: c.Auth.HasToken()})
 	}
 	if si := c.Auth.SignIn; si != nil {
-		// The client's ID and secret go to the token address (and its revocation, on its host).
 		th := hostOf(si.Token)
 		visit(si.ClientID, th, Context{})
 		if si.ClientSecret != "" {
@@ -129,49 +120,34 @@ func hostOf(raw string) string {
 	return u.Hostname()
 }
 
-// Summary is Whisk's own account of what granting a connection allows, drawn only from the
-// rules the broker enforces (CONTROL-PLANE.md §6.8). Label on an operation is the app's own
-// description and is never the basis of a decision.
 type Summary struct {
-	Host     string `json:"host"`
-	Port     string `json:"port"`
-	BasePath string `json:"base_path"`
-	Insecure bool   `json:"insecure"`
-	// Pin is the one certificate key the host must present, when the connection pins one.
-	Pin string `json:"pin,omitempty"`
-	// Keypair is the secret holding the key pair Whisk makes for the connection, when it asks
-	// for one.
-	Keypair string `json:"keypair,omitempty"`
-	// VendorApp is Whisk's own developer app the connection signs in as, when it names one.
-	VendorApp string `json:"vendor_app,omitempty"`
-	TokenHost string `json:"token_host,omitempty"`
-	// Revokes is true when revoking the grant also asks the token host to cancel the tokens the
-	// broker holds, by revoking them or by logging their sessions out.
+	Host       string             `json:"host"`
+	Port       string             `json:"port"`
+	BasePath   string             `json:"base_path"`
+	Insecure   bool               `json:"insecure"`
+	Pin        string             `json:"pin,omitempty"`
+	Keypair    string             `json:"keypair,omitempty"`
+	VendorApp  string             `json:"vendor_app,omitempty"`
+	TokenHost  string             `json:"token_host,omitempty"`
 	Revokes    bool               `json:"revokes"`
 	Operations []SummaryOperation `json:"operations"`
 	Secrets    []Use              `json:"secrets"`
 	SignsBody  bool               `json:"signs_body"`
-	// BodyFields are the JSON pointers in each call's body where the broker places a value.
-	BodyFields []string `json:"body_fields"`
-	// AI is an AI connection's spend cap and prices, which the person grants with it.
-	AI *AISummary `json:"ai,omitempty"`
-	// SignIn is where a person signs in and what they are asked to allow, when the recipe signs in.
-	SignIn *SignInSummary `json:"sign_in,omitempty"`
+	BodyFields []string           `json:"body_fields"`
+	AI         *AISummary         `json:"ai,omitempty"`
+	SignIn     *SignInSummary     `json:"sign_in,omitempty"`
 }
 
-// SummaryOperation is one operation as enforced, with the app's label beside it.
 type SummaryOperation struct {
-	Method string `json:"method"`
-	Path   string `json:"path"`
-	Verb   string `json:"verb"`
-	Label  string `json:"label"`
-	// Body is what the call's JSON body must hold, by JSON pointer.
-	Body map[string]string `json:"body,omitempty"`
+	Method string            `json:"method"`
+	Path   string            `json:"path"`
+	Verb   string            `json:"verb"`
+	Label  string            `json:"label"`
+	Body   map[string]string `json:"body,omitempty"`
 }
 
 var verbs = map[string]string{"GET": "Read", "HEAD": "Read", "POST": "Create", "PUT": "Replace", "PATCH": "Change", "DELETE": "Delete", "*": "Any method"}
 
-// Describe is the summary of a connection.
 func Describe(c Connection) Summary {
 	c = c.WithDefaults()
 	u, _ := url.Parse(c.URL)
@@ -204,7 +180,6 @@ func Describe(c Connection) Summary {
 	return s
 }
 
-// Upstream joins a connection's base URL and a call's escaped path below it.
 func Upstream(base, path, rawQuery string) (*url.URL, error) {
 	u, err := url.Parse(base)
 	if err != nil {
@@ -221,7 +196,6 @@ func Upstream(base, path, rawQuery string) (*url.URL, error) {
 	return &out, nil
 }
 
-// HostPort is the host and port a URL dials.
 func HostPort(u *url.URL) string {
 	port := u.Port()
 	if port == "" {

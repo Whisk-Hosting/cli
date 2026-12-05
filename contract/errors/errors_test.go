@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// The codes the specification promises. errors.md may add codes; it may not lack one of these.
 var specified = strings.Fields(`
 AUTH_REQUIRED TOKEN_EXPIRED TOKEN_REVOKED TOKEN_SCOPE BUSINESS_NOT_IN_LOGIN TOKEN_SIGNATURE FORBIDDEN_ROLE AGENT_CATEGORY AGENT_PAUSED REAUTH_REQUIRED
 PASSKEY_REQUIRED SSO_REQUIRED

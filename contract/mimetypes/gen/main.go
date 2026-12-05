@@ -1,7 +1,3 @@
-// Command gen writes types_gen.go from mime-db's db.json (https://github.com/jshttp/mime-db,
-// MIT): each file extension's type, choosing as the mime-types package does when two types claim
-// one extension, and whether each type compresses where mime-db says. update.sh runs it on the pinned
-// release.
 package main
 
 import (
@@ -20,8 +16,6 @@ type entry struct {
 	Extensions   []string `json:"extensions"`
 }
 
-// score is how much a source is trusted when two types claim one extension: IANA's register
-// first, then a type no list names, then Apache's, then nginx's.
 func score(source string) int {
 	switch source {
 	case "iana":
@@ -36,9 +30,6 @@ func score(source string) int {
 	return 0
 }
 
-// better is whether type t from source should take an extension from was: a more trusted source
-// wins, and between equals a type outside application/ (video/mp4 over application/mp4), as the
-// mime-score rules the mime-types package follows. application/octet-stream never wins.
 func better(t, source, was, wasSource string) bool {
 	switch {
 	case was == "application/octet-stream":

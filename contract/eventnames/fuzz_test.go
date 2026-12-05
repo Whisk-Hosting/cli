@@ -10,9 +10,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// FuzzRewrite (docs/HARNESS.md §8.3) feeds every rewrite a fuzzed body and app id: an
-// unchanged answer is the same bytes, a changed one is valid JSON, each rewrite is idempotent,
-// (for an app id that JSON can carry), and a name that went through Namespace comes back with Bare.
 func FuzzRewrite(f *testing.F) {
 	const app = "01J8Z3WQ9XN4M6P8R0T2V4X6Y8"
 	f.Add(app, []byte(`{"event":{"name":"`+app+`/po.created","data":{}}}`))
@@ -74,8 +71,6 @@ func FuzzRewrite(f *testing.F) {
 	})
 }
 
-// engineWaits reads opcodes the way the engine does, field names without case and the opcode
-// by any case, and fails on a wait for an event outside the app.
 func engineWaits(t *testing.T, body []byte) {
 	t.Helper()
 	const app = "01J8Z3WQ9XN4M6P8R0T2V4X6Y8"

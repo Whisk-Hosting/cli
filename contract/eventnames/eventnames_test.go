@@ -87,8 +87,6 @@ func TestStrip(t *testing.T) {
 	}
 }
 
-// TestScheduled pins the cron-run rename for an app that writes prefixed names, whose calls are
-// not stripped: the TypeScript SDK refuses a run whose event its function never declared.
 func TestScheduled(t *testing.T) {
 	cases := []struct {
 		name, in, want string

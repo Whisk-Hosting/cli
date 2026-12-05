@@ -1,6 +1,3 @@
-// Package errors is the error catalogue as data, parsed from errors.md so the document stays
-// the single source of truth. The CLI uses it for whisk errors <CODE>; the stub uses it to
-// answer with the standard error body.
 package errors
 
 import (
@@ -13,10 +10,8 @@ import (
 	"github.com/whisk-run/contract"
 )
 
-// Entry is one section of errors.md.
 type Entry struct {
-	Code string `json:"code"`
-	// Status is the HTTP status, or 0 for codes that do not arrive as an HTTP response.
+	Code     string   `json:"code"`
 	Status   int      `json:"status"`
 	Surfaces []string `json:"surfaces"`
 	When     string   `json:"when"`
@@ -24,12 +19,10 @@ type Entry struct {
 	Example  string   `json:"example"`
 }
 
-// Body is the wire format of every error.
 type Body struct {
 	Error Detail `json:"error"`
 }
 
-// Detail is the inner object.
 type Detail struct {
 	Code    string         `json:"code"`
 	Message string         `json:"message"`
@@ -38,11 +31,8 @@ type Detail struct {
 	Details map[string]any `json:"details,omitempty"`
 }
 
-// DocsBase is where every code is documented.
 const DocsBase = "https://skill.whisk.run/errors/"
 
-// New builds the standard error body for a code. Message and fix default to the catalogue's
-// wording when empty.
 func New(code, message, fix string, details map[string]any) Body {
 	e, _ := Lookup(code)
 	if message == "" {
@@ -54,7 +44,6 @@ func New(code, message, fix string, details map[string]any) Body {
 	return Body{Error: Detail{Code: code, Message: message, Fix: fix, Docs: DocsBase + code, Details: details}}
 }
 
-// JSON renders the body.
 func (b Body) JSON() []byte {
 	out, _ := json.Marshal(b)
 	return out
@@ -68,15 +57,11 @@ var (
 	reExample = regexp.MustCompile("(?s)```json\n(.+?)\n```")
 )
 
-// Catalogue is an error catalogue parsed from a document in errors.md's shape: one section per
-// code, each with its Status, Surface, When, Fix and example lines.
 type Catalogue struct {
-	entries map[string]Entry
-	// sections is each code's markdown section, read once as the catalogue is parsed.
+	entries  map[string]Entry
 	sections map[string]string
 }
 
-// Parse reads a catalogue from doc. Pure.
 func Parse(doc string) Catalogue {
 	out := Catalogue{entries: map[string]Entry{}, sections: map[string]string{}}
 	locs := reHeading.FindAllStringSubmatchIndex(doc, -1)
@@ -112,13 +97,11 @@ func Parse(doc string) Catalogue {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// Lookup returns the catalogue's entry for a code.
 func (c Catalogue) Lookup(code string) (Entry, bool) {
 	e, ok := c.entries[code]
 	return e, ok
 }
 
-// Codes returns every code in the catalogue, in order.
 func (c Catalogue) Codes() []string {
 	out := make([]string, 0, len(c.entries))
 	for code := range c.entries {
@@ -128,20 +111,15 @@ func (c Catalogue) Codes() []string {
 	return out
 }
 
-// Section returns the markdown section for a code.
 func (c Catalogue) Section(code string) (string, bool) {
 	s, ok := c.sections[code]
 	return s, ok
 }
 
-// public is errors.md, the catalogue every client reads.
 var public = Parse(contract.ErrorsDoc)
 
-// Lookup returns errors.md's entry for a code.
 func Lookup(code string) (Entry, bool) { return public.Lookup(code) }
 
-// Codes returns every code in errors.md, in order.
 func Codes() []string { return public.Codes() }
 
-// Section returns errors.md's markdown section for a code, for whisk errors <CODE>.
 func Section(code string) (string, bool) { return public.Section(code) }

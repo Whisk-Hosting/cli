@@ -1,8 +1,3 @@
-// Package mailattach is the rules for the files an app attaches to an email it sends through
-// Whisk (CONTRACT.md §7 "Email", CONTROL-PLANE.md §6.12 "Attachments"): how many, how large, which
-// types are refused, and how an inline image is tied to the HTML that shows it. The rules are
-// pure and table-tested, and the platform and the local stub (whisk dev) both decide with them,
-// so a message the stub takes is one the platform takes.
 package mailattach
 
 import (
@@ -20,27 +15,15 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// Limits on one message's attachments.
 const (
-	// MaxFiles is the most files one message may carry.
-	MaxFiles = 10
-	// MaxBytes is the most the files may hold together, decoded: 10 MB, which is about 13.4 MB
-	// once base64 encoded on the wire. That is under every provider's limit (Resend's and SES's
-	// 40 MB) and under what common mail servers accept (Gmail 25 MB, Outlook 20 MB, and many
-	// company servers 10 MB of attachments), so a message that leaves Whisk also arrives.
-	MaxBytes = 10 << 20
-	// MaxRequestBytes is the most the JSON body of one send may be: the files base64 encoded,
-	// the HTML and text bodies and the rest.
+	MaxFiles        = 10
+	MaxBytes        = 10 << 20
 	MaxRequestBytes = 16 << 20
-	// MaxFilename is the longest a file name may be, in bytes.
-	MaxFilename = 255
-	// MaxContentID is the longest a content_id may be.
-	MaxContentID = 128
-	// MaxStorageKey is the longest storage key, which is S3's own limit.
-	MaxStorageKey = 1024
+	MaxFilename     = 255
+	MaxContentID    = 128
+	MaxStorageKey   = 1024
 )
 
-// Codes are the errors a send's attachments answer with (contract/errors.md).
 const (
 	CodeInvalid  = "EMAIL_ATTACHMENT_INVALID"
 	CodeTooLarge = "EMAIL_ATTACHMENT_TOO_LARGE"
@@ -48,14 +31,8 @@ const (
 	CodeNotFound = "EMAIL_ATTACHMENT_NOT_FOUND"
 )
 
-// Request is one entry of a send body's attachments, as the app wrote it
-// (apitypes.EmailAttachment). Exactly one of Content (the file, base64) and StorageKey (an
-// object in the app's storage, its key in full, starting with WHISK_STORAGE_PREFIX) is given. A
-// ContentID makes the file an inline image the HTML shows with <img src="cid:<content_id>">.
 type Request = apitypes.EmailAttachment
 
-// File is one attachment as it goes out. A file named by StorageKey has no Content until the
-// caller reads it from storage.
 type File struct {
 	Filename    string
 	ContentType string
@@ -64,10 +41,8 @@ type File struct {
 	Content     []byte
 }
 
-// Inline reports whether the file is an image the HTML shows rather than a file to open.
 func (f File) Inline() bool { return f.ContentID != "" }
 
-// Problem is why a message's attachments cannot be sent, in the platform's error codes.
 type Problem struct {
 	Code    string
 	Message string
@@ -85,22 +60,12 @@ func invalid(i int, message, fix string, details map[string]any) *Problem {
 	return &Problem{Code: CodeInvalid, Message: message, Fix: fix, Details: d}
 }
 
-// contentIDPattern is what a content_id may hold: the characters of an RFC 5322 dot-atom with
-// an optional @, so it is one token in a header and in a cid: URL alike.
 var contentIDPattern = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+/=?^_{|}~.@-]+$`)
 
-// cidReference is a cid: URL in HTML: what follows up to a quote, a bracket, a space or the
-// closing parenthesis of a CSS url().
 var cidReference = regexp.MustCompile(`(?i)cid:([^"'<>\s)]+)`)
 
-// contentTypePattern is a MIME type with no parameters: type/subtype.
 var contentTypePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$`)
 
-// Plan checks the shape of every attachment and decodes the files sent as base64. html is the
-// message's HTML body, which every inline image must be shown in and every cid: reference must
-// name an inline image of; prefix is the app's storage prefix, which a storage_key must start
-// with. The files a storage_key names come back without content, for the caller to read with
-// at most Budget(files) bytes, then Check.
 func Plan(in []Request, html, prefix string) ([]File, *Problem) {
 	if len(in) == 0 {
 		return nil, nil
@@ -139,7 +104,6 @@ func Plan(in []Request, html, prefix string) ([]File, *Problem) {
 	return out, nil
 }
 
-// plan is one attachment's checks.
 func plan(i int, r Request, prefix string) (File, *Problem) {
 	name, p := filename(i, r.Filename)
 	if p != nil {
@@ -194,8 +158,6 @@ func plan(i int, r Request, prefix string) (File, *Problem) {
 	return f, nil
 }
 
-// filename is the name as it appears in the mail, and whether it is one: a plain name with no
-// directory, no control characters, valid UTF-8 and at most MaxFilename bytes.
 func filename(i int, raw string) (string, *Problem) {
 	name := strings.TrimSpace(raw)
 	fix := fmt.Sprintf("Send filename as the file's own name with its extension, such as report.pdf, at most %d bytes.", MaxFilename)
@@ -209,8 +171,6 @@ func filename(i int, raw string) (string, *Problem) {
 	return name, nil
 }
 
-// decode reads standard base64, with or without padding, ignoring the line breaks and spaces a
-// wrapping encoder adds.
 func decode(s string) ([]byte, bool) {
 	s = strings.Map(func(r rune) rune {
 		if r == '\n' || r == '\r' || r == ' ' || r == '\t' {
@@ -225,7 +185,6 @@ func decode(s string) ([]byte, bool) {
 	return raw, err == nil
 }
 
-// storageKey is the object a storage_key names, which has to be under the app's own prefix.
 func storageKey(i int, name, key, prefix string) (string, *Problem) {
 	fix := "Send storage_key as the object's full key, the app's WHISK_STORAGE_PREFIX followed by its name, such as " + prefix + "reports/october.pdf."
 	bad := len(key) > MaxStorageKey || !utf8.ValidString(key) || strings.IndexFunc(key, unicode.IsControl) >= 0 ||
@@ -247,8 +206,6 @@ func storageKey(i int, name, key, prefix string) (string, *Problem) {
 	return key, nil
 }
 
-// types is the content type a file name's extension implies, for a file sent without one. It
-// is a table rather than the system's, so every machine decides alike.
 var types = map[string]string{
 	".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 	".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml", ".avif": "image/avif",
@@ -265,8 +222,6 @@ var types = map[string]string{
 	".mp4": "video/mp4", ".mov": "video/quicktime", ".eml": "message/rfc822",
 }
 
-// ContentTypeFor is the content type a file name's extension implies, application/octet-stream
-// when the table has none.
 func ContentTypeFor(name string) string {
 	if t, ok := types[strings.ToLower(path.Ext(name))]; ok {
 		return t
@@ -277,7 +232,7 @@ func ContentTypeFor(name string) string {
 func contentType(i int, name, raw string) (string, *Problem) {
 	ct := strings.ToLower(strings.TrimSpace(raw))
 	if before, _, ok := strings.Cut(ct, ";"); ok {
-		ct = strings.TrimSpace(before) // parameters such as charset are the transport's to write
+		ct = strings.TrimSpace(before)
 	}
 	if ct == "" {
 		return ContentTypeFor(name), nil
@@ -290,10 +245,6 @@ func contentType(i int, name, raw string) (string, *Problem) {
 	return ct, nil
 }
 
-// Blocked are the extensions no message may carry, whatever the content type says: programs,
-// scripts, shortcuts, installers and disk images, which mail is the commonest way to deliver
-// malware in. The list is the one Gmail refuses, which most mail servers follow, so a message
-// carrying one would be refused at the other end anyway.
 var Blocked = []string{
 	".ade", ".adp", ".apk", ".appx", ".appxbundle", ".bat", ".cab", ".chm", ".cmd", ".com", ".cpl",
 	".diagcab", ".diagcfg", ".diagpack", ".dll", ".dmg", ".ex", ".ex_", ".exe", ".hta", ".img", ".ins",
@@ -302,7 +253,6 @@ var Blocked = []string{
 	".vb", ".vbe", ".vbs", ".vhd", ".vxd", ".wsc", ".wsf", ".wsh", ".xll",
 }
 
-// BlockedTypes are the content types of programs, refused whatever the file is called.
 var BlockedTypes = []string{
 	"application/x-msdownload", "application/x-msdos-program", "application/x-dosexec",
 	"application/x-executable", "application/x-ms-installer", "application/x-msi",
@@ -322,8 +272,6 @@ var blocked = func() map[string]bool {
 	return m
 }()
 
-// blockedExt reports whether a file name ends in a blocked extension, ignoring the trailing
-// dots and spaces Windows drops when it opens a file.
 func blockedExt(name string) (string, bool) {
 	ext := strings.ToLower(path.Ext(strings.TrimRight(name, ". ")))
 	return ext, ext != "" && blocked[ext]
@@ -350,9 +298,6 @@ func refused(i int, name, why string, details map[string]any) *Problem {
 		Details: d}
 }
 
-// references ties inline images to the HTML: every content_id is shown by a cid: URL in the
-// HTML, and every cid: URL in the HTML names one. An inline image nobody shows lands as a
-// loose attachment, and a cid: with no image is a broken picture.
 func references(files []File, html string) *Problem {
 	shown := map[string]bool{}
 	for _, m := range cidReference.FindAllStringSubmatch(html, -1) {
@@ -391,7 +336,6 @@ func references(files []File, html string) *Problem {
 	return nil
 }
 
-// Total is the bytes the files hold now.
 func Total(files []File) int64 {
 	var n int64
 	for _, f := range files {
@@ -400,10 +344,8 @@ func Total(files []File) int64 {
 	return n
 }
 
-// Budget is how much more the files named in storage may hold together.
 func Budget(files []File) int64 { return MaxBytes - Total(files) }
 
-// TooLarge is the problem for files that hold total bytes together.
 func TooLarge(total int64) *Problem {
 	return &Problem{Code: CodeTooLarge,
 		Message: fmt.Sprintf("The attachments hold %s together; a message may carry %s.", size(total), size(MaxBytes)),
@@ -411,9 +353,6 @@ func TooLarge(total int64) *Problem {
 		Details: map[string]any{"bytes": total, "limit_bytes": MaxBytes}}
 }
 
-// Check is the last word once every file's content is in hand: none is empty, together they fit,
-// and none is a program whatever its name says. A ZIP archive is opened far enough to read its
-// names, and one holding a blocked file is refused as that file would be.
 func Check(files []File) *Problem {
 	for i, f := range files {
 		if f.Content == nil && f.StorageKey != "" {
@@ -438,7 +377,6 @@ func Check(files []File) *Problem {
 	return nil
 }
 
-// program recognises the executables of Windows, Linux and macOS by their first bytes.
 func program(b []byte) bool {
 	switch {
 	case len(b) >= 64 && b[0] == 'M' && b[1] == 'Z':
@@ -455,8 +393,6 @@ func program(b []byte) bool {
 	return false
 }
 
-// archived is the first blocked file a ZIP archive names. Office documents are ZIP archives
-// too and hold nothing blocked; an archive that cannot be read is left to the receiving server.
 func archived(b []byte) (string, bool) {
 	if !bytes.HasPrefix(b, []byte("PK\x03\x04")) {
 		return "", false

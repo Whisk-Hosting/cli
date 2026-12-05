@@ -13,20 +13,11 @@ import (
 	"github.com/whisk-run/contract/run"
 )
 
-// Meter limits (BROKER.md §2 step 9).
 const (
-	// MaxMetered is the most of an answer a meter reads; past it the meter counts what it found.
-	MaxMetered = 64 << 20
-	// MaxEventLine is the longest line of an event stream a meter reads.
+	MaxMetered   = 64 << 20
 	MaxEventLine = 1 << 20
 )
 
-// Meter reads a copy of an AI connection's answer as it streams and finds the number at each of
-// the connection's cost parts (BROKER.md §2 step 9). An event stream is read event by event (each
-// data: line holding JSON) and anything else as JSON documents token by token, so a large answer
-// is never held whole; the elements of a top-level array count as events. For each part the last
-// value seen counts, and within one event the part's first pointer found. Write never fails and
-// never changes what the app receives; Close waits for the reading to finish.
 type Meter struct {
 	targets map[string][]meterTarget
 	sse     bool
@@ -43,7 +34,6 @@ type Meter struct {
 	done chan struct{}
 }
 
-// NewMeter is a meter for an answer of the content type.
 func NewMeter(a AI, contentType string) *Meter {
 	m := &Meter{targets: targets(a), values: map[int]float64{}}
 	if mt, _, err := mime.ParseMediaType(contentType); err == nil && mt == "text/event-stream" {
@@ -61,7 +51,6 @@ func NewMeter(a AI, contentType string) *Meter {
 	return m
 }
 
-// Write feeds the meter a copy of the next bytes of the answer.
 func (m *Meter) Write(p []byte) (int, error) {
 	n := len(p)
 	if m.closed || m.read >= MaxMetered {
@@ -82,7 +71,6 @@ func (m *Meter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// Close ends the answer and answers the number found for each part, by index.
 func (m *Meter) Close() map[int]float64 {
 	if !m.closed {
 		m.closed = true
@@ -129,7 +117,6 @@ func (m *Meter) feedLines(p []byte) {
 	}
 }
 
-// event reads one line of an event stream: a data: line holding a JSON document is one event.
 func (m *Meter) event(line []byte) {
 	data, ok := bytes.CutPrefix(bytes.TrimRight(line, "\r"), []byte("data:"))
 	if !ok {
@@ -197,7 +184,6 @@ func (m *Meter) merge(found map[int]rankedValue) {
 	}
 }
 
-// frame is one open object or array while reading JSON token by token.
 type frame struct {
 	object  bool
 	key     string
@@ -205,8 +191,6 @@ type frame struct {
 	wantKey bool
 }
 
-// readJSON reads JSON documents token by token. Each top-level document is an event, or each
-// element of a top-level array is.
 func (m *Meter) readJSON(r io.Reader) {
 	dec := json.NewDecoder(r)
 	dec.UseNumber()
@@ -216,7 +200,7 @@ func (m *Meter) readJSON(r io.Reader) {
 		out := make([]string, 0, len(stack))
 		for i, f := range stack {
 			if i == 0 && !f.object {
-				continue // a top-level array's elements are events
+				continue
 			}
 			if f.object {
 				out = append(out, f.key)
@@ -226,8 +210,6 @@ func (m *Meter) readJSON(r io.Reader) {
 		}
 		return out
 	}
-	// ended marks a value finished in the innermost open container, ending an event when it
-	// was a top-level document or an element of a top-level array.
 	ended := func() {
 		switch {
 		case len(stack) == 0, len(stack) == 1 && !stack[0].object:

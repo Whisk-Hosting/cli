@@ -6,7 +6,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// A naughty rule id is not a rule, and a finding for one carries no level or fix of its own.
 func TestNaughtyLookup(t *testing.T) {
 	ids := map[string]bool{}
 	for _, id := range IDs() {

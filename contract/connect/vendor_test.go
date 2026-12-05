@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// exo is MYOB Exo's shape: Whisk's developer key in a header beside the business's own secrets.
 func exo(vendorApp string) Connection {
 	return Connection{URL: "https://exo.api.myob.com", Operations: []Operation{{Name: "Read", Method: "GET", Path: "/stockitem"}},
 		Auth: Auth{VendorApp: vendorApp, Headers: map[string]string{

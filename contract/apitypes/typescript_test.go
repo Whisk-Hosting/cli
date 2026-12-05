@@ -14,11 +14,9 @@ import (
 	"time"
 )
 
-// sources is every file of the package but the generator and its tests: the wire types, their
-// enums and their constants.
 func sources(t *testing.T) []*ast.File {
 	t.Helper()
-	pkgs, err := parser.ParseDir(token.NewFileSet(), ".", func(fi fs.FileInfo) bool { //nolint:staticcheck // the package has no build-tagged files, which is all ParseDir gets wrong
+	pkgs, err := parser.ParseDir(token.NewFileSet(), ".", func(fi fs.FileInfo) bool { //nolint:staticcheck
 		return !strings.HasSuffix(fi.Name(), "_test.go") && fi.Name() != "typescript.go"
 	}, 0)
 	if err != nil {
@@ -33,8 +31,6 @@ func sources(t *testing.T) []*ast.File {
 	return out
 }
 
-// Every constant the package declares is among the values the generator writes, in order, so a
-// new value reaches the dashboard's union.
 func TestEnumsListEveryConstant(t *testing.T) {
 	declared := map[string][]string{}
 	for _, file := range sources(t) {
@@ -178,8 +174,6 @@ func TestGenericsTakeTheirParameter(t *testing.T) {
 	}
 }
 
-// Every struct the package declares is written out, so none reaches the dashboard by hand. The
-// named strings are TestEnumsListEveryConstant's.
 func TestEveryWireTypeIsWritten(t *testing.T) {
 	written := map[string]bool{}
 	for _, w := range wireTypes() {
@@ -210,8 +204,6 @@ func TestEveryWireTypeIsWritten(t *testing.T) {
 	}
 }
 
-// TypeScriptWith writes this package's types and then another package's, with the named strings
-// the other adds, and refuses a named string listed twice.
 func TestTypeScriptWith(t *testing.T) {
 	own, err := TypeScript()
 	if err != nil {
@@ -251,7 +243,6 @@ type shadowing struct {
 	Public *bool `json:"public"`
 }
 
-// A field of a struct's own hides an embedded one of the same name, as encoding/json writes it.
 func TestRenderOwnFieldHidesEmbedded(t *testing.T) {
 	got, err := render([]any{shadowing{}}, nil, "")
 	if err != nil {

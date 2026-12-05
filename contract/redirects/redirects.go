@@ -1,7 +1,3 @@
-// Package redirects is the redirect rule an app declares in whisk.yaml and in its redirects
-// file (CONTRACT.md §3.1): how a rule is written, checked, and matched against a request. The
-// manifest validator, the CLI's doctor and the edge's whisk_redirect handler all use it, so a
-// rule means the same thing at every step. Everything here is pure.
 package redirects
 
 import (
@@ -14,36 +10,20 @@ import (
 	"strings"
 )
 
-// Rule is one redirect: a request for From is answered Status with Location To.
 type Rule struct {
-	// From is the old address: an absolute path, optionally with a query naming the parameters
-	// a request must carry with those values (/product.php?id=12), a pattern whose segments
-	// :name match any one segment (/blog/:year/:slug), or a prefix ending in /* (/blog/*)
-	// that matches the path without the star and everything below it.
-	From string `json:"from"`
-	// To is the new address: a path on the same host or an absolute http(s) URL. A prefix
-	// rule's To may end in *, which takes what the request had after the prefix, and a
-	// pattern's To may use each :name its From has. Empty only for 410.
-	To string `json:"to,omitempty"`
-	// Status is 301 (default), 302, 307, 308 or 410.
-	Status int `json:"status,omitempty"`
-	// Query is what happens to the request's query: keep (added to To) or drop. The default is
-	// keep, except for a rule whose From names a query, which drops it.
-	Query string `json:"query,omitempty"`
+	From   string `json:"from"`
+	To     string `json:"to,omitempty"`
+	Status int    `json:"status,omitempty"`
+	Query  string `json:"query,omitempty"`
 }
 
-// Limits keep the edge's work per request constant and its configuration small enough to load
-// at every change (CADDY.md §5.6).
 const (
-	MaxRules  = 10_000
-	MaxLength = 2_000
-	MaxParams = 10
-	// MaxPatterns bounds the rules with :name segments, the only ones a request is compared
-	// with one by one.
+	MaxRules     = 10_000
+	MaxLength    = 2_000
+	MaxParams    = 10
 	MaxPatterns  = 1_000
 	MaxFileBytes = 2 << 20
-	// maxHops bounds the walk that finds chains and loops.
-	maxHops = 20
+	maxHops      = 20
 )
 
 const (
@@ -51,10 +31,8 @@ const (
 	QueryDrop = "drop"
 )
 
-// DefaultStatus is a permanent redirect, the one search engines move a page's ranking along.
 const DefaultStatus = 301
 
-// Problem is one thing wrong with a rule. Index is the rule's position in the list checked.
 type Problem struct {
 	Index   int    `json:"index"`
 	Field   string `json:"field"`
@@ -65,7 +43,6 @@ func (p Problem) String() string {
 	return fmt.Sprintf("redirect %d %s: %s", p.Index, p.Field, p.Message)
 }
 
-// Normal returns the rule with its defaults filled in.
 func (r Rule) Normal() Rule {
 	if r.Status == 0 {
 		r.Status = DefaultStatus
@@ -79,16 +56,13 @@ func (r Rule) Normal() Rule {
 	return r
 }
 
-// Prefix reports whether the rule matches a path and everything below it.
 func (r Rule) Prefix() bool { return strings.HasSuffix(r.From, "/*") }
 
-// Pattern reports whether the rule has :name segments.
 func (r Rule) Pattern() bool { return len(names(r.From)) > 0 }
 
 var reName = regexp.MustCompile(`^:[A-Za-z_][A-Za-z0-9_]*$`)
 var reToName = regexp.MustCompile(`:[A-Za-z_][A-Za-z0-9_]*`)
 
-// names are a from's :name segments, in order.
 func names(from string) []string {
 	path, _, _ := strings.Cut(from, "?")
 	var out []string
@@ -100,9 +74,6 @@ func names(from string) []string {
 	return out
 }
 
-// Check lists every problem in rules, the manifest's and the file's together: each rule on its
-// own, the limits, duplicates and loops. A chain (a rule whose target another rule redirects
-// again) is not a problem here; Chains reports it for doctor.
 func Check(rules []Rule) []Problem {
 	var out []Problem
 	if len(rules) > MaxRules {
@@ -242,7 +213,6 @@ func checkTo(r Rule, bad func(field, msg string)) {
 
 func under(path, dir string) bool { return path == dir || strings.HasPrefix(path, dir+"/") }
 
-// matchKey identifies what a rule matches, so two rules matching the same requests are found.
 func matchKey(r Rule) string {
 	path, query, _ := strings.Cut(r.From, "?")
 	if r.Pattern() {
@@ -262,7 +232,6 @@ func matchKey(r Rule) string {
 	return path + "?" + vals.Encode()
 }
 
-// clean is a path as matched: unescaped, without a trailing slash (other than the root's).
 func clean(p string) string {
 	if u, err := url.PathUnescape(p); err == nil {
 		p = u
@@ -273,28 +242,21 @@ func clean(p string) string {
 	return p
 }
 
-// Matcher answers a request from compiled rules in constant work per request: one map lookup
-// for the exact path and one per path segment for the prefixes.
 type Matcher struct {
-	rules  []Rule
-	exact  map[string][]int // cleaned path → rules, those naming more parameters first
-	params []url.Values     // a rule's query parameters, by index
-	prefix map[string]int   // cleaned prefix without /* → rule
-	// patterns are the :name rules by their number of segments, those with more literal
-	// segments first.
+	rules    []Rule
+	exact    map[string][]int
+	params   []url.Values
+	prefix   map[string]int
 	patterns map[int][]pattern
 }
 
-// pattern is a compiled :name rule: each segment is a literal or, when name is set, any one.
 type pattern struct {
 	rule     int
 	segs     []string
-	names    []string // by segment; "" for a literal
+	names    []string
 	literals int
 }
 
-// Compile builds a matcher. Rules Check refuses are left out, so a matcher never panics on
-// what it was given.
 func Compile(rules []Rule) *Matcher {
 	m := &Matcher{exact: map[string][]int{}, prefix: map[string]int{}, params: make([]url.Values, len(rules)), patterns: map[int][]pattern{}}
 	for i, r := range rules {
@@ -339,7 +301,6 @@ func Compile(rules []Rule) *Matcher {
 	return m
 }
 
-// segments splits a cleaned path into its segments; the root has none.
 func segments(p string) []string {
 	p = strings.TrimPrefix(p, "/")
 	if p == "" {
@@ -348,27 +309,20 @@ func segments(p string) []string {
 	return strings.Split(p, "/")
 }
 
-// hit is the rule a request matched, with the rest of the path after a prefix and the
-// segments a pattern's names took.
 type hit struct {
 	rule int
 	rest string
 	vars map[string]string
 }
 
-// Len is the number of rules the matcher holds.
 func (m *Matcher) Len() int { return len(m.rules) }
 
-// Answer is what a matching rule says to send.
 type Answer struct {
-	Rule     int    // the rule's index
-	Status   int    // the status to answer
-	Location string // empty for 410; a path, or an absolute URL when the rule or base made it so
+	Rule     int
+	Status   int
+	Location string
 }
 
-// Match finds the rule for a request's path and raw query, and the answer it gives. base,
-// when set (https://example.com), is put in front of a path target: a host that redirects
-// as a whole sends a rule's path to its new host in the same single hop.
 func (m *Matcher) Match(path, rawQuery, base string) (Answer, bool) {
 	h, ok := m.find(path, rawQuery)
 	if !ok {
@@ -381,9 +335,6 @@ func (m *Matcher) Match(path, rawQuery, base string) (Answer, bool) {
 	return Answer{Rule: h.rule, Status: r.Status, Location: location(r, h, rawQuery, base)}, true
 }
 
-// find is the rule matching path. Precedence: an exact path naming the most parameters the
-// request carries, then an exact path naming none, then a pattern with the most literal
-// segments, then the longest prefix.
 func (m *Matcher) find(path, rawQuery string) (hit, bool) {
 	p := clean(path)
 	if list, ok := m.exact[p]; ok {
@@ -429,7 +380,6 @@ func (m *Matcher) find(path, rawQuery string) (hit, bool) {
 	}
 }
 
-// match compares a request's segments with the pattern's, taking each :name's segment.
 func (pt pattern) match(segs []string) (map[string]string, bool) {
 	for j, seg := range segs {
 		if pt.names[j] == "" && seg != pt.segs[j] || seg == "" {
@@ -445,7 +395,6 @@ func (pt pattern) match(segs []string) (map[string]string, bool) {
 	return vars, true
 }
 
-// carries reports whether q holds each wanted parameter with the wanted value.
 func carries(q, want url.Values) bool {
 	for k, vs := range want {
 		for _, v := range vs {
@@ -457,11 +406,8 @@ func carries(q, want url.Values) bool {
 	return true
 }
 
-// location builds the Location for a rule: the target, the rest of a prefix match in place of
-// its *, a pattern's segments in place of their :names, the request's query when the rule keeps it, and base before a path target.
 func location(r Rule, h hit, rawQuery, base string) string {
 	to := r.To
-	// find leaves no leading slash on rest, so /news/* and a/b make /news/a/b.
 	to = strings.Replace(to, "*", (&url.URL{Path: h.rest}).EscapedPath(), 1)
 	if len(h.vars) > 0 {
 		to = fill(to, func(n string) (string, bool) {
@@ -482,8 +428,6 @@ func location(r Rule, h hit, rawQuery, base string) string {
 	return to
 }
 
-// follow walks rule i's target through the rules: the addresses a request passes, from the
-// rule's own to the last, and whether it comes back to a rule already passed. Only path targets are followed; an absolute URL leaves the app.
 func (m *Matcher) follow(i int) ([]string, bool) {
 	hops := []string{m.rules[i].From}
 	visited := map[int]bool{i: true}
@@ -510,15 +454,12 @@ func (m *Matcher) follow(i int) ([]string, bool) {
 	return hops, true
 }
 
-// sample is a path a rule's target stands for: its * and its :names each filled by one
-// segment.
 func sample(r Rule) string {
 	to := strings.Replace(r.To, "*", "whisk-sample", 1)
 	defined := names(r.From)
 	return fill(to, func(n string) (string, bool) { return "whisk-sample", slices.Contains(defined, n) })
 }
 
-// fill replaces each :name in a target's path that value knows; anything else stays as written.
 func fill(to string, value func(string) (string, bool)) string {
 	path, rest, hasRest := strings.Cut(to, "?")
 	scheme := ""
@@ -537,15 +478,11 @@ func fill(to string, value func(string) (string, bool)) string {
 	return scheme + path
 }
 
-// Chain is a rule whose target another rule redirects again: two hops where one would do.
 type Chain struct {
 	Index int      `json:"index"`
 	Hops  []string `json:"hops"`
 }
 
-// Chains lists every rule whose target is redirected again, with the hops a request takes.
-// Search engines follow a few hops but each one is slower and may lose ranking, so each rule
-// should point straight at the final address.
 func Chains(rules []Rule) []Chain {
 	m := Compile(rules)
 	var out []Chain
@@ -557,9 +494,6 @@ func Chains(rules []Rule) []Chain {
 	return out
 }
 
-// ForMethod is the status to answer a request of method with: a 301 or 302 answers anything
-// but GET and HEAD with 308 or 307, which keep the method and body, since browsers resend a
-// POST after a 301 or 302 as a GET without its body.
 func ForMethod(status int, method string) int {
 	if method == "GET" || method == "HEAD" {
 		return status

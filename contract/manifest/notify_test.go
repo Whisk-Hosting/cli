@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// A product's notices (MANAGED-APPS.md §6.1): a code in the error-code shape, declared once,
-// with a one-line subject.
 func TestManagedNotify(t *testing.T) {
 	head := "whisk: 1\nname: erp-link\nmanaged:\n  product: erp-link\n  name: ERP link\n"
 	cases := []struct {
@@ -49,8 +47,6 @@ func TestManagedNotice(t *testing.T) {
 	}
 }
 
-// A product's link key is one of its own settings (MANAGED-APPS.md §4); a copy's value of it is
-// lower-case letters, digits and -.
 func TestManagedLinkKey(t *testing.T) {
 	head := "whisk: 1\nname: erp-link\nmanaged:\n  product: erp-link\n  name: ERP link\n  settings: [MARKET, CURRENCY]\n"
 	cases := []struct {

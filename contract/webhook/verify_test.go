@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// A fixture is one recorded delivery with the secret it was signed with, the time it should
-// be verified at, and the expected verdict. Contributors add one directory per preset.
 type fixture struct {
 	Preset  string            `json:"preset"`
 	Secret  string            `json:"secret"`
@@ -130,9 +128,6 @@ func TestCheckRejectsBadPresets(t *testing.T) {
 	}
 }
 
-// Every preset with a tolerance accepts a delivery signed up to exactly that many seconds
-// either side of now and refuses one a second further out: the replay window, not a test of
-// "now equals the signed time".
 func TestTimestampTolerance(t *testing.T) {
 	signed := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
 	body := []byte(`{"id":"evt_1"}`)
@@ -184,8 +179,6 @@ func TestTimestampTolerance(t *testing.T) {
 	}
 }
 
-// A preset naming an unknown placeholder anywhere in its payload is refused, not only in the
-// first position.
 func TestCheckSeesEveryPlaceholder(t *testing.T) {
 	p := Preset{Header: "X", Algorithm: "sha256", Encoding: "hex", Payload: "{body}.{method}.{nope}"}
 	if err := p.Check(); err == nil {

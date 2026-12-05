@@ -7,15 +7,11 @@ import (
 	"testing"
 )
 
-// visible is what a person reading the page sees: its title and its text, without the script,
-// the styles and the markup.
 func visible(page string) string {
 	page = regexp.MustCompile(`(?s)<(script|style)>.*?</(script|style)>`).ReplaceAllString(page, " ")
 	return regexp.MustCompile(`<[^>]*>`).ReplaceAllString(page, " ")
 }
 
-// A plain page names the app and nothing of Whisk's: no wordmark, no footer, none of Whisk's
-// colours, and a reload flag that names nobody.
 func TestRenderPlain(t *testing.T) {
 	cases := []struct {
 		name string

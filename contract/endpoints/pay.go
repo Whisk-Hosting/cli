@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The pay routes.
 var (
 	GetPay     = New[None, apitypes.PayPage]("GET /v1/orgs/{org}/billing/pay/{id}")
 	StartPay   = New[apitypes.PayDetails, apitypes.PayStep]("POST /v1/orgs/{org}/billing/pay/{id}/start")

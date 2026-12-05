@@ -2,8 +2,6 @@ package manifest
 
 import "testing"
 
-// The analytics leave out a browser asking not to be tracked and the business's own people unless
-// the manifest says otherwise (CONTROL-PLANE.md §6.41).
 func TestAnalyticsDefaults(t *testing.T) {
 	cases := []struct {
 		a              *Analytics

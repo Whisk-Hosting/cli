@@ -54,8 +54,6 @@ func TestListenWithoutSystemdListensItself(t *testing.T) {
 	}
 }
 
-// A process started as systemd starts it, with the socket at descriptor 3 and its own pid in
-// LISTEN_PID, serves on that socket rather than binding the address, which the socket holds.
 func TestListenServesOnThePassedSocket(t *testing.T) {
 	if os.Getenv("ACTIVATION_CHILD") == "1" {
 		lis, err := Listen("http", "not-an-address")
@@ -84,7 +82,6 @@ func TestListenServesOnThePassedSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	// exec keeps the shell's pid, so LISTEN_PID names the test binary's process.
 	cmd := exec.Command(sh, "-c", `LISTEN_PID=$$ exec "$0" -test.run=TestListenServesOnThePassedSocket`, os.Args[0])
 	cmd.Env = append(os.Environ(), "ACTIVATION_CHILD=1", "LISTEN_FDS=1", "LISTEN_FDNAMES=http")
 	cmd.ExtraFiles = []*os.File{f}
@@ -133,7 +130,7 @@ func TestDrainWaitsForAnAcceptedConnection(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.close {
 				_ = server.Close()
-				_ = server.Close() // a second close counts once
+				_ = server.Close()
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 			defer cancel()
@@ -144,9 +141,6 @@ func TestDrainWaitsForAnAcceptedConnection(t *testing.T) {
 	}
 }
 
-// A connection the server accepted just before a stop, whose request arrives after the stop
-// began, is answered: the restart of build2's push helper in the Checks run of 24 November at
-// 19:24 UTC answered one request of 25 with nothing.
 func TestStopAnswersARequestThatArrivesAfterItBegins(t *testing.T) {
 	lis, err := Listen("none", "127.0.0.1:0")
 	if err != nil {
@@ -175,7 +169,6 @@ func TestStopAnswersARequestThatArrivesAfterItBegins(t *testing.T) {
 		t.Fatal("the server never accepted the connection")
 	}
 	cancel()
-	// The stop has begun once the port takes no new connection.
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		c, err := net.DialTimeout("tcp", lis.Addr().String(), 100*time.Millisecond)
@@ -206,8 +199,6 @@ func TestStopAnswersARequestThatArrivesAfterItBegins(t *testing.T) {
 	}
 }
 
-// A stop asked for is no error: the listener Stop closes first is closed again by the server's
-// shutdown, and that is the stop itself, so a process ends 0 at each restart.
 func TestAStopIsNoError(t *testing.T) {
 	lis, err := Listen("none", "127.0.0.1:0")
 	if err != nil {

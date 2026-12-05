@@ -17,8 +17,6 @@ import (
 	"golang.org/x/text/encoding/htmlindex"
 )
 
-// Message is a raw message read into what a handler needs. Text and HTML are the message's own
-// bodies, decoded to UTF-8; every other part is an attachment.
 type Message struct {
 	MessageID   string
 	From        string
@@ -34,7 +32,6 @@ type Message struct {
 	Attachments []Attachment
 }
 
-// Attachment is one part that is not the message's own text or html.
 type Attachment struct {
 	Filename    string
 	ContentType string
@@ -43,21 +40,15 @@ type Attachment struct {
 	Content     []byte
 }
 
-// Bounds on reading, so a hostile message costs a bounded amount of work.
 const (
 	maxDepth = 10
 	maxParts = 500
 )
 
-// ErrUnreadable is a message that is not a message at all: no header block.
 var ErrUnreadable = errors.New("inbound: the message has no readable header")
 
 var words = &mime.WordDecoder{CharsetReader: charsetReader}
 
-// Parse reads a raw RFC 5322 message. It is lenient the way mail clients are: a part it cannot
-// decode is kept as it arrived, a charset it does not know is read as UTF-8 with invalid bytes
-// replaced, and a malformed multipart keeps the parts read before the fault. Only a message with
-// no header at all is an error. Pure.
 func Parse(raw []byte) (Message, error) {
 	msg, err := mail.ReadMessage(bytes.NewReader(raw))
 	if err != nil {
@@ -83,7 +74,6 @@ func Parse(raw []byte) (Message, error) {
 	return m, nil
 }
 
-// headers is the part of a header a part needs: mail.Header and a multipart part's header.
 type headers interface{ Get(string) string }
 
 type reader struct {
@@ -91,8 +81,6 @@ type reader struct {
 	parts int
 }
 
-// part reads one part: a multipart is walked, the first text/plain and text/html that are not
-// attachments are the bodies, and everything else is an attachment.
 func (r *reader) part(h headers, body []byte, depth int) {
 	r.parts++
 	if r.parts > maxParts {
@@ -118,8 +106,6 @@ func (r *reader) part(h headers, body []byte, depth int) {
 		r.msg.HTML = toUTF8(content, params["charset"])
 		return
 	case !attached && strings.HasPrefix(ctype, "text/") && filename == "":
-		// A second text part of the same kind (a signature, a forwarded note) joins the first,
-		// as a mail client shows it.
 		if ctype == "text/plain" {
 			r.msg.Text += "\n" + toUTF8(content, params["charset"])
 			return
@@ -158,8 +144,6 @@ func (r *reader) multipart(boundary string, body []byte, depth int) {
 	}
 }
 
-// decodeTransfer undoes a part's Content-Transfer-Encoding. A part that does not decode is
-// kept as it arrived.
 func decodeTransfer(encoding string, body []byte) []byte {
 	switch strings.ToLower(strings.TrimSpace(encoding)) {
 	case "base64":
@@ -188,8 +172,6 @@ func decodeTransfer(encoding string, body []byte) []byte {
 	return body
 }
 
-// toUTF8 reads text in its declared charset. An unknown charset, or none, is taken as UTF-8
-// with anything invalid replaced, so a delivery always carries valid UTF-8.
 func toUTF8(b []byte, charset string) string {
 	charset = strings.ToLower(strings.TrimSpace(charset))
 	if charset != "" && charset != "utf-8" && charset != "us-ascii" {
@@ -210,8 +192,6 @@ func charsetReader(charset string, input io.Reader) (io.Reader, error) {
 	return enc.NewDecoder().Reader(input), nil
 }
 
-// decodeHeader reads RFC 2047 encoded words; a header that does not decode is kept as written,
-// with anything that is not UTF-8 replaced.
 func decodeHeader(s string) string {
 	s = strings.TrimSpace(s)
 	if out, err := words.DecodeHeader(s); err == nil {
@@ -223,8 +203,6 @@ func decodeHeader(s string) string {
 	return s
 }
 
-// addressList is a header's addresses, each as written ("Ana <ana@x.com>"), decoded. A list
-// that does not parse is split on commas, so nothing written is lost.
 func addressList(h mail.Header, name string) []string {
 	raw := h.Get(name)
 	if strings.TrimSpace(raw) == "" {
@@ -257,7 +235,6 @@ func firstNonEmpty(a, b string) string {
 	return b
 }
 
-// defaultName names an attachment that came without a name, by its type.
 func defaultName(ctype string, n int) string {
 	ext := ".bin"
 	switch {
@@ -273,8 +250,6 @@ func defaultName(ctype string, n int) string {
 	return fmt.Sprintf("attachment-%d%s", n, ext)
 }
 
-// SafeName is a filename that is one path segment of letters, digits, dots, hyphens and
-// underscores, at most 100 bytes, for an object key. Pure.
 func SafeName(name string) string {
 	var b strings.Builder
 	for _, r := range name {

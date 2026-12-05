@@ -30,7 +30,7 @@ func TestCheckAI(t *testing.T) {
 	cases := []struct {
 		name string
 		c    Connection
-		want []string // problem paths, in order
+		want []string
 	}{
 		{"a full AI connection", aiConn(openAIChat()), nil},
 		{"an AI provider without ai", aiConn(nil), []string{"/ai"}},
@@ -217,7 +217,6 @@ func TestMeterBounds(t *testing.T) {
 	if _, ok := got[0]; ok || got[1] != 6 {
 		t.Fatalf("an overlong line is skipped and the next read: %v", got)
 	}
-	// A huge answer is read without holding it whole; the usage after it still counts.
 	m := NewMeter(*openAIChat(), "application/json")
 	_, _ = m.Write([]byte(`{"data":[`))
 	chunk := []byte(strings.Repeat(`[0.1,0.2,0.3,0.4],`, 1000))

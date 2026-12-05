@@ -7,8 +7,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// FuzzTemplate (HARNESS.md §8.3): any text parses or is refused without panicking, and a
-// template that parses evaluates or fails cleanly, whatever the secrets and request hold.
 func FuzzTemplate(f *testing.F) {
 	f.Add("Bearer {secret.API_KEY}", "k", "/a")
 	f.Add("{base64(hmac_sha256(secret.API_KEY, concat(request.method, request.path)))}", "k", "/a")
@@ -26,8 +24,6 @@ func FuzzTemplate(f *testing.F) {
 	})
 }
 
-// FuzzMatch: a path with a dot segment or an encoded separator never matches, whatever the
-// operations say.
 func FuzzMatch(f *testing.F) {
 	for _, s := range naughty.Strings() {
 		f.Add(s, "/"+s)

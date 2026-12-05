@@ -12,10 +12,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Every naughty string, as a whole file and in every field a person or an agent writes, must
-// come back as a manifest that keeps the schema's rules or as Problems with a manifest code
-// (docs/HARNESS.md §8).
-
 var (
 	reNaughtySlug   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 	reNaughtyPath   = regexp.MustCompile(`^/[^?#\s]*$`)
@@ -115,8 +111,6 @@ func hook(fields map[string]any) map[string]any {
 	return base(map[string]any{"webhooks": []any{w}})
 }
 
-// checkParsed asserts what Parse promises: Problems with manifest codes, or a manifest whose
-// values keep the schema and the rules.
 func checkParsed(t *testing.T, where string, s string, src []byte) {
 	t.Helper()
 	m, err := Parse(src)
@@ -212,7 +206,6 @@ func TestNaughtyManifestFields(t *testing.T) {
 	}
 }
 
-// The same strings pasted unquoted into the text, where they can break the YAML itself.
 func TestNaughtyManifestText(t *testing.T) {
 	templates := []string{
 		"%s",
@@ -229,15 +222,12 @@ func TestNaughtyManifestText(t *testing.T) {
 	}
 }
 
-// A cron expression is valid exactly when NextCron can plan it; SpacedCron only rewrites valid
-// ones and what it writes is still valid.
 func TestNaughtyCron(t *testing.T) {
 	after := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
 	var exprs []string
 	for _, s := range naughty.Strings() {
 		exprs = append(exprs, s, s+" * * * *", "* "+s+" * * *", "* * "+s+" * *", "* * * "+s+" *", "* * * * "+s)
 	}
-	// Steps past the field's range, up to the largest number Atoi accepts.
 	for _, step := range []string{"64", "9223372036854775807", "9223372036854775806"} {
 		exprs = append(exprs, "*/"+step+" * * * *", "5/"+step+" * * * *", "0 3/"+step+" * * *", "0 0 1/"+step+" * *", "0 0 * 2/"+step+" *", "0 0 * * 1/"+step)
 	}
@@ -258,8 +248,6 @@ func TestNaughtyCron(t *testing.T) {
 	}
 }
 
-// A request path is classified the same however odd it is, and a service route is never
-// public by accident.
 func TestNaughtyClassification(t *testing.T) {
 	m, err := Parse([]byte("whisk: 1\nname: job-tracker\nroutes:\n  public: [\"/\", \"/public/**\", \"/files/*.pdf\"]\n  challenge: [\"/public/contact\"]\n  csrf_off: [\"/embed/*\"]\n"))
 	if err != nil {

@@ -15,21 +15,17 @@ import (
 	"github.com/whisk-run/contract/routes"
 )
 
-// Identity is the person the stub signs in with --as.
 type identity struct {
 	UserID   string
 	Email    string
 	Name     string
 	Groups   []string
 	Roles    []string
-	Audience string // team | customer
+	Audience string
 }
 
 const sessionCookie = "whisk_stub_session"
 
-// edge is the stand-in for the platform edge on an app hostname: it strips inbound identity,
-// passes the app only its own cookies, classifies the route, injects identity from the stub
-// session cookie, enforces CSRF and challenge, adds the security headers and proxies to the app.
 type edge struct {
 	stub  *stub
 	proxy *httputil.ReverseProxy
@@ -63,8 +59,6 @@ func (e *edge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, s.bodyLimit)
 
 	path := r.URL.Path
-	// As the platform's edge: a path the app might resolve to another route is refused before
-	// it is classified (CADDY.md §5.1 step 1).
 	if routes.Ambiguous(r.URL.EscapedPath()) {
 		writeError(w, r, http.StatusBadRequest, werrors.New("PATH_AMBIGUOUS", "The request path has a . or .. segment, so the app could serve a different route than the one it names.", "Send the path already resolved, as a browser does: /a/b/../c is /a/c.", nil))
 		return
@@ -83,7 +77,6 @@ func (e *edge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	case mediaPath(path):
-		// As the platform's edge: these addresses are the platform's, never the app's.
 		e.media(w, r)
 		return
 	}
@@ -93,8 +86,6 @@ func (e *edge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A background request from another site's page, another app's included, reaches the app
-	// without cookies, as on the platform (CADDY.md §5.1 step 7).
 	if foreignRead(r) && !s.manifest.CSRFExempt(path) {
 		r.Header.Del("Cookie")
 	}
@@ -113,7 +104,7 @@ func (e *edge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		r.Header.Set("X-Whisk-Audience", "anonymous")
 	default:
 		if isNavigation(r) {
-			// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- the local stub, never deployed
+			// nosemgrep: go.lang.security.injection.open-redirect.open-redirect
 			http.Redirect(w, r, "/.whisk/login?return="+url.QueryEscape(r.URL.RequestURI()), http.StatusFound)
 			return
 		}
@@ -176,16 +167,16 @@ func (e *edge) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusBadRequest, werrors.New("AUTH_REQUIRED", "The stub was started without --as, so nobody can sign in.", "Restart whisk-stub with --as you@example.com to sign in as that person.", nil))
 		return
 	}
-	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- the local stub serves plain HTTP on the laptop
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: e.stub.sessionValue, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 12 * 3600})
-	// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- the local stub, never deployed
+	// nosemgrep: go.lang.security.injection.open-redirect.open-redirect
 	http.Redirect(w, r, ret, http.StatusSeeOther)
 }
 
 func (e *edge) logout(w http.ResponseWriter, r *http.Request) {
-	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- the local stub serves plain HTTP on the laptop
+	// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
-	// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- the local stub, never deployed
+	// nosemgrep: go.lang.security.injection.open-redirect.open-redirect
 	http.Redirect(w, r, safeReturn(r.URL.Query().Get("return")), http.StatusSeeOther)
 }
 
@@ -199,9 +190,6 @@ func (e *edge) challengePassed(r *http.Request) bool {
 	return payload != "" && e.stub.altcha.verify(payload, time.Now())
 }
 
-// safeReturn keeps return targets on this hostname, as the platform does. A browser reads "/\"
-// as "//" and drops tabs and newlines, so a backslash after the first slash and any control
-// character are refused too.
 func safeReturn(ret string) string {
 	if ret == "" || !strings.HasPrefix(ret, "/") || strings.HasPrefix(ret, "//") || strings.HasPrefix(ret, `/\`) || strings.ContainsFunc(ret, unicode.IsControl) {
 		return "/"
@@ -217,16 +205,8 @@ func stripWhiskHeaders(h http.Header) {
 	}
 }
 
-// hostPrefix binds a cookie to the host that set it. As on the platform edge, every app cookie
-// carries it in the browser and the app sees the name without it (CADDY.md §5.3).
 const hostPrefix = "__Host-"
 
-// bindCookies rewrites each Set-Cookie the app returns into a __Host- cookie: the name gains
-// the prefix, Domain is dropped, the Path becomes / and Secure is added. A cookie without a name
-// and one that would be the platform session are dropped.
-// keepSiteDataLocal drops the "cookies" directive from Clear-Site-Data, and turns "*" into the
-// directives that stay with the app's origin, as the platform's edge does: clearing cookies would
-// clear every app's on the apps domain (CADDY.md §5.3).
 func keepSiteDataLocal(h http.Header) {
 	values := h.Values("Clear-Site-Data")
 	if len(values) == 0 {
@@ -296,8 +276,6 @@ func bindCookies(h http.Header) {
 	}
 }
 
-// quarantineCookies passes the app only its own cookies, without the prefix, and the stub's
-// session, and returns the Set-Cookie values that delete every other cookie the browser sent.
 func quarantineCookies(h http.Header) []string {
 	values := h.Values("Cookie")
 	if len(values) == 0 {
@@ -331,8 +309,6 @@ func quarantineCookies(h http.Header) []string {
 	return clear
 }
 
-// foreignRead is a request that changes nothing, is not a navigation, and came from a page on
-// another site.
 func foreignRead(r *http.Request) bool {
 	if mutating(r.Method) {
 		return false
@@ -341,7 +317,6 @@ func foreignRead(r *http.Request) bool {
 	return (site == "same-site" || site == "cross-site") && mode != "" && mode != "navigate"
 }
 
-// appCookies reports whether the request carries any of the app's own cookies.
 func appCookies(r *http.Request) bool {
 	for _, c := range r.Cookies() {
 		if c.Name != sessionCookie {
@@ -351,7 +326,6 @@ func appCookies(r *http.Request) bool {
 	return false
 }
 
-// cookieToken is a cookie name a Set-Cookie can carry back.
 func cookieToken(s string) bool {
 	if s == "" {
 		return false
@@ -417,8 +391,6 @@ func (s *statusRecorder) Flush() {
 	}
 }
 
-// writeError renders the standard error body: JSON for API clients, a small HTML page for
-// browser navigations, as the platform does.
 func writeError(w http.ResponseWriter, r *http.Request, status int, body werrors.Body) {
 	if r != nil && isNavigation(r) && !strings.Contains(r.Header.Get("Accept"), "application/json") {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

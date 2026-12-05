@@ -17,22 +17,15 @@ import (
 	"github.com/whisk-run/contract/webpush"
 )
 
-// The stub's push notifications: the edge serves Whisk's push scripts and a public key made for
-// this run, so a page turns notifications on as it does on Whisk; the API keeps devices and
-// takes sends with the platform's checks (contract/webpush), and keeps each send instead of
-// delivering it, so an app sends locally without a phone buzzing. GET …/push/sent lists them.
-
-// pushKeep is how many sends the stub keeps.
 const pushKeep = 200
 
-// keptPushDetail says why a kept send's devices show kept.
 const keptPushDetail = "whisk dev kept this notification rather than sending it; on Whisk each device's status moves on as its push service answers"
 
 type pushStore struct {
 	key     string
 	mu      sync.Mutex
 	devices []apitypes.PushDevice
-	ends    map[string]string // device id → endpoint
+	ends    map[string]string
 	sends   []keptPush
 }
 
@@ -56,7 +49,6 @@ func newPushStore() *pushStore {
 	return &pushStore{key: key, ends: map[string]string{}}
 }
 
-// servePush answers the push paths on the edge, as the platform's gate does.
 func (e *edge) servePush(w http.ResponseWriter, r *http.Request) bool {
 	switch r.URL.Path {
 	case webpush.PagePath:
@@ -92,7 +84,6 @@ func pushProblem(w http.ResponseWriter, r *http.Request, p *webpush.Problem) {
 	writeError(w, r, status, werrors.New(p.Code, p.Message, p.Fix, p.Details))
 }
 
-// push answers …/push/devices, …/push/send, …/push/sent and …/push/sends/{id}.
 func (a *api) push(w http.ResponseWriter, r *http.Request, rest string) {
 	if !a.bearerOK(r) {
 		writeError(w, r, 401, authRequired("The push endpoints need the service token.", "Send Authorization: Bearer $WHISK_SERVICE_TOKEN."))
@@ -135,7 +126,6 @@ func (ps *pushStore) addDevice(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 201, ps.keep(in, sub.Endpoint))
 }
 
-// keep adds a device, or moves the one with endpoint to in's person.
 func (ps *pushStore) keep(in apitypes.AddPushDeviceRequest, endpoint string) apitypes.PushDevice {
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
@@ -214,7 +204,6 @@ func (ps *pushStore) send(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, k.PushSent)
 }
 
-// copies is a kept copy for each device of users; the caller holds the lock.
 func (ps *pushStore) copies(users []string, at time.Time) []apitypes.PushDelivery {
 	out := []apitypes.PushDelivery{}
 	for _, d := range ps.devices {

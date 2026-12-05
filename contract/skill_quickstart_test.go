@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// TestSkillQuickStartDeploysFirst holds SKILL.md to getting the person an address before the app
-// is built: the quick start comes before everything else, signs in before it deploys, and
-// deploys the starter before it builds.
 func TestSkillQuickStartDeploysFirst(t *testing.T) {
 	start := strings.Index(Skill, "## Quick start")
 	first := strings.Index(Skill, "## 1. What Whisk is")

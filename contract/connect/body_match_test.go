@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// rpc is Odoo 16 to 18's JSON-RPC with one operation per model and method, matched inside the
-// body as execute_kw names them.
 func rpc() Connection {
 	c := odoo()
 	c.Operations = []Operation{

@@ -8,9 +8,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Every naughty string as a pattern and as a path: a path always matches itself as a pattern,
-// a pattern without * matches only its own path, and nothing takes long, because the edge
-// classifies every request with these patterns.
 func TestNaughtyMatch(t *testing.T) {
 	list := naughty.Strings()
 	for _, s := range list {
@@ -45,8 +42,6 @@ func TestNaughtyMatch(t *testing.T) {
 	}
 }
 
-// A manifest may hold up to 200 characters of ** segments and a request path may be long; the
-// match stays proportional to their product instead of growing with every **.
 func TestNaughtyMatchIsBounded(t *testing.T) {
 	stars := "/" + strings.TrimSuffix(strings.Repeat("**/", 66), "/") + "/x"
 	path := "/" + strings.TrimSuffix(strings.Repeat("a/", 2000), "/")

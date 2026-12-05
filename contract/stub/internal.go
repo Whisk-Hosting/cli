@@ -13,9 +13,6 @@ import (
 	"github.com/whisk-run/contract/webhook"
 )
 
-// internal is the stand-in for the platform's internal listener: everything arriving here is
-// a platform delivery (function runs from the Inngest dev server, webhook deliveries from the
-// stub itself) or an app-to-app call carrying the service token. Identity is service.
 type internal struct {
 	stub  *stub
 	proxy *httputil.ReverseProxy
@@ -50,14 +47,8 @@ func (i *internal) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.logf("internal %s %s -> %d (service, %s) %s", r.Method, r.URL.Path, rec.status, caller, time.Since(start).Round(time.Millisecond))
 }
 
-// stubDeliveryMarker is the private header the stub's own webhook posts carry; it never
-// reaches the app.
 const stubDeliveryMarker = "Whisk-Stub-Delivery"
 
-// stripIdentityHeaders removes every inbound X-Whisk-* header. The platform's own webhook
-// delivery headers and signature survive only on the stub's own posts (ownDelivery); an
-// app-to-app call can never carry them, so a handler that sees them knows the platform sent
-// the request. Job headers are set afresh by jobHeaders from the run body.
 func stripIdentityHeaders(h http.Header, ownDelivery bool) {
 	h.Del(stubDeliveryMarker)
 	for name := range h {
@@ -69,8 +60,6 @@ func stripIdentityHeaders(h http.Header, ownDelivery bool) {
 	}
 }
 
-// jobHeaders sets X-Whisk-Job-Id and X-Whisk-Job-Attempt on function-run requests from the
-// run context the Inngest protocol carries in the body.
 func (i *internal) jobHeaders(r *http.Request) {
 	if r.Method != http.MethodPost || r.URL.Path != i.stub.manifest.Queue.Endpoint {
 		return

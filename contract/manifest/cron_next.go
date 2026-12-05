@@ -6,9 +6,6 @@ import (
 	"time"
 )
 
-// cronSets is a parsed five-field expression: one membership set per field. Day of week 7 is
-// folded to 0. domStar and dowStar record whether the day fields were "*", because standard
-// cron matches a day when either restricted field matches, and both when neither is restricted.
 type cronSets struct {
 	minute, hour, dom, month, dow [64]bool
 	domStar, dowStar              bool
@@ -40,7 +37,6 @@ func fieldSet(spec cronField, field string) [64]bool {
 		step := 1
 		if hasStep {
 			step, _ = strconv.Atoi(stepText)
-			// A step past the field's range fires once; capping it keeps v from overflowing.
 			step = min(step, spec.max+1)
 		}
 		lo, hi := spec.min, spec.max
@@ -76,9 +72,6 @@ func (s cronSets) dayMatches(t time.Time) bool {
 	}
 }
 
-// NextCron returns the first time strictly after `after` at which the expression fires in the
-// given location, and false when the expression is invalid or nothing fires within five years
-// (a day-of-month and month pair that never exists, for example).
 func NextCron(expr string, loc *time.Location, after time.Time) (time.Time, bool) {
 	sets, ok := parseCronSets(expr)
 	if !ok {
@@ -106,15 +99,6 @@ func NextCron(expr string, loc *time.Location, after time.Time) (time.Time, bool
 	return time.Time{}, false
 }
 
-// SpacedCron is the expression run at most once every minMinutes (1 to 60): of the minutes the
-// minute field names, it keeps the first and then each one at least minMinutes after the last
-// kept, and drops any at the end that would come back round too soon before the first of the
-// next hour. With 15, "*/5 * * * *" becomes "0,15,30,45 * * * *"; with 60, "*/10 5-21 * * 1-5"
-// becomes "0 5-21 * * 1-5". The other fields are untouched. changed is false for an expression
-// that is already spaced enough, and for an invalid one, which is returned as it is.
-//
-// A leading "TZ=<zone>" or "CRON_TZ=<zone>", as the workflow SDKs write a time zone into the
-// expression, is kept in front.
 func SpacedCron(expr string, minMinutes int) (spaced string, changed bool) {
 	if minMinutes <= 1 {
 		return expr, false

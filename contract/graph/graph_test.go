@@ -23,8 +23,6 @@ func TestFixturesValid(t *testing.T) {
 	}
 }
 
-// Each invalid fixture carries a first-line comment "# expect: <substring>" that the error
-// must contain, so a fixture cannot fail for the wrong reason.
 func TestFixturesInvalid(t *testing.T) {
 	files, _ := filepath.Glob("../fixtures/graphs/invalid/*.graph.yaml")
 	if len(files) == 0 {

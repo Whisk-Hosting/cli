@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// The lines a diff adds to each file, by their numbers in the file as it is now.
 func TestPatchAdded(t *testing.T) {
 	patch := "diff --git a/src/deals/won.ts b/src/deals/won.ts\nindex 1..2 100644\n--- a/src/deals/won.ts\n+++ b/src/deals/won.ts\n" +
 		"@@ -4,0 +5 @@ export const won\n+tell();\n@@ -9,2 +10,3 @@\n-old();\n-older();\n+one();\n+++two;\n+three();\n" +

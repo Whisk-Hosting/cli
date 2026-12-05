@@ -13,29 +13,17 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The limits of one notification, the same on the platform and in the local stub. Everything
-// in this file is pure and table-tested.
 const (
-	// MaxRecipients is the most people one send names.
-	MaxRecipients = 500
-	// MaxUserKey is the longest key an app may name a person by.
-	MaxUserKey = 200
-	// DefaultTTL is how many seconds a push service keeps a notification for a device that is
-	// off when the send names no ttl; MaxTTL is the most a send may ask, four weeks.
-	DefaultTTL = 24 * 60 * 60
-	MaxTTL     = 28 * 24 * 60 * 60
-	// MaxTitle and MaxBody are the most characters of each.
-	MaxTitle = 200
-	MaxBody  = 1000
-	// MaxPayload is the most bytes of JSON one notification carries to a device. A push
-	// service takes 4096 encrypted bytes; the record's header and tag take 103 of them.
-	MaxPayload = 3800
-	// MaxNotification is the most bytes a send's own fields may take, leaving room for the id
-	// Whisk adds.
+	MaxRecipients   = 500
+	MaxUserKey      = 200
+	DefaultTTL      = 24 * 60 * 60
+	MaxTTL          = 28 * 24 * 60 * 60
+	MaxTitle        = 200
+	MaxBody         = 1000
+	MaxPayload      = 3800
 	MaxNotification = MaxPayload - 64
 )
 
-// Problem is why a request cannot be taken: an error code of errors.md and its words.
 type Problem struct {
 	Code    string
 	Message string
@@ -47,7 +35,6 @@ func invalid(message, fix string) *Problem {
 	return &Problem{Code: "INVALID_REQUEST", Message: message, Fix: fix}
 }
 
-// Notification is what a device is handed and shows (push-sw.js reads it).
 type Notification struct {
 	Title string         `json:"title"`
 	Body  string         `json:"body,omitempty"`
@@ -55,11 +42,9 @@ type Notification struct {
 	Tag   string         `json:"tag,omitempty"`
 	Icon  string         `json:"icon,omitempty"`
 	Data  map[string]any `json:"data,omitempty"`
-	// Send is the send's id, which marks the push as Whisk's.
-	Send string `json:"send"`
+	Send  string         `json:"send"`
 }
 
-// Send is a checked send: who it is for, what each device shows and how it travels.
 type Send struct {
 	Users         []string
 	Notification  Notification
@@ -68,7 +53,6 @@ type Send struct {
 	FallbackEmail string
 }
 
-// CheckUser checks one key an app names a person by.
 func CheckUser(s string) *Problem {
 	if strings.TrimSpace(s) == "" {
 		return invalid("A user key is empty.", "Name each person by the key your app knows them by.")
@@ -80,7 +64,6 @@ func CheckUser(s string) *Problem {
 	return nil
 }
 
-// Recipients reads to, one key or a list, without duplicates and in the order given.
 func Recipients(v any) ([]string, *Problem) {
 	fix := `Send "to" as the key your app knows the person by (X-Whisk-User-Id for Whisk's sign-in), or a list of them.`
 	var raw []string
@@ -119,7 +102,6 @@ func Recipients(v any) ([]string, *Problem) {
 	return out, nil
 }
 
-// CheckSend checks a send and what each device is handed.
 func CheckSend(in apitypes.SendPushRequest) (Send, *Problem) {
 	to, p := Recipients(in.To)
 	if p != nil {
@@ -170,8 +152,6 @@ func CheckSend(in apitypes.SendPushRequest) (Send, *Problem) {
 	return out, nil
 }
 
-// openURL is where a tap goes, or an icon is read from: a path on the address the person turned
-// notifications on at, which the service worker resolves, or a full https URL.
 func openURL(v string) (string, *Problem) {
 	if v == "" {
 		return "", nil
@@ -193,7 +173,6 @@ func openURL(v string) (string, *Problem) {
 	return v, nil
 }
 
-// Urgency is the Urgency header for an urgency a send asked for (RFC 8030 §5.3); "" is normal.
 func Urgency(v string) (string, bool) {
 	switch v {
 	case "":
@@ -204,8 +183,6 @@ func Urgency(v string) (string, bool) {
 	return "", false
 }
 
-// services are the push services browsers use, by the end of their host. A subscription naming
-// any other host is refused, so Whisk never posts to an address an app chose.
 var services = []struct{ suffix, name string }{
 	{"fcm.googleapis.com", "google"},
 	{"android.googleapis.com", "google"},
@@ -214,8 +191,6 @@ var services = []struct{ suffix, name string }{
 	{"notify.windows.com", "microsoft"},
 }
 
-// Service names the push service an endpoint belongs to: an https URL on the default port whose
-// host is one of the known services or below one.
 func Service(endpoint string) (string, bool) {
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || u.Host == "" {
@@ -230,16 +205,12 @@ func Service(endpoint string) (string, bool) {
 	return "", false
 }
 
-// Subscription is a device's push endpoint and keys, decoded.
 type Subscription struct {
 	Endpoint string
-	// P256DH is the browser's public key, 65 bytes; Auth its 16-byte secret.
-	P256DH []byte
-	Auth   []byte
+	P256DH   []byte
+	Auth     []byte
 }
 
-// CheckSubscription checks a subscription as a browser gave it: an https endpoint on a known
-// push service, a P-256 public key and a 16-byte auth secret, both base64url.
 func CheckSubscription(endpoint, p256dh, auth string) (Subscription, *Problem) {
 	bad := func(message string) (Subscription, *Problem) {
 		return Subscription{}, &Problem{Code: "PUSH_SUBSCRIPTION_INVALID", Message: message,
@@ -265,7 +236,6 @@ func CheckSubscription(endpoint, p256dh, auth string) (Subscription, *Problem) {
 	return Subscription{Endpoint: endpoint, P256DH: pub, Auth: secret}, nil
 }
 
-// unb64 reads base64url with or without padding, as browsers differ.
 func unb64(s string) ([]byte, error) {
 	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
 }

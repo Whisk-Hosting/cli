@@ -16,33 +16,22 @@ import (
 	"github.com/whisk-run/contract/status"
 )
 
-// TypeScript is this package's wire types as TypeScript: every type in this package, the statuses
-// it carries from contract/status and the error body, written from the Go types by reflection so
-// the two cannot disagree.
 func TypeScript() (string, error) { return render(wireTypes(), enumSets(), "") }
 
-// Enum is a named string type and every value it takes, for TypeScriptWith.
 type Enum struct {
 	typ reflect.Type
 	set enumSet
 }
 
-// EnumOf lists a named string type's values for TypeScriptWith: name is its TypeScript type and
-// list the const array holding the values.
 func EnumOf[T ~string](name, list string, values ...T) Enum {
 	t, e := enumOf(name, list, values...)
 	return Enum{typ: t, set: e}
 }
 
-// Type is the Go type an Enum lists.
 func (e Enum) Type() reflect.Type { return e.typ }
 
-// Values are the values an Enum lists, in order.
 func (e Enum) Values() []string { return append([]string(nil), e.set.values...) }
 
-// TypeScriptWith is TypeScript followed by more wire types: those of a package that builds on
-// this one, each a zero struct value, with the named strings they add. regen is the command that
-// writes the file again, named in its header. Pure.
 func TypeScriptWith(regen string, types []any, extra []Enum) (string, error) {
 	all := enumSets()
 	for _, e := range extra {
@@ -54,17 +43,13 @@ func TypeScriptWith(regen string, types []any, extra []Enum) (string, error) {
 	return render(append(wireTypes(), types...), all, regen)
 }
 
-// typeParam stands for a generic type's parameter while the generic is rendered.
 type typeParam struct{}
 
-// generic is a generic type rendered once with typeParam for its parameter.
 type generic struct {
 	name, param string
 	sample      any
 }
 
-// enumSet is a named string type and every value it takes. list names a TypeScript const array
-// holding the values; the type is the union of its members.
 type enumSet struct {
 	name, list string
 	values     []string
@@ -78,9 +63,6 @@ func enumOf[T ~string](name, list string, values ...T) (reflect.Type, enumSet) {
 	return reflect.TypeFor[T](), enumSet{name: name, list: list, values: out}
 }
 
-// baseEnums is the named string types the wire types use, with those other files add
-// (addEnum) making enumSets. A type missing from them is an error, so a new one is never written
-// out as a bare string.
 var baseEnums = func() map[reflect.Type]enumSet {
 	m := map[reflect.Type]enumSet{}
 	add := func(t reflect.Type, e enumSet) { m[t] = e }
@@ -165,9 +147,6 @@ var baseEnums = func() map[reflect.Type]enumSet {
 	return m
 }()
 
-// baseWire is the types written out first, in order: the generics, then the structs by name. Body and
-// Detail are contract/errors' error body and its inner object, named ErrorBody and ErrorDetail as
-// the dashboard reads them.
 var baseWire = []any{
 	generic{name: "Page", param: "T", sample: Page[typeParam]{}},
 	generic{name: "List", param: "T", sample: List[typeParam]{}},
@@ -184,24 +163,19 @@ var baseWire = []any{
 	GroupRequest{}, GroupMembersRequest{}, CreateAppRequest{}, PatchAppRequest{}, AlwaysOnRequest{}, AlwaysOnResult{}, RenameAppRequest{}, ValidateRequest{},
 	AccessRequest{}, CreateDeployRequest{}, RollbackWithDataRequest{}, DeclareSecretRequest{}, SecretValueRequest{},
 	RollbackSecretRequest{}, SecretPreviewsRequest{}, ShareSecretRequest{}, SharedSecret{}, DomainRequest{}, DeployKeyResponse{}, DeviceApproveRequest{},
-	// feedback.go
 	OwnFeedback{}, OwnFeedbackPage{}, FeedbackReceipt{},
-	// billing.go
 	Plan{}, PricingRow{}, Pricing{}, Invoice{}, NextInvoice{}, Card{}, Trial{}, FreeApp{}, BillingPrivate{}, PlanNext{}, Billing{}, BillingHosting{}, BillingComp{}, BillingPromoted{}, BillingReferrals{}, BillingLicence{},
 	PlanCheckout{}, PlanQuote{}, PayPage{}, PostalAddress{}, CustomerDetails{}, CustomerTaxID{},
 	PayDetails{}, PayStep{},
-	// workflows.go, with contract/graph's step graph
 	named{"Graph", graph.Graph{}}, named{"GraphStep", graph.Step{}},
 	Run{}, RunStep{}, Parked{}, RunsHold{}, RunList{}, WorkflowFunction{}, Trigger{}, Drift{},
 	FunctionGraph{}, Approval{},
-	// org.go
 	DeletedApp{}, Branch{}, StartPreviewRequest{}, StartedPreview{}, OrgDomain{}, OrgDomainApp{},
 	OrgDomainRequest{}, MintedToken{}, Demo{}, DemoRequest{}, DemoPeopleRequest{}, DemoPerson{}, DemoCopy{}, DemoOffer{}, DemoBusiness{}, DemoCopyRequest{}, NewDemoBusiness{},
 	OrgSettings{}, SSOSettings{}, LogHiding{}, DNSRecord{}, OrgSettingsRequest{}, SSORequest{},
 	Preferences{}, Trust{}, TrustBackups{}, TrustAccess{}, TrustStatus{}, Export{},
 	AccountExport{}, ExportProfile{}, ExportMembership{}, ExportSession{}, ExportPasskey{},
 	ExportToken{}, ExportAuditEvent{}, ExportFeedback{}, LastOwnerOrg{}, PersonRequest{}, PersonRequestAnswer{},
-	// data.go
 	EmailDomain{}, EmailAttachment{}, EmailStatus{}, EmailSend{}, EmailSendEvent{}, EmailProviderRequest{}, EmailProviderSet{}, StorageInfo{}, StorageProviderRequest{},
 	StorageProviderSet{}, AppStorage{}, Upload{}, UploadMedia{}, UploadImage{}, MediaLink{},
 	MediaLinks{}, MediaLinkKey{}, PackageFinding{},
@@ -213,28 +187,22 @@ var baseWire = []any{
 	TraceSummary{}, TraceUsage{}, TraceList{}, TraceSpan{}, TraceEvent{}, TraceDetail{}, Customer{},
 	CustomerList{}, WebhookSource{}, WebhookEvent{}, DeliveryError{},
 	Inbox{}, InboxDomain{}, InboxDomainRequest{}, InboxMessage{},
-	// integrations.go
 	CdnHostname{}, AppCdn{}, CdnPurgeRequest{}, CdnPurge{},
-	// connections.go, with contract/connect's summary
 	named{"ConnectionSummary", connect.Summary{}}, named{"ConnectionOperationSummary", connect.SummaryOperation{}},
 	named{"ConnectionSecretUse", connect.Use{}}, named{"ConnectionOperation", connect.Operation{}}, GrantNeeded{}, GrantAI{}, ConnectionGrant{}, Connection{}, ConnectionKeypair{},
 	named{"ConnectionAISummary", connect.AISummary{}}, named{"ConnectionAIPart", connect.AIPart{}}, ConnectionAI{}, AIWindow{}, AIUnreadable{},
 	named{"SpendCap", connect.SpendCap{}}, GrantConnectionRequest{}, SpendCapRequest{}, ConnectionLimitsRequest{}, ConnectionStateRequest{}, ConnectionsChanged{},
 	named{"ConnectionSignInSummary", connect.SignInSummary{}}, ConnectionSignIn{}, SignInRequest{}, SignInStart{},
-	// grants.go
 	GrantRef{}, KeyValue{}, ApproveDeployRequest{}, ApprovedDeploy{}, ConfirmCodeRequest{}, ConfirmCode{}, ConfirmRequest{}, Confirmed{},
 	GitHubRepo{}, GitHubInstallation{}, GitHubOverview{},
 	GitHubBranch{}, GitHubLink{},
 }
 
-// named writes a struct from outside this package under another name.
 type named struct {
 	name   string
 	sample any
 }
 
-// render is pure: the TypeScript for types and the enums they use, or why it cannot be written.
-// regen, when given, is the command the header names for writing the file again.
 func render(types []any, enums map[reflect.Type]enumSet, regen string) (string, error) {
 	r := renderer{enums: enums, names: map[reflect.Type]string{}}
 	for _, t := range types {
@@ -282,7 +250,6 @@ func render(types []any, enums map[reflect.Type]enumSet, regen string) (string, 
 	return b.String(), nil
 }
 
-// headerFor is the generated file's opening comment, naming regen when it is given.
 func headerFor(regen string) string {
 	out := "// Generated from the Go wire types; do not edit."
 	if regen != "" {
@@ -296,7 +263,6 @@ type renderer struct {
 	names map[reflect.Type]string
 }
 
-// enumsUsed is every enum the types reach, in the order first met.
 func (r renderer) enumsUsed(types []any) []enumSet {
 	var out []enumSet
 	seen := map[reflect.Type]bool{}
@@ -339,7 +305,6 @@ var (
 	rawType   = reflect.TypeFor[json.RawMessage]()
 )
 
-// object is a struct as a TypeScript object type, its fields in Go's order.
 func (r renderer) object(t reflect.Type, param string) (string, error) {
 	fields, err := r.fields(t, param)
 	if err != nil {
@@ -368,7 +333,6 @@ func (r renderer) fields(t reflect.Type, param string) ([]string, error) {
 			if err != nil {
 				return nil, err
 			}
-			// A field of t's own hides the embedded one of the same name, as encoding/json does.
 			out = append(out, slices.DeleteFunc(inner, func(line string) bool { return own[fieldName(line)] })...)
 			continue
 		}
@@ -398,7 +362,6 @@ func (r renderer) fields(t reflect.Type, param string) ([]string, error) {
 	return out, nil
 }
 
-// expr is a field's type as a TypeScript type expression.
 func (r renderer) expr(t reflect.Type, param string) (string, error) {
 	if t == paramType && param != "" {
 		return param, nil
@@ -469,8 +432,6 @@ func trimEach(lines []string) []string {
 	return out
 }
 
-// more holds the wire types and enums other files of the package add (more.addWire, addEnum), so a
-// file of new types adds itself without editing the lists above.
 var more = &additions{enums: map[reflect.Type]enumSet{}}
 
 type additions struct {
@@ -479,8 +440,6 @@ type additions struct {
 	enums map[reflect.Type]enumSet
 }
 
-// addWire adds wire types after those listed above. A file calls it in a package-level
-// declaration, `var _ = more.addWire(…)`.
 func (a *additions) addWire(types ...any) struct{} {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -488,7 +447,6 @@ func (a *additions) addWire(types ...any) struct{} {
 	return struct{}{}
 }
 
-// addEnum adds a named string type's values, as enumOf gives them.
 func (a *additions) addEnum(t reflect.Type, e enumSet) struct{} {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -496,14 +454,12 @@ func (a *additions) addEnum(t reflect.Type, e enumSet) struct{} {
 	return struct{}{}
 }
 
-// wireTypes is every type written out, in order: those listed above, then those added.
 func wireTypes() []any {
 	more.mu.Lock()
 	defer more.mu.Unlock()
 	return append(slices.Clone(baseWire), more.wire...)
 }
 
-// enumSets is every named string type the wire types use.
 func enumSets() map[reflect.Type]enumSet {
 	more.mu.Lock()
 	defer more.mu.Unlock()
@@ -512,7 +468,6 @@ func enumSets() map[reflect.Type]enumSet {
 	return all
 }
 
-// ownJSONNames are the JSON names of t's own fields, not those of a struct it embeds. Pure.
 func ownJSONNames(t reflect.Type) map[string]bool {
 	out := map[string]bool{}
 	for i := range t.NumField() {
@@ -529,15 +484,11 @@ func ownJSONNames(t reflect.Type) map[string]bool {
 	return out
 }
 
-// fieldName is the name a rendered field line declares: "  name?: string;" is name. Pure.
 func fieldName(line string) string {
 	name, _, _ := strings.Cut(strings.TrimSpace(line), ":")
 	return strings.TrimSuffix(name, "?")
 }
 
-// deploySets is the sets of deploy statuses a client decides by, written from the same rules the
-// platform uses (status.Deploy), so a page never keeps a list of its own: the statuses a deploy
-// ends at, and the steps of the pipeline in the order a deploy takes them, ending live.
 func deploySets() string {
 	list := func(name string, values []status.Deploy) string {
 		quoted := make([]string, len(values))

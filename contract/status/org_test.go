@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// An app's status follows its latest event (App.Follows): one that happened before the event
-// the status was decided by changes nothing, and nothing moves a deleted app.
 func TestAppFollows(t *testing.T) {
 	at := time.Unix(1_800_000_000, 0)
 	for _, c := range []struct {
@@ -34,8 +32,6 @@ func TestAppFollows(t *testing.T) {
 	}
 }
 
-// A node's status after each thing that happens to it (NextNode): whether it answers and whether
-// an operator is draining it are kept apart.
 func TestNextNode(t *testing.T) {
 	draining := NodeFacts{Draining: true}
 	for _, c := range []struct {

@@ -20,33 +20,23 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// Options is how Check runs. The zero value checks the working tree against HEAD with the
-// public registries and a week's wait.
 type Options struct {
-	// Dir is the repository; empty is the current directory.
-	Dir string
-	// Base is the commit the change is measured from; empty is HEAD.
-	Base string
-	// Head is the commit holding the change; empty is the working tree, untracked files included.
-	Head string
-	Days int
-	Now  time.Time
-	// The registries, each without a trailing slash; empty is the public one.
+	Dir                string
+	Base               string
+	Head               string
+	Days               int
+	Now                time.Time
 	NPM, GoProxy, PyPI string
 	Client             *http.Client
-	// Cache keeps the publish times already read; a version's never changes. Nil reads each.
-	Cache *Cache
+	Cache              *Cache
 }
 
-// Cache is the publish times a long-lived caller has read, by AgeKey, up to a size: a deploy
-// asks only for versions no earlier deploy asked for.
 type Cache struct {
 	mu   sync.Mutex
 	seen map[string]time.Time
 	max  int
 }
 
-// NewCache keeps up to max publish times; past that it starts again from empty.
 func NewCache(max int) *Cache { return &Cache{seen: map[string]time.Time{}, max: max} }
 
 func (c *Cache) get(k string) (time.Time, bool) {
@@ -71,15 +61,12 @@ func (c *Cache) put(k string, t time.Time) {
 	c.seen[k] = t
 }
 
-// Result is what a check found.
 type Result struct {
 	Added    []Package `json:"added"`
 	Problems []Problem `json:"problems"`
 	Days     int       `json:"days"`
 }
 
-// Check reads the lockfiles at Base and at Head, asks the registries when each added version was
-// published, and decides (Decide).
 func Check(ctx context.Context, o Options) (Result, error) {
 	if o.Days <= 0 {
 		o.Days = DefaultDays
@@ -87,8 +74,6 @@ func Check(ctx context.Context, o Options) (Result, error) {
 	if o.Now.IsZero() {
 		o.Now = time.Now()
 	}
-	// Paths are the repository's, wherever in it the check starts; a bare repository has no
-	// top level and is already its own.
 	bare, err := git(ctx, o.Dir, "rev-parse", "--is-bare-repository")
 	if err != nil {
 		return Result{}, err
@@ -147,8 +132,6 @@ func parseAll(files map[string][]byte) ([]Package, error) {
 	return out, nil
 }
 
-// treeFiles is every file the filter keeps, at a commit, or in the working tree when rev is
-// empty (tracked and untracked files git does not ignore).
 func treeFiles(ctx context.Context, dir, rev string, keep func(string) bool) (map[string][]byte, error) {
 	var list []byte
 	var err error
@@ -169,7 +152,7 @@ func treeFiles(ctx context.Context, dir, rev string, keep func(string) bool) (ma
 		if rev == "" {
 			b, err = os.ReadFile(filepath.Join(dir, filepath.FromSlash(p)))
 			if os.IsNotExist(err) {
-				continue // deleted in the working tree, still in the index
+				continue
 			}
 		} else {
 			b, err = git(ctx, dir, "show", rev+":"+p)
@@ -193,8 +176,6 @@ func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// Ages asks each ecosystem's registry when the packages were published, eight at a time. A
-// package whose answer could not be read carries why, and Decide refuses it.
 func Ages(ctx context.Context, o Options, ps []Package) map[string]Age {
 	client := o.Client
 	if client == nil {
@@ -208,7 +189,6 @@ func Ages(ctx context.Context, o Options, ps []Package) map[string]Age {
 	}
 	npm, goproxy, pypi := reg(o.NPM, "https://registry.npmjs.org"), reg(o.GoProxy, "https://proxy.golang.org"), reg(o.PyPI, "https://pypi.org")
 
-	// npm answers every version of a package in one document, so each name is asked once.
 	type ask struct {
 		eco, name string
 		versions  []string
@@ -331,14 +311,11 @@ func goTime(ctx context.Context, client *http.Client, proxy, module, version str
 	}
 	err := getJSON(ctx, client, proxy+"/"+goEscape(module)+"/@v/"+goEscape(version)+".info", &info)
 	if err == nil && info.Time.IsZero() {
-		// Some hosts (buf.build's generated modules) give the proxy no time; a pseudo-version
-		// carries its commit's, the best there is.
 		info.Time = PseudoTime(version)
 	}
 	return info.Time, err
 }
 
-// goEscape is the module proxy's case encoding: each capital letter as ! and its lower case.
 func goEscape(s string) string {
 	var b strings.Builder
 	for _, r := range s {
@@ -360,7 +337,6 @@ func pypiTime(ctx context.Context, client *http.Client, index, name, version str
 	if err := getJSON(ctx, client, index+"/pypi/"+url.PathEscape(name)+"/"+url.PathEscape(version)+"/json", &doc); err != nil {
 		return time.Time{}, err
 	}
-	// A version's files can go up over hours; the first is when it was published.
 	var first time.Time
 	for _, u := range doc.URLs {
 		if !u.Uploaded.IsZero() && (first.IsZero() || u.Uploaded.Before(first)) {

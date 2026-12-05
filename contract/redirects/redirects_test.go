@@ -203,8 +203,6 @@ func TestParseFile(t *testing.T) {
 	}
 }
 
-// Ten thousand rules compile and answer a request in microseconds: the edge runs Match on
-// every request to an app with redirects.
 func BenchmarkMatch(b *testing.B) {
 	rules := make([]Rule, 0, MaxRules)
 	for i := range MaxRules / 2 {

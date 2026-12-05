@@ -9,34 +9,16 @@ import (
 	"unicode/utf8"
 )
 
-// AmbiguousBodyError is a call whose JSON body could be read two ways at a pointer an operation
-// matches on: an object names the key twice, or the key or the string there is not text every
-// reader decodes alike. The broker passes such a body on as the app wrote it, so it sends none
-// that another reader could take differently from what was matched.
 type AmbiguousBodyError struct{ Pointer string }
 
 func (e *AmbiguousBodyError) Error() string {
 	return "the body can be read two ways at " + e.Pointer
 }
 
-// maxScanDepth is how deep a body's arrays and objects may nest, the depth encoding/json reads.
 const maxScanDepth = 10000
 
-// maxScanString is the longest key or string kept while scanning: anything longer equals no
-// pointer token and no string an operation matches on (a pointer is 200 characters at most, a
-// matched string MaxBodyMatch).
 const maxScanString = 1024
 
-// ScanBody reads r to its end as exactly one JSON document and returns the string at each of
-// pointers that holds one, keyed by the pointer as written. It keeps nothing else of the body:
-// what it needs is a fixed amount of memory whatever the body's size, so a body is checked as
-// it streams past (BROKER.md §2, "Bodies").
-//
-// It is stricter than a decoder, because the bytes it passes are sent on unchanged and the
-// outside system reads them with a parser of its own. A body is refused as ErrBodyNotJSON when
-// it is not one RFC 8259 document in valid UTF-8, and as an AmbiguousBodyError when an object on
-// the way to a pointer names that pointer's key twice, or a key or string there holds half of a
-// surrogate pair. Keys repeated elsewhere are no part of what was matched and pass.
 func ScanBody(r io.Reader, pointers []string) (map[string]string, error) {
 	root := &scanNode{}
 	for _, p := range pointers {
@@ -65,13 +47,11 @@ func ScanBody(r io.Reader, pointers []string) (map[string]string, error) {
 		return s.found, nil
 	}
 	if err == nil {
-		return nil, ErrBodyNotJSON // something after the document
+		return nil, ErrBodyNotJSON
 	}
 	return nil, err
 }
 
-// scanNode is one place on the way to a pointer: its children by key or index, and the pointer
-// that ends here.
 type scanNode struct {
 	children map[string]*scanNode
 	leaf     string
@@ -84,13 +64,11 @@ type scanner struct {
 	buf   []byte
 }
 
-// errRead keeps a failed read of the body apart from a body that is not JSON.
 type errRead struct{ err error }
 
 func (e errRead) Error() string { return e.err.Error() }
 func (e errRead) Unwrap() error { return e.err }
 
-// byte reads one byte; the end of the body inside a value is not JSON.
 func (s *scanner) byte() (byte, error) {
 	c, err := s.r.ReadByte()
 	if errors.Is(err, io.EOF) {
@@ -102,7 +80,6 @@ func (s *scanner) byte() (byte, error) {
 	return c, nil
 }
 
-// next is the next byte that is not white space, or io.EOF at the body's end.
 func (s *scanner) next() (byte, error) {
 	for {
 		c, err := s.r.ReadByte()
@@ -118,7 +95,6 @@ func (s *scanner) next() (byte, error) {
 	}
 }
 
-// token is next inside a value, where the body's end is not JSON.
 func (s *scanner) token() (byte, error) {
 	c, err := s.next()
 	if errors.Is(err, io.EOF) {
@@ -163,7 +139,6 @@ func (s *scanner) valueFrom(c byte, n *scanNode, depth int) error {
 	return ErrBodyNotJSON
 }
 
-// errHalfPair is a string kept for matching that holds half of a surrogate pair.
 var errHalfPair = errors.New("half of a surrogate pair")
 
 func ambiguousAt(err error, n *scanNode) error {
@@ -186,7 +161,6 @@ func (s *scanner) literal(rest string) error {
 	return nil
 }
 
-// peek is the next byte without taking it; ok is false at the body's end.
 func (s *scanner) peek() (byte, bool, error) {
 	b, err := s.r.Peek(1)
 	if err == io.EOF {
@@ -198,7 +172,6 @@ func (s *scanner) peek() (byte, bool, error) {
 	return b[0], true, nil
 }
 
-// digits takes a run of digits and reports how many.
 func (s *scanner) digits() (int, error) {
 	n := 0
 	for {
@@ -214,7 +187,6 @@ func (s *scanner) digits() (int, error) {
 	}
 }
 
-// number takes a number whose first byte, c, is read: -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
 func (s *scanner) number(c byte) error {
 	if c == '-' {
 		var err error
@@ -233,7 +205,7 @@ func (s *scanner) number(c byte) error {
 	if c, ok, err := s.peek(); err != nil {
 		return err
 	} else if ok && c >= '0' && c <= '9' {
-		return ErrBodyNotJSON // a digit after a leading zero
+		return ErrBodyNotJSON
 	}
 	if err := s.fraction(); err != nil {
 		return err
@@ -241,7 +213,6 @@ func (s *scanner) number(c byte) error {
 	return s.exponent()
 }
 
-// fraction takes a number's fraction where there is one.
 func (s *scanner) fraction() error {
 	c, ok, err := s.peek()
 	if err != nil || !ok || c != '.' {
@@ -254,7 +225,6 @@ func (s *scanner) fraction() error {
 	return nil
 }
 
-// exponent takes a number's exponent where there is one.
 func (s *scanner) exponent() error {
 	c, ok, err := s.peek()
 	if err != nil || !ok || (c != 'e' && c != 'E') {
@@ -314,8 +284,6 @@ func (s *scanner) object(n *scanNode, depth int) error {
 	}
 }
 
-// member takes one key and its value, the key's opening quote read. A key the pointers follow
-// may appear once.
 func (s *scanner) member(n *scanNode, seen map[string]bool, depth int) error {
 	tracked := n != nil && len(n.children) > 0
 	key, whole, err := s.str(tracked)
@@ -376,10 +344,6 @@ func (s *scanner) array(n *scanNode, depth int) error {
 	}
 }
 
-// str takes a string whose opening quote is read. With keep it returns the string decoded, and
-// whole is false when it is longer than maxScanString (it then equals nothing matched); without
-// keep it only checks it. Half of a surrogate pair is errHalfPair in a kept string and passes in
-// any other, where no decision rests on it.
 func (s *scanner) str(keep bool) (string, bool, error) {
 	s.buf = s.buf[:0]
 	whole := true
@@ -421,8 +385,6 @@ func (s *scanner) str(keep bool) (string, bool, error) {
 	}
 }
 
-// utf8 takes the rest of a UTF-8 sequence whose first byte is c, and refuses one that is not
-// valid: readers differ in what they make of it.
 func (s *scanner) utf8(c byte) ([]byte, error) {
 	size := 0
 	switch {
@@ -450,7 +412,6 @@ func (s *scanner) utf8(c byte) ([]byte, error) {
 	return seq, nil
 }
 
-// escape takes an escape whose backslash is read and returns the character it names.
 func (s *scanner) escape(keep bool) (rune, error) {
 	c, err := s.byte()
 	if err != nil {
@@ -480,8 +441,6 @@ func (s *scanner) escape(keep bool) (rune, error) {
 	if !utf16.IsSurrogate(r) {
 		return r, nil
 	}
-	// A high half is one character with the low half that follows it; anything else is half a
-	// pair, which each reader replaces or refuses in its own way.
 	if b, err := s.r.Peek(2); err == nil && b[0] == '\\' && b[1] == 'u' {
 		if b6, err := s.r.Peek(6); err == nil {
 			if lo, ok := hex4(b6[2:]); ok {

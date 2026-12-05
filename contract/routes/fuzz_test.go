@@ -7,9 +7,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// FuzzMatch checks the route glob against a plain reference (docs/HARNESS.md §8.3): a pattern
-// without * matches exactly its own path, "/**" matches everything, a trailing slash never
-// changes the answer, and a pattern always matches the path it spells when * stands for itself.
 func FuzzMatch(f *testing.F) {
 	for _, p := range []string{"/", "/**", "/api/*", "/a/**/b", "/*.css", "/reports/*/pdf"} {
 		f.Add(p, "/api/x")
@@ -38,7 +35,6 @@ func FuzzMatch(f *testing.F) {
 		if MatchAny([]string{pattern, "/**"}, path) != true {
 			t.Fatalf("MatchAny missed /**")
 		}
-		// Every segment as * matches any path with the same number of non-empty segments.
 		segs := segments(path)
 		star := make([]string, len(segs))
 		empty := false

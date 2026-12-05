@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The app demos routes.
 var (
 	GetDemo          = New[None, apitypes.Demo]("GET /v1/orgs/{org}/apps/{app}/demo")
 	SetDemo          = New[apitypes.DemoRequest, apitypes.Demo]("PUT /v1/orgs/{org}/apps/{app}/demo")

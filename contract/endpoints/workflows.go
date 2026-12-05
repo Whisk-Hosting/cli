@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The workflows routes.
 var (
 	GetRun           = New[None, apitypes.Run]("GET /v1/orgs/{org}/apps/{app}/runs/{id}")
 	ReplayRun        = New[None, apitypes.Run]("POST /v1/orgs/{org}/apps/{app}/runs/{id}/replay")
@@ -18,7 +17,6 @@ var (
 	_ = public.Add(GetRun, ReplayRun, CancelRun, RunCron, OrgRuns, ListFunctions, GetFunctionGraph, EnqueueEvent)
 )
 
-// OrgRunsQuery is what OrgRuns reads from the query.
 type OrgRunsQuery struct {
 	Cursor   string `query:"cursor"`
 	Function string `query:"function"`

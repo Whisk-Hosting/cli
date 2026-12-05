@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// A naughty code is not in the catalogue, and an error body built from naughty text is valid
-// JSON that reads back as what was written.
 func TestNaughtyCatalogue(t *testing.T) {
 	codes := map[string]bool{}
 	for _, c := range Codes() {

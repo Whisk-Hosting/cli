@@ -28,7 +28,6 @@ webhooks:
   - { name: legacy, preset: token, handler: /hooks/legacy, handshake: { query: validationToken } }
 `
 
-// echoApp stands in for a template: it echoes the X-Whisk-* headers it received as JSON.
 func echoApp(t *testing.T, seen chan<- http.Header) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if seen != nil {
@@ -197,8 +196,6 @@ func TestInternalServiceIdentity(t *testing.T) {
 	if rec.Code != 200 || out["X-Whisk-Service-App"] != s.appID {
 		t.Fatalf("app-to-app: %d %v", rec.Code, out)
 	}
-	// An app-to-app call cannot carry the platform's delivery headers: they are stripped, and
-	// the stub's own private marker never reaches the app.
 	forged := map[string]string{"Authorization": "Bearer whsk_service_test", "X-Whisk-Webhook-Id": "01FAKE", "X-Whisk-Delivery-Signature": "v1=00", stubDeliveryMarker: "guess"}
 	rec, out = get(t, in, "POST", "/hooks/stripe", forged, "{}")
 	if rec.Code != 200 || out["X-Whisk-Webhook-Id"] != "" || out["X-Whisk-Delivery-Signature"] != "" || out["X-Whisk-Service-App"] != s.appID {
@@ -215,7 +212,6 @@ func TestWebhookIngress(t *testing.T) {
 	app := echoApp(t, seen)
 	defer app.Close()
 	s := newTestStub(t, app)
-	// The stub delivers through its internal listener; point it at a real one.
 	internalSrv := httptest.NewServer(newInternal(s))
 	defer internalSrv.Close()
 	s.internalURL = internalSrv.URL
@@ -321,7 +317,6 @@ func TestQueueAndApprovals(t *testing.T) {
 		t.Fatalf("enqueue: %d %v %v", rec.Code, out, received)
 	}
 
-	// An approval request passing through the inngest proxy is recorded.
 	reqBody := `{"name":"whisk/approval.requested","data":{"approval_id":"run1:request-approval","to":"owner","title":"PO 1","data":{"po":1},"run_id":"run1","function":"po-approval"}}`
 	rec, _ = get(t, a, "POST", "/e/k", nil, reqBody)
 	if rec.Code != 200 {
@@ -379,8 +374,6 @@ func TestULID(t *testing.T) {
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
-// The stub edge passes the app only its own cookies, as the platform edge does: in the browser
-// each carries the __Host- prefix, and everything else is kept from the app and deleted.
 func TestStubQuarantinesCookies(t *testing.T) {
 	h := http.Header{}
 	h.Add("Cookie", "planted=1; __Host-sid=mine; "+sessionCookie+"=sess")

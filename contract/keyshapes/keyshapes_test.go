@@ -3,7 +3,6 @@ package keyshapes
 import "testing"
 
 func TestTextMasksLiveCredentialsAndLeavesTheRest(t *testing.T) {
-	// The keys are written in two parts, so this file holds nothing a secret scanner reads as one.
 	testKey := "test key sk_test_" + "51HxQ2eZvKYlo2C0aBcDeFgHiJ stays"
 	publishable := "publishable pk_live_" + "51HxQ2eZvKYlo2C0aBcDeFgHiJ stays"
 	cases := []struct{ in, want string }{

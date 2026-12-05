@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// A request with a naughty method, URI, body or token verifies exactly when it is the request
-// that was signed; a naughty header is refused with one of the stated reasons.
 func TestNaughtySignatures(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(nil)
 	if err != nil {

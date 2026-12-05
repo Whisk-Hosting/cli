@@ -1,12 +1,5 @@
 //whisk:pure
 
-// Package supply is the wait on new package versions: a version a change adds to a lockfile must
-// have been published for a week before it lands, must come from its ecosystem's registry, and
-// (on npm) must carry the hash the install checks. A poisoned release is usually found and pulled
-// within hours or days of going up; a week's wait means Whisk, its products and any app that runs
-// the check take a version only once others have had it in their hands. This file is the pure
-// half, table-tested: reading lockfiles, what a change adds, and the decision. check.go is the
-// shell that reads git and the registries.
 package supply
 
 import (
@@ -20,20 +13,16 @@ import (
 	"time"
 )
 
-// The ecosystems, as OSV names them.
 const (
 	NPM  = "npm"
 	Go   = "Go"
 	PyPI = "PyPI"
 )
 
-// DefaultDays is how long a version waits after it is published.
 const DefaultDays = 7
 
-// AllowDir holds the exceptions, one file each (Allowed).
 const AllowDir = ".whisk/new-packages"
 
-// The codes a problem carries (contract/errors.md).
 const (
 	CodeTooNew     = "PACKAGE_TOO_NEW"
 	CodeSource     = "PACKAGE_SOURCE_UNTRUSTED"
@@ -41,23 +30,17 @@ const (
 	CodeAgeUnknown = "PACKAGE_AGE_UNKNOWN"
 )
 
-// Package is one version a lockfile installs.
 type Package struct {
 	Ecosystem string `json:"ecosystem"`
 	Name      string `json:"name"`
 	Version   string `json:"version"`
-	// Source is where it is fetched from when that is not the ecosystem's registry: a git
-	// address, a URL or a path. Empty for the registry.
-	Source string `json:"source,omitempty"`
-	// NoHash is an npm entry without the integrity hash npm checks the download against.
-	NoHash   bool   `json:"no_hash,omitempty"`
-	Lockfile string `json:"lockfile"`
+	Source    string `json:"source,omitempty"`
+	NoHash    bool   `json:"no_hash,omitempty"`
+	Lockfile  string `json:"lockfile"`
 }
 
-// Key is the package's name and version, the way an exception names it.
 func (p Package) Key() string { return p.Name + "@" + p.Version }
 
-// IsLockfile is whether the file at the path is a lockfile the check reads.
 func IsLockfile(p string) bool {
 	switch path.Base(p) {
 	case "package-lock.json", "go.sum", "go.work.sum", "uv.lock":
@@ -66,7 +49,6 @@ func IsLockfile(p string) bool {
 	return false
 }
 
-// Parse reads a lockfile by its name.
 func Parse(file string, b []byte) ([]Package, error) {
 	switch path.Base(file) {
 	case "package-lock.json":
@@ -79,11 +61,8 @@ func Parse(file string, b []byte) ([]Package, error) {
 	return nil, fmt.Errorf("%s is not a lockfile the check reads", file)
 }
 
-// npmRegistry is where an npm entry resolved from the registry was fetched.
 const npmRegistry = "https://registry.npmjs.org/"
 
-// ParseNPM reads a package-lock.json of version 2 or 3: every installed package, skipping the
-// project itself, the workspace's own folders (links) and what a package bundles inside itself.
 func ParseNPM(file string, b []byte) ([]Package, error) {
 	var lock struct {
 		Packages map[string]struct {
@@ -121,8 +100,6 @@ func ParseNPM(file string, b []byte) ([]Package, error) {
 	return Unique(out), nil
 }
 
-// ParseGoSum reads a go.sum: each module whose code a build downloads. A line for a go.mod alone
-// is only read to choose versions, and its code never runs.
 func ParseGoSum(file string, b []byte) []Package {
 	out := []Package{}
 	sc := bufio.NewScanner(strings.NewReader(string(b)))
@@ -136,8 +113,6 @@ func ParseGoSum(file string, b []byte) []Package {
 	return Unique(out)
 }
 
-// ParseUV reads a uv.lock: each [[package]] and its source. The project itself and the folders
-// of its workspace (virtual, editable, directory) are its own code, not something installed.
 func ParseUV(file string, b []byte) []Package {
 	out := []Package{}
 	var cur *Package
@@ -158,7 +133,6 @@ func ParseUV(file string, b []byte) []Package {
 				cur = &Package{Ecosystem: PyPI, Lockfile: file}
 				continue
 			}
-			// Another table ends the package's own keys.
 			if cur != nil && !strings.HasPrefix(line, "[package.") {
 				flush()
 			}
@@ -195,7 +169,6 @@ func ParseUV(file string, b []byte) []Package {
 	return Unique(out)
 }
 
-// uvSource reads `{ registry = "https://pypi.org/simple" }` as its kind and address.
 func uvSource(v string) (kind, addr string) {
 	v = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(v, "{"), "}"))
 	k, a, _ := strings.Cut(v, "=")
@@ -208,7 +181,6 @@ func uvSource(v string) (kind, addr string) {
 	return strings.TrimSpace(k), a
 }
 
-// Unique is the packages once each, sorted by ecosystem, name, version and lockfile.
 func Unique(ps []Package) []Package {
 	seen := map[Package]bool{}
 	out := make([]Package, 0, len(ps))
@@ -234,9 +206,6 @@ func Unique(ps []Package) []Package {
 	return out
 }
 
-// Added is what after installs that before did not, by ecosystem, name and version, wherever
-// in the repository: a version another lockfile already had is not new to the repository. Each
-// is listed once, at the first lockfile that adds it.
 func Added(before, after []Package) []Package {
 	had := map[string]bool{}
 	for _, p := range before {
@@ -255,12 +224,6 @@ func Added(before, after []Package) []Package {
 	return out
 }
 
-// Allowed reads the exception files: each line names name@version and why, as
-//
-//	next@16.2.4  fixes CVE-2026-1234, which our login page is open to
-//
-// Blank lines and lines starting # are skipped. A line without a reason is no exception: the
-// reason is what lets the next person judge it. The answer maps name@version to its reason.
 func Allowed(files map[string][]byte) map[string]string {
 	out := map[string]string{}
 	for _, b := range files {
@@ -280,25 +243,19 @@ func Allowed(files map[string][]byte) map[string]string {
 	return out
 }
 
-// Problem is one added package the check refuses.
 type Problem struct {
-	Code    string  `json:"code"`
-	Package Package `json:"package"`
-	// Published is when the version went up, for PACKAGE_TOO_NEW.
+	Code      string    `json:"code"`
+	Package   Package   `json:"package"`
 	Published time.Time `json:"published,omitzero"`
-	// Ready is when it has waited long enough, for PACKAGE_TOO_NEW.
-	Ready  time.Time `json:"ready,omitzero"`
-	Reason string    `json:"reason,omitempty"`
+	Ready     time.Time `json:"ready,omitzero"`
+	Reason    string    `json:"reason,omitempty"`
 }
 
-// Age is what the registry said of one version: when it was published, or why that is unknown.
 type Age struct {
 	Published time.Time
 	Err       string
 }
 
-// Needs is the added packages whose publish time the decision needs: those from the registry,
-// with a hash, that no exception names.
 func Needs(added []Package, allow map[string]string) []Package {
 	out := []Package{}
 	for _, p := range added {
@@ -309,9 +266,6 @@ func Needs(added []Package, allow map[string]string) []Package {
 	return out
 }
 
-// Decide is the problems among the added packages. ages is keyed by ecosystem and name@version,
-// as AgeKey makes it. An exception lets a version through the wait, never past the registry or
-// the hash: a fix that cannot wait a week still comes from the registry, checked.
 func Decide(added []Package, ages map[string]Age, allow map[string]string, now time.Time, days int) []Problem {
 	if days <= 0 {
 		days = DefaultDays
@@ -347,8 +301,6 @@ func Decide(added []Package, ages map[string]Age, allow map[string]string, now t
 
 var pseudo = regexp.MustCompile(`-(?:0\.)?(\d{14})-[0-9a-f]{12}(?:\.\d+)?$`)
 
-// PseudoTime is the commit time a Go pseudo-version carries, as in
-// v1.31.0-20230802163732-1c33ebd9ecfa.1, or the zero time for a version that is not one.
 func PseudoTime(version string) time.Time {
 	m := pseudo.FindStringSubmatch(version)
 	if m == nil {
@@ -361,8 +313,6 @@ func PseudoTime(version string) time.Time {
 	return t
 }
 
-// Worst is the most serious of the problems: a package from outside its registry, then one
-// without its hash, one too new, one whose age is unknown. problems must not be empty.
 func Worst(problems []Problem) Problem {
 	rank := map[string]int{CodeSource: 0, CodeNoHash: 1, CodeTooNew: 2, CodeAgeUnknown: 3}
 	top := problems[0]
@@ -374,10 +324,8 @@ func Worst(problems []Problem) Problem {
 	return top
 }
 
-// AgeKey is the key of a version in Decide's ages.
 func AgeKey(p Package) string { return p.Ecosystem + " " + p.Key() }
 
-// Message is the problems as lines a person or an agent reads, then what to do.
 func Message(problems []Problem, days int) string {
 	if days <= 0 {
 		days = DefaultDays

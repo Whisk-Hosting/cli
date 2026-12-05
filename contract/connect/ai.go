@@ -9,18 +9,12 @@ import (
 	"strings"
 )
 
-// AI makes a connection an AI model's (CONTRACT.md §3.1 "AI models"): the spend cap the agent
-// suggests (the person sets the one in force when they allow it), where each answer says what it
-// cost, and the operations that cost nothing.
 type AI struct {
 	SpendCap *SpendCap  `json:"spend_cap,omitempty"`
 	Cost     []CostPart `json:"cost"`
-	// Free names operations whose success answers never cost anything (listing models), so an
-	// answer without a cost is not unreadable.
-	Free []string `json:"free,omitempty"`
+	Free     []string   `json:"free,omitempty"`
 }
 
-// SpendCap is what the app may spend on the model, in US dollars, in each window it names.
 type SpendCap struct {
 	PerDay   float64 `json:"per_day,omitempty"`
 	PerWeek  float64 `json:"per_week,omitempty"`
@@ -28,18 +22,14 @@ type SpendCap struct {
 	Total    float64 `json:"total,omitempty"`
 }
 
-// CostPart is one number in an answer and its price: tokens priced per million, or a number
-// priced each (a cost already in dollars is usd_each: 1).
 type CostPart struct {
 	At            Pointers `json:"at"`
 	USDPerMillion float64  `json:"usd_per_million,omitempty"`
 	USDEach       float64  `json:"usd_each,omitempty"`
 }
 
-// Pointers is one JSON pointer or a list of them; written as a list.
 type Pointers []string
 
-// UnmarshalJSON takes a single pointer or a list.
 func (p *Pointers) UnmarshalJSON(b []byte) error {
 	var one string
 	if json.Unmarshal(b, &one) == nil {
@@ -54,7 +44,6 @@ func (p *Pointers) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Spend windows, as the spend cap and the control plane name them.
 const (
 	PeriodDay   = "day"
 	PeriodWeek  = "week"
@@ -62,10 +51,8 @@ const (
 	PeriodTotal = "total"
 )
 
-// Periods are the windows in the order they are checked and shown.
 var Periods = []string{PeriodDay, PeriodWeek, PeriodMonth, PeriodTotal}
 
-// Bounds of an AI connection (CONTRACT.md §3.1 "Rules for AI connections").
 const (
 	MinCap          = 0.01
 	MaxCap          = 1000000
@@ -74,7 +61,6 @@ const (
 	MaxPrice        = 1000000
 )
 
-// Caps is the cap in dollars for each window it names, by period. Pure.
 func (s SpendCap) Caps() map[string]float64 {
 	out := map[string]float64{}
 	for p, v := range map[string]float64{PeriodDay: s.PerDay, PeriodWeek: s.PerWeek, PeriodMonth: s.PerMonth, PeriodTotal: s.Total} {
@@ -85,21 +71,14 @@ func (s SpendCap) Caps() map[string]float64 {
 	return out
 }
 
-// Micros is a dollar amount in millionths of a dollar, rounded to the nearest.
 func Micros(usd float64) int64 { return int64(math.Round(usd * 1e6)) }
 
-// USD is millionths of a dollar as dollars.
 func USD(micros int64) float64 { return float64(micros) / 1e6 }
 
-// IsAI reports whether a connection is an AI model's.
 func IsAI(c Connection) bool { return c.AI != nil }
 
-// CapProblem is one thing wrong with a spend cap: At is the window's key ("/per_month"), empty
-// for the cap as a whole.
 type CapProblem struct{ At, Message string }
 
-// CapProblems is what is wrong with a spend cap: none when it names at least one window and each
-// is MinCap to MaxCap US dollars. Pure.
 func CapProblems(s SpendCap) []CapProblem {
 	caps := s.Caps()
 	if len(caps) == 0 {
@@ -116,8 +95,6 @@ func CapProblems(s SpendCap) []CapProblem {
 	return out
 }
 
-// WithoutCap is the AI block a person allows: everything but the spend cap, which is theirs to
-// set and change without the recipe changing. Pure.
 func (a *AI) WithoutCap() *AI {
 	if a == nil {
 		return nil
@@ -127,8 +104,6 @@ func (a *AI) WithoutCap() *AI {
 	return &out
 }
 
-// checkAI adds the problems with a connection's ai block, and requires one for a known AI
-// provider's address.
 func checkAI(c Connection, add func(string, string, ...any)) {
 	a := c.AI
 	if a == nil {
@@ -182,7 +157,6 @@ func checkAI(c Connection, add func(string, string, ...any)) {
 	}
 }
 
-// aiHosts are the AI model providers' API hosts a connection must carry ai to reach.
 var aiHosts = map[string]bool{
 	"api.openai.com": true, "api.anthropic.com": true, "generativelanguage.googleapis.com": true,
 	"aiplatform.googleapis.com": true, "openrouter.ai": true, "api.mistral.ai": true,
@@ -190,13 +164,11 @@ var aiHosts = map[string]bool{
 	"api.fireworks.ai": true, "api.perplexity.ai": true, "api.cohere.com": true, "api.cohere.ai": true,
 }
 
-// AIHost reports whether host is a known AI model provider's API. Pure.
 func AIHost(host string) bool {
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	return aiHosts[host] || strings.HasSuffix(host, ".openai.azure.com") || strings.HasSuffix(host, "-aiplatform.googleapis.com")
 }
 
-// IsFree reports whether an operation's answers never cost anything.
 func (a AI) IsFree(operation string) bool {
 	for _, f := range a.Free {
 		if strings.EqualFold(f, operation) {
@@ -206,8 +178,6 @@ func (a AI) IsFree(operation string) bool {
 	return false
 }
 
-// Price is an answer's cost in millionths of a dollar from the number found for each part (by
-// index), rounded up; found is false when no part was. Pure.
 func (a AI) Price(values map[int]float64) (micros int64, found bool) {
 	total := 0.0
 	for i, part := range a.Cost {
@@ -219,7 +189,6 @@ func (a AI) Price(values map[int]float64) (micros int64, found bool) {
 		if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
 			continue
 		}
-		// Tokens times dollars per million tokens is millionths of a dollar.
 		total += v*part.USDPerMillion + v*part.USDEach*1e6
 	}
 	if total > math.MaxInt64/2 {
@@ -228,15 +197,12 @@ func (a AI) Price(values map[int]float64) (micros int64, found bool) {
 	return int64(math.Ceil(total - 1e-9)), found
 }
 
-// AISummary is the grant screen's account of an AI connection: its caps and each price, in
-// the order the parts are listed.
 type AISummary struct {
 	Caps  map[string]float64 `json:"caps"`
 	Parts []AIPart           `json:"parts"`
 	Free  []string           `json:"free"`
 }
 
-// AIPart is one priced number.
 type AIPart struct {
 	At            []string `json:"at"`
 	USDPerMillion float64  `json:"usd_per_million,omitempty"`
@@ -257,7 +223,6 @@ func describeAI(a *AI) *AISummary {
 	return s
 }
 
-// meterTarget maps an unescaped JSON pointer path to a part and the pointer's place in it.
 type meterTarget struct{ part, rank int }
 
 func targets(a AI) map[string][]meterTarget {
@@ -275,7 +240,6 @@ func targets(a AI) map[string][]meterTarget {
 	return out
 }
 
-// numberOf reads a JSON number, or a string holding one.
 func numberOf(v any) (float64, bool) {
 	switch n := v.(type) {
 	case json.Number:
@@ -290,10 +254,6 @@ func numberOf(v any) (float64, bool) {
 	return 0, false
 }
 
-// Unreadable reports whether an AI connection's answer that named no cost part stops the
-// deploy's calls (CONTRACT.md §3.1 "Rules for AI connections"): a success, to a call other than
-// GET or HEAD, of an operation not listed as free, that ended rather than the app stopping
-// reading it. Pure.
 func (a AI) Unreadable(operation, method string, status int, found, complete bool) bool {
 	return !found && complete && status/100 == 2 && method != "GET" && method != "HEAD" && !a.IsFree(operation)
 }

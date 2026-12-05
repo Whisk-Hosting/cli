@@ -13,8 +13,6 @@ type cronField struct {
 
 var cronFields = []cronField{{"minute", 0, 59}, {"hour", 0, 23}, {"day of month", 1, 31}, {"month", 1, 12}, {"day of week", 0, 7}}
 
-// CheckCron validates a five-field cron expression: each field is *, a number, a range a-b, a
-// list of those, or any of them with /step, within the field's range.
 func CheckCron(expr string) error {
 	fields := strings.Fields(expr)
 	if len(fields) != 5 {

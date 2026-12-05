@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// fixtures/deliveries holds a signed delivery: the key, the headers, the raw body and the
-// signature the platform put on it. Every implementation of the check must agree with it.
 func loadDeliveryFixture(t *testing.T) (key []byte, h http.Header, body []byte, sig string) {
 	t.Helper()
 	dir := filepath.Join("..", "fixtures", "deliveries")

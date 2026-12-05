@@ -9,7 +9,7 @@ func TestFlags(t *testing.T) {
 	base := "whisk: 1\nname: flag-app\n"
 	cases := []struct {
 		name, yaml string
-		problem    string // a fragment of the problem, or "" for none
+		problem    string
 	}{
 		{"none", "", ""},
 		{"a release flag with its day unquoted", "flags:\n  new-checkout:\n    remove_by: 2027-01-31\n", ""},

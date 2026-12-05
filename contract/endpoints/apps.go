@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The apps routes.
 var (
 	ListApps          = New[ListAppsQuery, apitypes.Page[apitypes.App]]("GET /v1/orgs/{org}/apps")
 	CreateApp         = New[apitypes.CreateAppRequest, apitypes.App]("POST /v1/orgs/{org}/apps")
@@ -27,7 +26,6 @@ var (
 	_ = public.Add(ListApps, CreateApp, GetApp, PatchApp, RenameApp, DeleteApp, ListDeletedApps, RestoreDeletedApp, GetManifest, Validate, ListEnvironments, DeleteEnvironment, GetAccess, SetAccess, AddGrant, AddDomain, DeleteDomain)
 )
 
-// ListAppsQuery is what ListApps reads from the query.
 type ListAppsQuery struct {
 	Cursor string `query:"cursor"`
 	Limit  int    `query:"limit"`

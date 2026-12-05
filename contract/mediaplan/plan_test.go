@@ -28,7 +28,7 @@ func TestCheck(t *testing.T) {
 	for _, tc := range []struct {
 		name, file string
 		p          Probe
-		why        string // a word of the answer, "" for none
+		why        string
 	}{
 		{"a 720p copy", File720, mp4("10", h264(1280, 720), aac), ""},
 		{"a portrait 1080p copy", File1080, mp4("10", h264(1080, 1920), aac), ""},

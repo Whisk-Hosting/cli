@@ -7,11 +7,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// A business's own screens beyond its apps: deleted apps, branches and previews, its own domain,
-// settings, trust, exports, demos, agent identities and a person's own account.
-
-// DeletedApp is an app deleted within its grace period, with when it is released
-// (GET /orgs/:org/deleted-apps, CONTROL-PLANE.md §6.5).
 type DeletedApp struct {
 	ID        string    `json:"id"`
 	Slug      string    `json:"slug"`
@@ -20,8 +15,6 @@ type DeletedApp struct {
 	ReleaseAt time.Time `json:"release_at"`
 }
 
-// Branch is one branch of an app's repository. Preview is the name of the branch's preview
-// environment, empty when it has none.
 type Branch struct {
 	Name    string `json:"name"`
 	Commit  string `json:"commit"`
@@ -29,21 +22,15 @@ type Branch struct {
 	Preview string `json:"preview,omitempty"`
 }
 
-// StartPreviewRequest is POST /orgs/:org/apps/:app/previews: the branch to preview.
 type StartPreviewRequest struct {
 	Branch string `json:"branch"`
 }
 
-// StartedPreview is the preview and the deploy following its branch's tip.
 type StartedPreview struct {
 	Environment Environment `json:"environment"`
 	Deploy      Deploy      `json:"deploy"`
 }
 
-// OrgDomain is a business's own domain (CONTROL-PLANE.md §6.11): once verified, every app
-// answers at <app>.<domain>. While unverified it carries the records to add: a TXT proving
-// ownership and a wildcard CNAME (or, where the provider has no wildcard CNAME, wildcard A/AAAA
-// records to Addresses); once verified, the apps it gives an address to.
 type OrgDomain struct {
 	ID          string         `json:"id"`
 	Domain      string         `json:"domain"`
@@ -57,28 +44,21 @@ type OrgDomain struct {
 	CreatedAt   time.Time      `json:"created_at"`
 }
 
-// OrgDomainApp is where one app answers on the business domain.
 type OrgDomainApp struct {
 	App      string `json:"app"`
 	Hostname string `json:"hostname"`
 	URL      string `json:"url"`
 }
 
-// OrgDomainRequest is POST /orgs/:org/domains.
 type OrgDomainRequest struct {
 	Domain string `json:"domain"`
 }
 
-// MintedToken is a new token and its value, which is shown once.
 type MintedToken struct {
 	Token Token  `json:"token"`
 	Value string `json:"value"`
 }
 
-// Demo is an app made a demo for another company (CONTROL-PLANE.md §6.1 Demos). Domain is the
-// company's email domain; only an email there may take a copy. URL is the demo's link. EndsAt is
-// when it ends and its app is deleted; none runs until stopped. OnceCents and MonthlyCents are its
-// price in US cents, 0 for none; PaidCents is what its copies' paid invoices came to.
 type Demo struct {
 	ID           string       `json:"id"`
 	Org          string       `json:"org"`
@@ -98,9 +78,6 @@ type Demo struct {
 	Copies       []DemoCopy   `json:"copies"`
 }
 
-// DemoRequest makes an app a demo or changes one. EndsAt is a day (2026-11-30, through its end in
-// UTC) or RFC 3339; empty is no end. OnceCents and MonthlyCents are the price of a copy in US
-// cents; 0 or none is free.
 type DemoRequest struct {
 	Company      string `json:"company"`
 	Domain       string `json:"domain"`
@@ -109,29 +86,21 @@ type DemoRequest struct {
 	MonthlyCents int64  `json:"monthly_cents,omitempty"`
 }
 
-// DemoPeopleRequest invites someone to try a demo.
 type DemoPeopleRequest struct {
 	Email string `json:"email"`
 }
 
-// DemoPerson is someone invited to try a demo. Status is invited until they first sign in to the
-// business, then active.
 type DemoPerson struct {
 	ID        string    `json:"id"`
 	Email     string    `json:"email"`
 	Status    string    `json:"status"`
 	InvitedAt time.Time `json:"invited_at"`
-	// InviteURL is the sign-in link that names the person, while they are invited; only in the
-	// answer to the invite.
-	InviteURL string `json:"invite_url,omitempty"`
+	InviteURL string    `json:"invite_url,omitempty"`
 }
 
-// DemoCopyStatus is where a copy of a demo is.
 type DemoCopyStatus string
 
 const (
-	// DemoCopyPaying is a copy of a priced demo waiting on its payment at CheckoutURL;
-	// DemoCopyExpired is one whose checkout ended unpaid, so nothing was made.
 	DemoCopyPaying  DemoCopyStatus = "paying"
 	DemoCopyExpired DemoCopyStatus = "expired"
 	DemoCopyQueued  DemoCopyStatus = "queued"
@@ -140,8 +109,6 @@ const (
 	DemoCopyFailed  DemoCopyStatus = "failed"
 )
 
-// DemoLicence is where the monthly licence of a copy of a priced demo stands: paid and renewing,
-// a payment failed, cancelled to end with the month paid for, or ended.
 type DemoLicence string
 
 const (
@@ -151,7 +118,6 @@ const (
 	LicenceEnded   DemoLicence = "ended"
 )
 
-// DemoCopyStep is the step a copy is on, or done.
 type DemoCopyStep string
 
 const (
@@ -163,13 +129,6 @@ const (
 	DemoStepDone     DemoCopyStep = "done"
 )
 
-// DemoCopy is one copy of a demo: the business it is in (OrgName, Org its slug; Org is empty for
-// a new business until its payment is confirmed), its app once made, and how far it is.
-// SecretsURL is the new app's secrets page with every name still without a value preloaded,
-// while there is one. A copy of a priced demo carries the price charged (OnceCents,
-// MonthlyCents), what its paid invoices came to (PaidCents), its licence and the day it is paid
-// to or ends (LicenceUntil), and, while it is paying, its checkout's URL for the person who
-// asked for it.
 type DemoCopy struct {
 	ID         string          `json:"id"`
 	Org        string          `json:"org"`
@@ -194,10 +153,6 @@ type DemoCopy struct {
 	LicenceUntil *time.Time  `json:"licence_until,omitempty"`
 }
 
-// DemoOffer is what a demo's link shows the person who opens it, signed in: the app, the business
-// it is in, the company (with a slug for a new business), the price of a copy in US cents (0 for
-// none), the businesses the person owns, and whether they may take a copy, with the refusal
-// when not.
 type DemoOffer struct {
 	App          string          `json:"app"`
 	AppName      string          `json:"app_name"`
@@ -215,16 +170,12 @@ type DemoOffer struct {
 	Refusal      *werrors.Detail `json:"refusal,omitempty"`
 }
 
-// DemoBusiness is one of the businesses a person owns, offered as a copy's home. Free is set on
-// one of Whisk's own businesses, which takes a copy of a priced demo without paying.
 type DemoBusiness struct {
 	Slug string `json:"slug"`
 	Name string `json:"name"`
 	Free bool   `json:"free,omitempty"`
 }
 
-// DemoCopyRequest asks for a copy: into Org (a business the person owns, by slug) or into a new
-// Business; Data brings the files and database, Keep invites the demo's maker as a developer.
 type DemoCopyRequest struct {
 	Org      string           `json:"org,omitempty"`
 	Business *NewDemoBusiness `json:"business,omitempty"`
@@ -232,13 +183,11 @@ type DemoCopyRequest struct {
 	Keep     bool             `json:"keep"`
 }
 
-// NewDemoBusiness is a business set up for a copy; Slug defaults to one made from Name.
 type NewDemoBusiness struct {
 	Name string `json:"name"`
 	Slug string `json:"slug,omitempty"`
 }
 
-// NotificationChannel is a way a notification reaches a business (CONTROL-PLANE.md §6.14).
 type NotificationChannel string
 
 const (
@@ -247,35 +196,19 @@ const (
 	ChannelWebhook NotificationChannel = "webhook"
 )
 
-// OrgSettings is GET /orgs/:org/settings (DASHBOARD.md §4.18): which channels carry each kind of
-// notification, the webhooks, where invoices are emailed, single sign-on, how everyone signs in
-// and database access. Secrets are reported as set or not, never shown. PasskeysRequired is
-// "Everyone signs in with a passkey or company sign-in" (CONTROL-PLANE.md §4.1, "A business's
-// sign-in rule").
 type OrgSettings struct {
-	Notifications   map[string][]NotificationChannel `json:"notifications"`
-	SlackWebhookSet bool                             `json:"slack_webhook_set"`
-	WebhookURL      string                           `json:"webhook_url,omitempty"`
-	// InvoiceEmail is where receipts are emailed instead of to the owners and billing contacts,
-	// such as the business's accounts inbox (CONTROL-PLANE.md §6.15); empty when unset.
-	InvoiceEmail     string      `json:"invoice_email,omitempty"`
-	SSO              SSOSettings `json:"sso"`
-	PasskeysRequired bool        `json:"passkeys_required"`
-	DBAccess         bool        `json:"db_access"`
-	// SpendCapCents is the most the month's extras past the plan's allowances are charged; the
-	// owners are told at half, 80% and all of it (CONTROL-PLANE.md §6.15 "The spending limit").
-	SpendCapCents int64 `json:"spend_cap_cents"`
-	// NotEmailed are the notification kinds Whisk does not email any business just now, whatever
-	// the routing says (CONTROL-PLANE.md §6.14 "Customer email"); they still reach the dashboard,
-	// Slack and the webhook.
-	NotEmailed []string `json:"not_emailed,omitempty"`
-	// LogHiding is what the business's apps' logs hide besides its secrets (contract/loghide).
-	LogHiding LogHiding `json:"log_hiding"`
+	Notifications    map[string][]NotificationChannel `json:"notifications"`
+	SlackWebhookSet  bool                             `json:"slack_webhook_set"`
+	WebhookURL       string                           `json:"webhook_url,omitempty"`
+	InvoiceEmail     string                           `json:"invoice_email,omitempty"`
+	SSO              SSOSettings                      `json:"sso"`
+	PasskeysRequired bool                             `json:"passkeys_required"`
+	DBAccess         bool                             `json:"db_access"`
+	SpendCapCents    int64                            `json:"spend_cap_cents"`
+	NotEmailed       []string                         `json:"not_emailed,omitempty"`
+	LogHiding        LogHiding                        `json:"log_hiding"`
 }
 
-// LogHiding is a business's own rules for its logs (contract/loghide): field names whose values
-// are hidden, patterns (# a digit, ? a letter), and whether card numbers and email addresses
-// are hidden.
 type LogHiding struct {
 	Fields         []string `json:"fields"`
 	Patterns       []string `json:"patterns"`
@@ -283,9 +216,6 @@ type LogHiding struct {
 	EmailAddresses bool     `json:"email_addresses"`
 }
 
-// SSOSettings is the org's single sign-on, without its client secret. Verified is true once the
-// domain's TXT record was found; Record is that record. CallbackURL is the redirect URI to
-// register with the identity provider.
 type SSOSettings struct {
 	Enabled     bool       `json:"enabled"`
 	Issuer      string     `json:"issuer,omitempty"`
@@ -296,36 +226,25 @@ type SSOSettings struct {
 	CallbackURL string     `json:"callback_url"`
 }
 
-// DNSRecord is one record an owner adds at their DNS provider.
 type DNSRecord struct {
 	Type  string `json:"type"`
 	Name  string `json:"name"`
 	Value string `json:"value"`
-	// Host is Name as a DNS provider's form takes it: relative to the registered domain, "@"
-	// for the registered domain itself (some providers want that left blank). Sent with a
-	// custom domain's records and a sending domain's.
-	Host string `json:"host,omitempty"`
+	Host  string `json:"host,omitempty"`
 }
 
-// OrgSettingsRequest is PUT /orgs/:org/settings: every field optional, an absent one unchanged.
 type OrgSettingsRequest struct {
-	Notifications   map[string][]NotificationChannel `json:"notifications,omitempty"`
-	SlackWebhookURL *string                          `json:"slack_webhook_url,omitempty"`
-	WebhookURL      *string                          `json:"webhook_url,omitempty"`
-	// InvoiceEmail sets where receipts are emailed instead; an empty string clears it.
-	InvoiceEmail *string     `json:"invoice_email,omitempty"`
-	SSO          *SSORequest `json:"sso,omitempty"`
-	DBAccess     *bool       `json:"db_access,omitempty"`
-	// PasskeysRequired is the owner's alone to change, and turning it on needs a session that
-	// meets it: a passkey or company sign-in.
-	PasskeysRequired *bool `json:"passkeys_required,omitempty"`
-	// SpendCapCents sets the spending limit: whole dollars, from $1 to $100,000.
-	SpendCapCents *int64 `json:"spend_cap_cents,omitempty"`
-	// LogHiding replaces what the apps' logs hide besides the secrets.
-	LogHiding *LogHiding `json:"log_hiding,omitempty"`
+	Notifications    map[string][]NotificationChannel `json:"notifications,omitempty"`
+	SlackWebhookURL  *string                          `json:"slack_webhook_url,omitempty"`
+	WebhookURL       *string                          `json:"webhook_url,omitempty"`
+	InvoiceEmail     *string                          `json:"invoice_email,omitempty"`
+	SSO              *SSORequest                      `json:"sso,omitempty"`
+	DBAccess         *bool                            `json:"db_access,omitempty"`
+	PasskeysRequired *bool                            `json:"passkeys_required,omitempty"`
+	SpendCapCents    *int64                           `json:"spend_cap_cents,omitempty"`
+	LogHiding        *LogHiding                       `json:"log_hiding,omitempty"`
 }
 
-// SSORequest carries the client secret once, on the way in; without it the kept one stays.
 type SSORequest struct {
 	Enabled      bool   `json:"enabled"`
 	Issuer       string `json:"issuer"`
@@ -334,22 +253,13 @@ type SSORequest struct {
 	Domain       string `json:"domain"`
 }
 
-// Preferences are a person's own settings (GET/PUT /me/preferences, DASHBOARD.md §4.19): their
-// time zone and, per notification kind, whether the platform's mail about it reaches their
-// inbox. A kind absent from Notifications is on.
 type Preferences struct {
-	Notifications map[string]bool `json:"notifications"`
-	TimeZone      string          `json:"time_zone"`
-	// DetectedTimeZone is the zone the person's browser reports, which the dashboard keeps here
-	// without asking; Whisk's own notes reach them in its morning while TimeZone is UTC.
-	DetectedTimeZone string `json:"detected_time_zone,omitempty"`
-	// NotEmailed are the kinds Whisk does not email anyone just now, whatever this person chose
-	// (CONTROL-PLANE.md §6.14 "Customer email"); read only, ignored on PUT.
-	NotEmailed []string `json:"not_emailed,omitempty"`
+	Notifications    map[string]bool `json:"notifications"`
+	TimeZone         string          `json:"time_zone"`
+	DetectedTimeZone string          `json:"detected_time_zone,omitempty"`
+	NotEmailed       []string        `json:"not_emailed,omitempty"`
 }
 
-// Trust is GET /orgs/:org/trust (DASHBOARD.md §4.16): where the data lives, how it is backed up,
-// who can see it, and where the platform's status is.
 type Trust struct {
 	Statement       string       `json:"statement"`
 	StatementPDFURL string       `json:"statement_pdf_url,omitempty"`
@@ -358,23 +268,19 @@ type Trust struct {
 	Status          TrustStatus  `json:"status"`
 }
 
-// TrustBackups is the backup half of the trust page.
 type TrustBackups struct {
 	LastContinuousAt *time.Time `json:"last_continuous_at,omitempty"`
 }
 
-// TrustAccess is who can see the org's data.
 type TrustAccess struct {
 	Members int `json:"members"`
 	Guests  int `json:"guests"`
 }
 
-// TrustStatus is the platform's status page, when there is one.
 type TrustStatus struct {
 	URL string `json:"url,omitempty"`
 }
 
-// ExportStatus is where an export of the whole org stands.
 type ExportStatus string
 
 const (
@@ -385,10 +291,6 @@ const (
 	ExportExpired ExportStatus = "expired"
 )
 
-// Export is one export of the whole org (CONTROL-PLANE.md §6.19). Its link comes only from
-// reading that one export, because signing a link is audited and a list is read far more often
-// than anyone downloads. The link works until URLExpiresAt, minutes after the read; the archive
-// itself is kept until ExpiresAt, and reading the export again signs a new link.
 type Export struct {
 	ID           string          `json:"id"`
 	Status       ExportStatus    `json:"status"`
@@ -404,10 +306,6 @@ type Export struct {
 	URLExpiresAt time.Time       `json:"url_expires_at,omitzero"`
 }
 
-// AccountExport is GET /me/export: everything the platform holds about one person as themselves
-// (CONTROL-PLANE.md §4.8). It holds no credential: passkeys are listed by name and dates, never
-// their keys; tokens by label and dates, never their values or hashes. Every list is empty
-// rather than null.
 type AccountExport struct {
 	ExportedAt  time.Time          `json:"exported_at"`
 	Profile     ExportProfile      `json:"profile"`
@@ -419,7 +317,6 @@ type AccountExport struct {
 	Feedback    []ExportFeedback   `json:"feedback"`
 }
 
-// ExportProfile is the person's own row.
 type ExportProfile struct {
 	ID            string          `json:"id"`
 	Email         string          `json:"email"`
@@ -432,7 +329,6 @@ type ExportProfile struct {
 	LastSignInAt  *time.Time      `json:"last_sign_in_at"`
 }
 
-// ExportMembership is one business they belong or belonged to.
 type ExportMembership struct {
 	OrgID     string       `json:"org_id"`
 	OrgSlug   string       `json:"org_slug"`
@@ -443,7 +339,6 @@ type ExportMembership struct {
 	CreatedAt time.Time    `json:"created_at"`
 }
 
-// ExportSession is one whisk.run sign-in still kept.
 type ExportSession struct {
 	ID         string       `json:"id"`
 	Method     SignInMethod `json:"method"`
@@ -455,7 +350,6 @@ type ExportSession struct {
 	RevokedAt  *time.Time   `json:"revoked_at"`
 }
 
-// ExportPasskey is one passkey, without its key.
 type ExportPasskey struct {
 	ID         string     `json:"id"`
 	Name       string     `json:"name"`
@@ -463,7 +357,6 @@ type ExportPasskey struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
-// ExportToken is one token acting for them, without its value.
 type ExportToken struct {
 	ID         string     `json:"id"`
 	Kind       string     `json:"kind"`
@@ -477,7 +370,6 @@ type ExportToken struct {
 	RevokedAt  *time.Time `json:"revoked_at"`
 }
 
-// ExportAuditEvent is one audit entry they made, or one about them.
 type ExportAuditEvent struct {
 	ID         string          `json:"id"`
 	OrgID      string          `json:"org_id"`
@@ -492,7 +384,6 @@ type ExportAuditEvent struct {
 	At         time.Time       `json:"at"`
 }
 
-// ExportFeedback is one piece of feedback they sent.
 type ExportFeedback struct {
 	ID        string         `json:"id"`
 	Kind      FeedbackKind   `json:"kind"`
@@ -501,8 +392,6 @@ type ExportFeedback struct {
 	CreatedAt time.Time      `json:"created_at"`
 }
 
-// LastOwnerOrg is one business named by ACCOUNT_LAST_OWNER, in its details' orgs: the person is
-// its last owner, so deleting their account waits until they hand it on or delete it.
 type LastOwnerOrg struct {
 	Org         string `json:"org"`
 	Name        string `json:"name"`
@@ -510,10 +399,8 @@ type LastOwnerOrg struct {
 	SettingsURL string `json:"settings_url"`
 }
 
-// PersonRequestStatus is where a change an agent asked for stands (CONTROL-PLANE.md §4.9).
 type PersonRequestStatus string
 
-// Person request statuses. A pending request past its time reads expired.
 const (
 	PersonRequestPending  PersonRequestStatus = "pending"
 	PersonRequestApproved PersonRequestStatus = "approved"
@@ -522,28 +409,21 @@ const (
 	PersonRequestExpired  PersonRequestStatus = "expired"
 )
 
-// PersonRequestAskedOf is whose decision a request waits on: the person an agent acts for
-// (CONTROL-PLANE.md §4.9), or the business's owners and admins (§4.10).
 type PersonRequestAskedOf string
 
-// Whom a request is asked of.
 const (
 	AskedOfPerson PersonRequestAskedOf = "person"
 	AskedOfOwners PersonRequestAskedOf = "owners"
 )
 
-// PersonRequest is a change an agent asked a person to approve, or a person asked the owners to
-// approve: an invite, a removal, who can open an app, or deleting or restoring an app
-// (CONTROL-PLANE.md §4.9, §4.10). Result is the API's answer to the change once approved (the
-// member, the app's access, the restored app); Error its refusal once failed.
 type PersonRequest struct {
 	ID        string               `json:"id"`
 	Org       string               `json:"org"`
 	App       string               `json:"app,omitempty"`
 	Action    string               `json:"action"`
 	Summary   []string             `json:"summary"`
-	AskedBy   string               `json:"asked_by"`  // the agent token's label; "" when a person asked signed in
-	AskedFor  string               `json:"asked_for"` // the email of the person who asked, or whom the agent acts for
+	AskedBy   string               `json:"asked_by"`
+	AskedFor  string               `json:"asked_for"`
 	AskedOf   PersonRequestAskedOf `json:"asked_of"`
 	Status    PersonRequestStatus  `json:"status"`
 	DecidedBy string               `json:"decided_by,omitempty"`
@@ -555,7 +435,6 @@ type PersonRequest struct {
 	URL       string               `json:"url"`
 }
 
-// PersonRequestAnswer is a call that became a request: 202 with it.
 type PersonRequestAnswer struct {
 	Request PersonRequest `json:"request"`
 }

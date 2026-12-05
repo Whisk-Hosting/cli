@@ -31,8 +31,8 @@ func TestByName(t *testing.T) {
 
 func TestCompressible(t *testing.T) {
 	for ct, want := range map[string]bool{
-		"model/step":                true, // mime-db leaves it open; a CAD text format
-		"model/gltf-binary":         true, // mime-db says so
+		"model/step":                true,
+		"model/gltf-binary":         true,
 		"text/plain; charset=utf-8": true,
 		"application/json":          true,
 		"image/svg+xml":             true,
@@ -57,7 +57,7 @@ func TestSettle(t *testing.T) {
 		{"trapeze.glb", "application/octet-stream", "model/gltf-binary"},
 		{"trapeze.glb", "model/gltf-binary", "model/gltf-binary"},
 		{"notes.txt", "text/plain; charset=utf-8", "text/plain; charset=utf-8"},
-		{"photo.jpg", "image/png", "image/png"}, // a specific type the client chose stands
+		{"photo.jpg", "image/png", "image/png"},
 		{"README", "text/plain", "text/plain"},
 		{"README", "", "application/octet-stream"},
 		{"blob.nosuchextension", "application/x-custom", "application/x-custom"},

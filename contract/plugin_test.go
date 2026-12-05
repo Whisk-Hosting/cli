@@ -13,10 +13,6 @@ import (
 	"testing"
 )
 
-// The plugin package OpenAI's directory takes (plugin/README.md), checked against the limits the
-// directory sets for public submission, so an upload is not turned back for a field we can check
-// here.
-
 type pluginCase struct {
 	Description      string `json:"description"`
 	Prompt           string `json:"prompt"`
@@ -176,7 +172,6 @@ func checkIcon(t *testing.T, rel string) {
 	}
 }
 
-// contrast is the WCAG contrast ratio of two #RRGGBB colours, 0 when either is malformed. Pure.
 func contrast(a, b string) float64 {
 	la, oka := luminance(a)
 	lb, okb := luminance(b)
@@ -251,15 +246,12 @@ func TestPluginSkills(t *testing.T) {
 		if got == nil || got[1] != d.Name() {
 			t.Errorf("skill %s needs a header naming it %q and describing when to use it", d.Name(), d.Name())
 		}
-		// The directory serves several assistants; a skill names none of them.
 		if regexp.MustCompile(`(?i)\b(claude|chatgpt|codex|gpt)\b`).MatchString(body) {
 			t.Errorf("skill %s names an assistant; say the model or leave it out", d.Name())
 		}
 	}
 }
 
-// TestClaudePlugin holds the Claude manifest and its folder to what Claude's plugin directory
-// blocks or holds for a reviewer, so a submission is not turned back for something checked here.
 func TestClaudePlugin(t *testing.T) {
 	var m struct {
 		Name          string                `json:"name"`

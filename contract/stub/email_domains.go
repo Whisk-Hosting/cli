@@ -12,12 +12,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// An app's own sending domains, the stand-in for /v1/orgs/{org}/apps/{app}/email/domains
-// (CONTROL-PLANE.md §6.12, "An app's own sending domains"), so an app that registers a domain for
-// each of its customers runs locally as it does on Whisk. A registered domain is answered with
-// records shaped like the provider's (DKIM, SPF and the return path's MX) and verifies when it is
-// checked, because a local run has no DNS to wait for. Memory only.
-
 type emailDNSRecord struct {
 	Type  string `json:"type"`
 	Name  string `json:"name"`
@@ -44,7 +38,6 @@ type emailDomains struct {
 
 func newEmailDomains() *emailDomains { return &emailDomains{byID: map[string]*emailDomain{}} }
 
-// stubDomainRecords is the DNS a domain's owner publishes, in the provider's shape. Pure.
 func stubDomainRecords(domain string) []emailDNSRecord {
 	return []emailDNSRecord{
 		{Type: "TXT", Name: "resend._domainkey." + domain, Value: "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC-local-stub"},
@@ -53,8 +46,6 @@ func stubDomainRecords(domain string) []emailDNSRecord {
 	}
 }
 
-// stubDomainName is a sending domain as the platform takes it: lower case, without a leading @,
-// two or more labels of a-z, 0-9 and -, none starting or ending with a hyphen. Pure.
 func stubDomainName(raw string) (string, bool) {
 	name := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(raw), "@")))
 	labels := strings.Split(name, ".")
@@ -69,7 +60,6 @@ func stubDomainName(raw string) (string, bool) {
 	return name, true
 }
 
-// emailDomains serves the routes under .../email/domains; rest is what follows that path.
 func (a *api) emailDomains(w http.ResponseWriter, r *http.Request, rest string) {
 	if !a.bearerOK(r) {
 		writeError(w, r, 401, authRequired("Sending domains need the service token.", "Send Authorization: Bearer $WHISK_SERVICE_TOKEN."))

@@ -9,8 +9,6 @@ import (
 
 var update = flag.Bool("update", false, "rewrite deploy.json")
 
-// deploy.json is the deploy statuses for code that cannot import Go: the dashboard's tests read
-// it, so its own list cannot drift from this one.
 func TestDeployJSONIsCurrent(t *testing.T) {
 	want, err := json.MarshalIndent(map[string]any{
 		"statuses":     Deploys(),
@@ -48,8 +46,6 @@ func TestEveryDeployEitherFinishesOrMovesOn(t *testing.T) {
 	}
 }
 
-// The moves table (deployMoves): a deploy goes forward and never back, one that began switching
-// is past cancelling, and a finished one moves nowhere but to superseded.
 func TestDeployMoves(t *testing.T) {
 	for _, c := range []struct {
 		from, to Deploy
@@ -57,12 +53,12 @@ func TestDeployMoves(t *testing.T) {
 	}{
 		{DeployQueued, DeployBuilding, true},
 		{DeployBuilding, DeploySnapshotting, true},
-		{DeployQueued, DeployStarting, true}, // no build, no migration
+		{DeployQueued, DeployStarting, true},
 		{DeploySnapshotting, DeployMigrating, true},
-		{DeployMigrating, DeploySnapshotting, false}, // never back
+		{DeployMigrating, DeploySnapshotting, false},
 		{DeployHealthChecking, DeployStarting, false},
 		{DeployLive, DeployHealthChecking, false},
-		{DeployStarting, DeployQueued, true}, // its node was lost: placed again
+		{DeployStarting, DeployQueued, true},
 		{DeploySwitching, DeployQueued, false},
 		{DeployRestoring, DeployRestoring, true},
 		{DeployMigrating, DeployMigrating, false},
@@ -70,11 +66,11 @@ func TestDeployMoves(t *testing.T) {
 		{DeploySwitching, DeployCancelled, false},
 		{DeployDraining, DeployCancelled, false},
 		{DeployLive, DeployCancelled, false},
-		{DeploySwitching, DeployFailed, true}, // the switch did not commit
-		{DeployDraining, DeployFailed, false}, // it serves
+		{DeploySwitching, DeployFailed, true},
+		{DeployDraining, DeployFailed, false},
 		{DeploySwitching, DeployLive, true},
 		{DeployDraining, DeployLive, true},
-		{DeployHealthChecking, DeployLive, false}, // never live without switching
+		{DeployHealthChecking, DeployLive, false},
 		{DeployLive, DeploySuperseded, true},
 		{DeployBlocked, DeploySuperseded, true},
 		{DeployBlocked, DeployStarting, false},
@@ -96,7 +92,6 @@ func TestDeployMoves(t *testing.T) {
 				t.Errorf("%s moves to %q, which is no status", d, to)
 			}
 		}
-		// What the predicates say and what the table allows are one rule.
 		if d.Supersedable() != d.Cancellable() {
 			t.Errorf("%s: supersedable %v, cancellable %v", d, d.Supersedable(), d.Cancellable())
 		}
@@ -112,8 +107,6 @@ func TestDeployMoves(t *testing.T) {
 	}
 }
 
-// A resumed deploy records no step again: every status has reached itself and the steps before
-// it, never one after, and a finished deploy has reached nothing.
 func TestReached(t *testing.T) {
 	for _, tc := range []struct {
 		at, to Deploy
@@ -136,7 +129,6 @@ func TestReached(t *testing.T) {
 	}
 	for _, at := range Deploys() {
 		for _, to := range Deploys() {
-			// Back to queued is the one move back: a deploy whose node was lost is placed again.
 			if to != DeployQueued && at.Reached(to) && at != to && at.CanMove(to) {
 				t.Errorf("%s has reached %s and may still move to it", at, to)
 			}

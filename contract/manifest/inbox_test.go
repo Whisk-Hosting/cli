@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The inbox (CONTRACT.md §3, §7 "Inbound email"): a handler that is a service route, an
-// optional list of senders, and no webhook source under the inbox's own name.
 func TestInbox(t *testing.T) {
 	cases := []struct {
 		name    string

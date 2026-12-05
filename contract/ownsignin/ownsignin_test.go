@@ -51,8 +51,6 @@ func TestWords(t *testing.T) {
 			t.Errorf("Fix = %q, want it to say %q", f, want)
 		}
 	}
-	// Only the platform says whether an app is a Promoted app (CONTRACT.md §3), so the fix never
-	// sends an agent to whisk.yaml for it.
 	if strings.Contains(f, "promoted:") || strings.Contains(f, "whisk.yaml") {
 		t.Errorf("Fix = %q, names whisk.yaml's promoted key", f)
 	}

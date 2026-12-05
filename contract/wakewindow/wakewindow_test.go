@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// The spans must nest with margin: Confirm inside Grace, and Grace at least five minutes inside
-// SubnetQuarantine, or a stale address could reach a reused subnet.
 func TestSpansNest(t *testing.T) {
 	if Confirm >= Grace {
 		t.Errorf("Confirm %s must be shorter than Grace %s", Confirm, Grace)

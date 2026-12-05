@@ -16,7 +16,6 @@ import (
 
 func TestCommandKillsTheWholeGroupAtItsDeadline(t *testing.T) {
 	pidFile := t.TempDir() + "/child"
-	// The deadline leaves the shell time to record its child's pid before the group is killed.
 	cmd := Command(context.Background(), 300*time.Millisecond, "sh", "-c", "sleep 30 & echo $! > "+pidFile+"; wait")
 	start := time.Now()
 	err := cmd.Run()
@@ -37,9 +36,6 @@ func TestCommandKillsTheWholeGroupAtItsDeadline(t *testing.T) {
 	}
 }
 
-// running reports whether pid is a live process. A killed child is reparented and stays a
-// zombie until whatever process adopted it reaps it, which can take seconds; a zombie has
-// stopped running, so it counts as gone.
 func running(pid int) bool {
 	if syscall.Kill(pid, 0) != nil {
 		return false

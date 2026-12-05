@@ -73,8 +73,6 @@ func TestRender(t *testing.T) {
 	}
 }
 
-// The offer line leads with its link, escapes every part, and is left out unless its address
-// is https.
 func TestRenderOffer(t *testing.T) {
 	o := &Offer{Link: "Upgrade to Starter", URL: "https://whisk.run/o/acme/billing?a=1&b=2", Rest: "to keep your apps awake."}
 	out := Render(Page{Heading: "Starting CRM…", Offer: o})

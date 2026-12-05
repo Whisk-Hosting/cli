@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The routes of the DNS Whisk runs for a business (CONTROL-PLANE.md §6.11, "DNS Whisk runs").
 var (
 	GetDNS          = New[None, apitypes.DNSZone]("GET /v1/orgs/{org}/dns")
 	StartDNS        = New[None, apitypes.DNSZone]("POST /v1/orgs/{org}/dns")

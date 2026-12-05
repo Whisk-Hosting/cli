@@ -4,8 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// Sign-in and security (CONTROL-PLANE.md §4.1): the signed-in person's own ways in. Each change
-// answers how they sign in afterwards.
 var (
 	MySecurity        = New[None, apitypes.MySecurity]("GET /v1/me/security")
 	AddPasskeyBegin   = New[None, apitypes.PasskeyAddStart]("POST /v1/me/passkeys/begin")

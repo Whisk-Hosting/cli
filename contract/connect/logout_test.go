@@ -2,7 +2,6 @@ package connect
 
 import "testing"
 
-// sessionLogin is SAP Business One's shape: a token sent back as a cookie, and a logout.
 func sessionLogin(l *LogoutStep) Connection {
 	return Connection{URL: "https://b1.example.com:50000/b1s/v2", Operations: []Operation{{Name: "Read", Method: "GET", Path: "/Items"}},
 		Auth: Auth{Headers: map[string]string{"Cookie": "B1SESSION={token}"}, Token: &TokenStep{URL: "https://b1.example.com:50000/b1s/v2/Login",

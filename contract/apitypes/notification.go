@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Notification is one thing the platform told the caller about this org.
 type Notification struct {
 	ID        string          `json:"id"`
 	Kind      string          `json:"kind"`

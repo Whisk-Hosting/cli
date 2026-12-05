@@ -11,8 +11,6 @@ import (
 	"time"
 )
 
-// TestRefusalNamesNoAddress proves the error a client answers for a refused connection does not
-// carry the address the name resolved to, as net.OpError would.
 func TestRefusalNamesNoAddress(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
 	defer srv.Close()

@@ -4,7 +4,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The push notification routes, which an app calls with its own service token.
 var (
 	AddPushDevice     = New[apitypes.AddPushDeviceRequest, apitypes.PushDevice]("POST /v1/orgs/{org}/apps/{app}/push/devices")
 	ListPushDevices   = New[apitypes.PushDeviceQuery, apitypes.List[apitypes.PushDevice]]("GET /v1/orgs/{org}/apps/{app}/push/devices")

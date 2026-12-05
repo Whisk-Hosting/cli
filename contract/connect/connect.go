@@ -1,9 +1,3 @@
-// Package connect is a connection: an outside system an app reaches through Whisk's broker
-// without ever holding its credential (CONTRACT.md §3.1, CONTROL-PLANE.md §6.8). The manifest
-// declares where the system is, how to sign a request to it (a recipe of templates) and the
-// operations the app wants; a person grants them. This package parses and checks connections,
-// decides whether a grant covers what a manifest asks for, matches a call to an operation and
-// renders the credential onto a call. It is pure apart from the clock and randomness Env carries.
 package connect
 
 import (
@@ -26,63 +20,36 @@ import (
 )
 
 var (
-	// Name is a connection's name; WHISK_CONNECTION_<NAME>_URL carries its address.
-	Name = regexp.MustCompile(`^[a-z][a-z0-9_]{0,29}$`)
-	// SecretName is a secret's name, as under secrets in the manifest.
-	SecretName = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,63}$`)
-	// OperationName is the plain words a person reads when granting ("read stock").
+	Name          = regexp.MustCompile(`^[a-z][a-z0-9_]{0,29}$`)
+	SecretName    = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,63}$`)
 	OperationName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ,'()/&-]{0,59}$`)
 	headerName    = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+.^_|~-]{1,64}$`)
 )
 
-// Methods an operation may name; * is any of them.
 var Methods = []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "*"}
 
-// Headers a recipe may never set: the broker owns framing and the destination.
 var forbiddenHeaders = map[string]bool{"Host": true, "Content-Length": true, "Transfer-Encoding": true, "Connection": true, "Upgrade": true, "Te": true, "Trailer": true, "Proxy-Authorization": true, "Whisk-Service-Token": true}
 
-// Connection is one entry under connections in whisk.yaml.
 type Connection struct {
-	URL string `json:"url"`
-	// Pin, when set, is the only certificate key the broker accepts from the connection's host:
-	// "sha256/" and the standard base64 of the SHA-256 of the certificate's public key info. It
-	// replaces checking the certificate against public roots and the host name, for a system
-	// with its own certificate (SAP Business One's Service Layer).
-	Pin string `json:"pin,omitempty"`
-	// Keypair, when set, names the secret holding a private key Whisk makes for the connection
-	// (an EC P-256 key with a self-signed certificate the person uploads to the outside system,
-	// NetSuite's certificate-based client credentials), so nobody has to make or paste a key.
+	URL        string      `json:"url"`
+	Pin        string      `json:"pin,omitempty"`
 	Keypair    *Keypair    `json:"keypair,omitempty"`
 	Auth       Auth        `json:"auth"`
 	Operations []Operation `json:"operations"`
-	// AI, when set, makes this an AI model's connection: its spend cap and where each answer
-	// says what it cost (CONTRACT.md §3.1 "AI models").
-	AI *AI `json:"ai,omitempty"`
+	AI         *AI         `json:"ai,omitempty"`
 }
 
-// Auth is the recipe: where credentials go on each call, and an optional token step.
 type Auth struct {
-	// VendorApp names Whisk's own developer app with the outside system, whose client ID and
-	// secret templates read as {vendor.client_id} and {vendor.client_secret}; only an app Whisk
-	// manages may use one (CONTROL-PLANE.md §6.8).
 	VendorApp string            `json:"vendor_app,omitempty"`
 	Headers   map[string]string `json:"headers,omitempty"`
 	Query     map[string]string `json:"query,omitempty"`
-	// Body places values into a call's JSON body, keyed by JSON pointer (RFC 6901): the app
-	// sends a placeholder at each pointer and the broker replaces it (PlaceBody).
-	Body  map[string]string `json:"body,omitempty"`
-	Token *TokenStep        `json:"token,omitempty"`
-	// SignIn, in place of Token, is a person's sign-in at the system that Whisk keeps and renews;
-	// its access token is placed as {token} (CONTRACT.md §3.1 "Signing in").
-	SignIn *SignIn `json:"sign_in,omitempty"`
+	Body      map[string]string `json:"body,omitempty"`
+	Token     *TokenStep        `json:"token,omitempty"`
+	SignIn    *SignIn           `json:"sign_in,omitempty"`
 }
 
-// HasToken reports whether the recipe has a {token} to place: a token step's or a sign-in's.
 func (a Auth) HasToken() bool { return a.Token != nil || a.SignIn != nil }
 
-// TokenStep fetches a short-lived token the recipe then places as {token}. The broker keeps it
-// until it expires (or Lifetime seconds when the answer says nothing) and fetches it again
-// after the outside system refuses a call with 401.
 type TokenStep struct {
 	URL          string            `json:"url"`
 	Method       string            `json:"method,omitempty"`
@@ -94,41 +61,25 @@ type TokenStep struct {
 	Lifetime     int               `json:"lifetime,omitempty"`
 	Revoke       *RevokeStep       `json:"revoke,omitempty"`
 	Logout       *LogoutStep       `json:"logout,omitempty"`
-	// Cookies names cookies the token answer sets that the broker keeps with the token and
-	// sends on every call and on the revocation (SAP's load balancer keeps a session on one node
-	// with ROUTEID).
-	Cookies []string `json:"cookies,omitempty"`
+	Cookies      []string          `json:"cookies,omitempty"`
 }
 
-// RevokeStep is where the broker asks the token's issuer to cancel a token it held (RFC 7009)
-// when the grant is revoked: a POST of a form to a URL on the token step's own host. Its
-// templates may read secrets and {token}; the form defaults to token={token} and
-// token_type_hint=access_token.
 type RevokeStep struct {
 	URL     string            `json:"url"`
 	Headers map[string]string `json:"headers,omitempty"`
 	Form    map[string]string `json:"form,omitempty"`
 }
 
-// LogoutStep ends the session a token holds, at its issuer, whenever the broker lets go of the
-// token (a fresher one, a grant given again, a pause, a revoke, the broker stopping): a session
-// login that holds a licence slot until it times out (SAP Business One) frees it at once. A
-// request to a URL on the token step's own host; its headers default to the call's own
-// (auth.headers) and may read secrets and {token}. Kept cookies go with it.
 type LogoutStep struct {
 	URL     string            `json:"url"`
 	Method  string            `json:"method,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
 }
 
-// Keypair names the secret that holds a key pair Whisk makes (CONTROL-PLANE.md §6.8).
 type Keypair struct {
 	Secret string `json:"secret"`
 }
 
-// Operation is one thing the app may do: a method and a path glob under the connection's URL,
-// and, for an API that names what a call does inside its JSON body (JSON-RPC), the string each
-// JSON pointer in Body must hold.
 type Operation struct {
 	Name   string            `json:"name"`
 	Method string            `json:"method"`
@@ -136,7 +87,6 @@ type Operation struct {
 	Body   map[string]string `json:"body,omitempty"`
 }
 
-// Token step defaults.
 const (
 	DefaultTokenField   = "access_token"
 	DefaultExpiresField = "expires_in"
@@ -150,22 +100,17 @@ const (
 	MaxBodyMatch        = 200
 )
 
-// VendorAppName is the form of a vendor app's name.
 var VendorAppName = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
 
-// pinForm is a certificate pin: sha256/ and 44 characters of standard base64.
 var pinForm = regexp.MustCompile(`^sha256/[A-Za-z0-9+/]{43}=$`)
 
-// cookieName is an RFC 6265 cookie name.
 var cookieName = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+.^_|~-]{1,64}$`)
 
-// Problem is one finding about a connection, at a JSON pointer below the connection.
 type Problem struct {
 	Path    string
 	Message string
 }
 
-// WithDefaults fills the token step's defaults and upper-cases methods.
 func (c Connection) WithDefaults() Connection {
 	if c.Auth.Token != nil {
 		t := *c.Auth.Token
@@ -210,8 +155,6 @@ func (c Connection) WithDefaults() Connection {
 	return c
 }
 
-// Check returns every problem with a connection (with defaults applied) and the secret names
-// its recipe reads. A connection with no problems compiles.
 func Check(c Connection) ([]Problem, []string) {
 	var ps []Problem
 	add := func(path, format string, a ...any) { ps = append(ps, Problem{path, fmt.Sprintf(format, a...)}) }
@@ -386,8 +329,6 @@ func Check(c Connection) ([]Problem, []string) {
 	return ps, uniq(secrets)
 }
 
-// checkBodyMatch checks an operation's body conditions: JSON pointers to fixed strings, on a
-// method that carries a body.
 func checkBodyMatch(path string, o Operation, add func(string, string, ...any)) {
 	if len(o.Body) == 0 {
 		return
@@ -440,9 +381,6 @@ func checkURL(raw string) string {
 	return ""
 }
 
-// PortAllowed reports whether the broker sends to an https port: 443 (written or left out) or
-// 1024 to 65535, never another well-known port, so a connection cannot be pointed at mail or
-// another system's service on the same host.
 func PortAllowed(port string) bool {
 	if port == "" || port == "443" {
 		return true
@@ -451,14 +389,11 @@ func PortAllowed(port string) bool {
 	return err == nil && n >= 1024 && n <= 65535 && strconv.Itoa(n) == port
 }
 
-// Secrets is the sorted list of secret names a connection's recipe reads.
 func Secrets(c Connection) []string {
 	_, s := Check(c)
 	return s
 }
 
-// Canonical is the connection as stable JSON: what a person granted is compared byte for byte.
-// An AI connection's spend cap is left out: the person sets it on the grant (CONTRACT.md §3.1).
 func Canonical(c Connection) string {
 	c = c.WithDefaults()
 	c.AI = c.AI.WithoutCap()
@@ -469,15 +404,11 @@ func Canonical(c Connection) string {
 	return string(b)
 }
 
-// Hash is the SHA-256 of the canonical connection, in hex: the version a person grants.
 func Hash(c Connection) string {
 	sum := sha256.Sum256([]byte(Canonical(c)))
 	return hex.EncodeToString(sum[:])
 }
 
-// Gaps says what a manifest's connection asks for beyond a grant: whether its address or
-// recipe differs, and which operations are new. A grant covers the connection when both are
-// empty. Fewer operations than granted never needs a person.
 func Gaps(granted *Connection, wanted Connection) (recipeChanged bool, newOps []Operation) {
 	wanted = wanted.WithDefaults()
 	if granted == nil {
@@ -497,15 +428,11 @@ func Gaps(granted *Connection, wanted Connection) (recipeChanged bool, newOps []
 	return recipeChanged, newOps
 }
 
-// Covers reports whether a grant covers a manifest's connection.
 func Covers(granted *Connection, wanted Connection) bool {
 	changed, ops := Gaps(granted, wanted)
 	return !changed && len(ops) == 0
 }
 
-// Effective is what a running deploy may do: the operations both its manifest and the grant
-// name, provided the address and recipe are the ones granted, under the grant's spend cap. It
-// answers nil when nothing is.
 func Effective(granted *Connection, running Connection) *Connection {
 	if granted == nil {
 		return nil
@@ -532,8 +459,6 @@ func Effective(granted *Connection, running Connection) *Connection {
 	return &r
 }
 
-// sameAI reports whether two connections ask for the same prices and free operations: part of
-// what a person grants. The spend cap is the grant's own, so it is not compared.
 func sameAI(a, b *AI) bool {
 	x, _ := json.Marshal(a.WithoutCap())
 	y, _ := json.Marshal(b.WithoutCap())
@@ -546,8 +471,6 @@ func sameAuth(a, b Auth) bool {
 	return string(x) == string(y)
 }
 
-// opKey identifies an operation: changing what it matches, body conditions included, makes it a
-// new operation a person grants.
 func opKey(o Operation) string {
 	k := o.Method + " " + o.Path + " " + o.Name
 	for _, p := range sortedKeys(o.Body) {
@@ -556,17 +479,10 @@ func opKey(o Operation) string {
 	return k
 }
 
-// Match finds the first operation a call is allowed under. path is the call's escaped path
-// below the connection's own path, starting with "/". A path that could mean something else
-// once decoded (dot segments, encoded slashes), or that holds a raw "?" or "#", which an escaped
-// path never does, matches nothing. doc is the call's decoded JSON body (DecodeBody), or nil: an
-// operation with body conditions matches only a body holding each string.
 func Match(ops []Operation, method, path string, doc any) (Operation, bool) {
 	return match(ops, method, path, func(o Operation) bool { return bodyHolds(o, doc) })
 }
 
-// MatchScanned is Match for a body read as it streamed: found is what ScanBody returned for
-// BodyPointers, the string at each pointer that holds one.
 func MatchScanned(ops []Operation, method, path string, found map[string]string) (Operation, bool) {
 	return match(ops, method, path, func(o Operation) bool {
 		for k, want := range o.Body {
@@ -578,7 +494,6 @@ func MatchScanned(ops []Operation, method, path string, found map[string]string)
 	})
 }
 
-// BodyPointers is every pointer any of ops matches on, sorted.
 func BodyPointers(ops []Operation) []string {
 	set := map[string]string{}
 	for _, o := range ops {
@@ -601,8 +516,6 @@ func match(ops []Operation, method, path string, holds func(Operation) bool) (Op
 	return Operation{}, false
 }
 
-// MatchesBody reports whether any operation has body conditions, so the broker reads the body
-// before it can tell which operation a call is.
 func MatchesBody(c Connection) bool {
 	for _, o := range c.Operations {
 		if len(o.Body) > 0 {
@@ -632,7 +545,6 @@ func bodyHolds(o Operation, doc any) bool {
 	return true
 }
 
-// valueAt is the value at toks inside doc, or nil.
 func valueAt(doc any, toks []string) any {
 	for _, t := range toks {
 		switch d := doc.(type) {
@@ -651,7 +563,6 @@ func valueAt(doc any, toks []string) any {
 	return doc
 }
 
-// DecodeBody reads a call's body as exactly one JSON document, numbers kept as written.
 func DecodeBody(body []byte) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
@@ -665,8 +576,6 @@ func DecodeBody(body []byte) (any, error) {
 	return doc, nil
 }
 
-// EncodeBody writes a decoded body back out. The broker sends this, not the bytes the app
-// wrote, whenever it read the body, so the outside system parses exactly what was matched.
 func EncodeBody(doc any) ([]byte, error) {
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
@@ -677,14 +586,11 @@ func EncodeBody(doc any) ([]byte, error) {
 	return bytes.TrimSuffix(out.Bytes(), []byte("\n")), nil
 }
 
-// Placed is what a recipe adds to one call.
 type Placed struct {
 	Headers http.Header
 	Query   url.Values
 }
 
-// Apply renders a connection's recipe for one call. token is the current token when the
-// connection has a token step.
 func Apply(c Connection, env Env) (Placed, error) {
 	ctx := Context{Request: true, Token: c.Auth.HasToken()}
 	out := Placed{Headers: http.Header{}, Query: url.Values{}}
@@ -705,27 +611,16 @@ func Apply(c Connection, env Env) (Placed, error) {
 	return out, nil
 }
 
-// ErrBodyNotJSON is a call whose body the recipe places values into but which is not one JSON
-// document.
 var ErrBodyNotJSON = errors.New("the body is not a JSON document")
 
-// MissingPlacementError is a call whose JSON body has no value at a pointer the recipe places a
-// value at.
 type MissingPlacementError struct{ Pointer string }
 
 func (e *MissingPlacementError) Error() string {
 	return "the body has no value at " + e.Pointer + " for the broker to replace"
 }
 
-// PlacesBody reports whether the recipe places values into the request body.
 func PlacesBody(c Connection) bool { return len(c.Auth.Body) > 0 }
 
-// PlaceBody renders a recipe's body placements into one call's JSON body. Each pointer must
-// already hold a value (the app's placeholder), which becomes the rendered string; nothing is
-// added where the app put nothing. The body is read as exactly one JSON document and written
-// again from what was read, so the outside system reads the values the broker set and matched
-// and no other copy of them (a repeated key, say). A recipe that neither places into nor
-// matches on the body returns body as it is.
 func PlaceBody(c Connection, env Env, body []byte) ([]byte, error) {
 	if !PlacesBody(c) && !MatchesBody(c) {
 		return body, nil
@@ -752,8 +647,6 @@ func PlaceBody(c Connection, env Env, body []byte) ([]byte, error) {
 	return EncodeBody(doc)
 }
 
-// pointer splits a JSON pointer (RFC 6901) into its unescaped tokens. The whole document ("")
-// is not a placement.
 func pointer(p string) ([]string, error) {
 	if !strings.HasPrefix(p, "/") || len(p) > 200 {
 		return nil, errors.New("a JSON pointer such as /params/args/2, up to 200 characters")
@@ -768,7 +661,6 @@ func pointer(p string) ([]string, error) {
 	return toks, nil
 }
 
-// setAt sets the value at toks inside doc to v when a value is already there.
 func setAt(doc any, toks []string, v string) bool {
 	for i, t := range toks {
 		last := i == len(toks)-1
@@ -800,7 +692,6 @@ func setAt(doc any, toks []string, v string) bool {
 	return false
 }
 
-// TokenRequest is the token step's request, rendered.
 type TokenRequest struct {
 	Method  string
 	URL     string
@@ -808,7 +699,6 @@ type TokenRequest struct {
 	Body    []byte
 }
 
-// RenderToken renders a connection's token step.
 func RenderToken(t TokenStep, env Env) (TokenRequest, error) {
 	env.Request, env.Token = nil, ""
 	ctx := Context{}
@@ -850,7 +740,6 @@ func RenderToken(t TokenStep, env Env) (TokenRequest, error) {
 	return out, nil
 }
 
-// RenderRevoke renders a token step's revocation of one token it issued.
 func RenderRevoke(r RevokeStep, env Env, token string) (TokenRequest, error) {
 	env.Request, env.Token = nil, token
 	ctx := Context{Token: true}
@@ -875,8 +764,6 @@ func RenderRevoke(r RevokeStep, env Env, token string) (TokenRequest, error) {
 	return out, nil
 }
 
-// RenderLogout renders the request that ends a token's session (LogoutStep): its headers, or the
-// call's own when it names none, with the token placed.
 func RenderLogout(c Connection, env Env, token string) (TokenRequest, error) {
 	l := *c.Auth.Token.Logout
 	env.Request, env.Token = nil, token
@@ -895,11 +782,8 @@ func RenderLogout(c Connection, env Env, token string) (TokenRequest, error) {
 	return out, nil
 }
 
-// ErrNoToken is a token answer without the named field.
 var ErrNoToken = errors.New("the token answer has no token at the named field")
 
-// ReadToken takes the token and its lifetime in seconds from a token step's JSON answer.
-// Field and ExpiresField are dotted paths ("data.token").
 func ReadToken(t TokenStep, body []byte) (string, int, error) {
 	var doc any
 	if err := json.Unmarshal(body, &doc); err != nil {
@@ -954,7 +838,6 @@ func render(src string, ctx Context, env Env) (string, error) {
 	return v, nil
 }
 
-// UsesBody reports whether the recipe signs the request body.
 func UsesBody(c Connection) bool {
 	for _, v := range c.Auth.Headers {
 		if strings.Contains(v, "request.body") {
@@ -969,8 +852,6 @@ func UsesBody(c Connection) bool {
 	return false
 }
 
-// PinFor is the pin the broker holds a request to rawURL to: the connection's pin when rawURL
-// is on the connection's own host, else none (public roots and the host name).
 func PinFor(c Connection, rawURL string) string {
 	if c.Pin == "" || hostOf(rawURL) != hostOf(c.URL) {
 		return ""
@@ -978,7 +859,6 @@ func PinFor(c Connection, rawURL string) string {
 	return c.Pin
 }
 
-// EnvName is the variable carrying a connection's address inside the app.
 func EnvName(name string) string { return "WHISK_CONNECTION_" + strings.ToUpper(name) + "_URL" }
 
 func sortedKeys(m map[string]string) []string {

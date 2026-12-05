@@ -87,8 +87,6 @@ func TestEmptyBodyAndKeys(t *testing.T) {
 	}
 }
 
-// A checker that holds only the body's hash, as the control plane does for a request the edge
-// hashed, verifies what Sign made over the body, and nothing made over another.
 func TestVerifySum(t *testing.T) {
 	_, privB64, _ := NewKey()
 	priv, _ := ParsePrivate(privB64)
