@@ -181,11 +181,12 @@ holds from the next call with no push, and keep them below what the outside syst
 allows. If the app may be misbehaving, `whisk connections pause NAME` stops its calls at once. A system that is not HTTP (a database, SFTP) still uses a plain secret (§6).
 
 **One-off calls through a connection.** To answer a question from a system an app already reaches
-(this month's profit and loss from Xero), make the call yourself instead of building anything, with
-`call_connection` from the Whisk connector. It makes only the calls the connection allows, as the
-app's live version would, under the same limits, and is in the business's audit log. `whisk
-connections show NAME` lists the calls it allows. A call that changes data needs the person's yes
-first. Developers, admins and owners can make them; members cannot.
+(this month's profit and loss from Xero), make the call yourself instead of building anything:
+`whisk connections call NAME [METHOD] PATH --query ... -H "Name: value"`, or `call_connection` from
+the Whisk connector. It makes only the calls the connection allows, as the app's live version would,
+under the same limits, and is in the business's audit log. `whisk connections show NAME` lists the
+calls it allows. A call that changes data needs the person's yes first. Developers, admins and
+owners can make them; members cannot.
 
 **AI models: a connection with a spend cap.** Every call to an AI model's API (OpenAI,
 Anthropic, Gemini, OpenRouter, Mistral, Groq, xAI, DeepSeek and the rest) goes through a

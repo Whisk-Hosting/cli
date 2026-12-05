@@ -1267,7 +1267,7 @@ Fix: Declare the connection under `connections` and deploy, or call one the app 
 
 Status: 400 · Surface: api
 
-When: a one-off call through a connection (`call_connection`) names a
+When: a one-off call through a connection (`whisk connections call`, `call_connection`) names a
 method a connection does not use, a path that does not start with `/` or carries a query or
 fragment, a body on a GET, a body over 1 MiB, or a header Whisk sets itself, such as
 `Authorization`. `details.field` names which.

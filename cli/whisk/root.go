@@ -1,3 +1,5 @@
+//purity:shell
+
 // Package whisk is the command tree. Run executes one invocation the way the binary does, so
 // the harness can drive the CLI as a library and tests can assert its JSON.
 package whisk
@@ -22,7 +24,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 	"github.com/whisk-run/cli/internal/gitcmd"
 	"github.com/whisk-run/cli/internal/output"
-	"github.com/whisk-run/contract"
 )
 
 // Version is set by the build (-ldflags "-X github.com/whisk-run/cli/whisk.Version=...").
@@ -248,19 +249,7 @@ func hasJSONFlag(args []string) bool {
 }
 
 func newRoot(s *session) *cobra.Command {
-	root := &cobra.Command{
-		Use:           "whisk",
-		Short:         "Deploy websites and apps to Whisk",
-		Long:          "whisk is the command coding agents drive and humans occasionally type. Every command has --json; exit codes carry meaning (0 ok, 1 error, 2 needs a human, 3 validation, 4 auth, 5 unavailable, 6 deploy failed). Whisk already provides sign-in, the database, jobs, secrets, storage, video, email, error tracking and logs: use them instead of adding outside services (https://skill.whisk.run/SKILL.md, §1).",
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-			if !s.json && !machineProtocol[cmd.Name()] {
-				s.env.Stdout, s.env.Stderr = output.Terminal(s.env.Stdout), output.Terminal(s.env.Stderr)
-			}
-			return s.prepare()
-		},
-	}
+	root := rootCommand(s.preRun)
 	pf := root.PersistentFlags()
 	pf.BoolVar(&s.json, "json", false, "machine output: one JSON object on stdout")
 	pf.BoolVarP(&s.quiet, "quiet", "q", false, "no progress on stderr")
@@ -274,20 +263,27 @@ func newRoot(s *session) *cobra.Command {
 		loginCmd(s), logoutCmd(s), whoamiCmd(s), accountCmd(s), orgsCmd(s), useCmd(s), cloneCmd(s), gitCredentialCmd(s),
 		initCmd(s), appsCmd(s), managedCmd(s), changesCmd(s), pauseCmd(s), resumeCmd(s), doctorCmd(s), packagesCmd(s), devCmd(s),
 		deployCmd(s), deploysCmd(s), rollbackCmd(s), statusCmd(s), scanCmd(s), openCmd(s),
-		secretsCmd(s), connectionsCmd(s), domainsCmd(s), flagsCmd(s), redirectsCmd(s), cdnCmd(s), envsCmd(s), githubCmd(s),
+		secretsCmd(s), connectionsWithCall(s), domainsCmd(s), flagsCmd(s), redirectsCmd(s), cdnCmd(s), envsCmd(s), githubCmd(s),
 		membersCmd(s), accessCmd(s), requestsCmd(s), callCmd(s), deployKeysCmd(s), customersCmd(s), uploadsCmd(s),
 		agentTokenCmd(s), tokensCmd(s), feedbackCmd(s),
 		functionsCmd(s), runsCmd(s), eventsCmd(s), approvalsCmd(s),
 		dbCmd(s), restoreCmd(s), exportCmd(s), billingCmd(s), auditCmd(s),
+		// whisk restart is whisk apps restart, beside whisk pause and whisk resume.
+		restartCmd(s),
 	)
-	// whisk restart is whisk apps restart, beside whisk pause and whisk resume.
-	root.AddCommand(restartCmd(s))
 	aliasLookups(root)
-	root.CompletionOptions.HiddenDefaultCmd = false
-	// whisk --version answers what whisk version does, since agents reach for the flag first.
-	root.Version = Version
-	root.SetVersionTemplate(fmt.Sprintf("whisk %s (api %s, conventions %d)\n", Version, output.APIVersion, contract.Version))
+	root.SetVersionTemplate(versionTemplate())
 	return root
+}
+
+// preRun gives a person's terminal its streams, unless the output is JSON or a protocol for
+// another program, then sets up the session once flags are parsed.
+func (s *session) preRun(cmd *cobra.Command, _ []string) error {
+	terminal := terminalStreams(s.json, cmd.Name())
+	if terminal {
+		s.env = terminalEnv(s.env)
+	}
+	return s.prepare()
 }
 
 // machineProtocol names the commands whose stdout is a protocol for another program, not text

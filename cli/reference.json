@@ -562,6 +562,24 @@
   "short": "Outside systems the app reaches through Whisk's broker",
   "commands": [
    {
+    "usage": "whisk connections call NAME [METHOD] PATH",
+    "short": "Make one call through the app's connection, as the app would",
+    "flags": [
+     {
+      "name": "--data string",
+      "usage": "the body, @file for a file or - for stdin"
+     },
+     {
+      "name": "--header stringArray",
+      "usage": "a header the outside system asks for, \"Name: value\"; repeat for more"
+     },
+     {
+      "name": "--query string",
+      "usage": "the query, without its ?"
+     }
+    ]
+   },
+   {
     "usage": "whisk connections grant NAME",
     "short": "The link where a person grants it; exits 2, always"
    },
