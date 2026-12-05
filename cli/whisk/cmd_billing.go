@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/contract/status"
 )
 
-// billingCmd shows the org's plan, this month's usage and the next invoice (CLI.md §5.9).
 func billingCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:     "billing",
@@ -45,7 +44,6 @@ billing contacts.`,
 	}
 }
 
-// billingResult is the billing as --json prints it: the API's own shape, with the org named.
 func billingResult(org string, b api.Billing) map[string]any {
 	out := map[string]any{}
 	raw, _ := json.Marshal(b)
@@ -66,7 +64,6 @@ func planLine(b api.Billing) string {
 	return fmt.Sprintf("Plan: %s, $%d a %s. Usage for %s:", b.Plan.Name, price, per, b.Period)
 }
 
-// usageRows is each allowance with what the org has used of it.
 func usageRows(b api.Billing) [][]string {
 	rows := [][]string{}
 	for _, r := range []struct{ label, usage, limit string }{
@@ -90,8 +87,6 @@ func usageRows(b api.Billing) [][]string {
 	return rows
 }
 
-// billingNotes is what else a person needs to know: overage, the next invoice, the timeline and
-// a running trial.
 func billingNotes(b api.Billing) []string {
 	var out []string
 	if b.Canary {

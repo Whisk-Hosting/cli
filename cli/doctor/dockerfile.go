@@ -7,28 +7,15 @@ import (
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
 )
 
-// instruction is one Dockerfile instruction as BuildKit's own parser reads it, the parser the
-// build runs, so doctor and the build agree on where an instruction starts and ends: a parser
-// directive (# escape=), a continued line with comments inside it and a here-document are read
-// as the build reads them.
 type instruction struct {
-	// Line is the line the instruction starts on.
-	Line int
-	// Keyword is the instruction in upper case: FROM, RUN, CMD.
+	Line    int
 	Keyword string
-	// Text is the keyword and the rest of the instruction on one line, single spaced, with the
-	// commands of a RUN's here-documents after it.
-	Text string
-	// Flags are the instruction's own flags, such as a RUN's --mount=type=secret,id=NAME.
-	Flags []string
-	// Args are the exec form's words (Exec) or the shell form's command as one word.
-	Args []string
-	// Exec is the JSON form of CMD, ENTRYPOINT and RUN, which runs without a shell.
-	Exec bool
+	Text    string
+	Flags   []string
+	Args    []string
+	Exec    bool
 }
 
-// instructionLines is a Dockerfile's instructions in order, none when it does not parse (the
-// build fails on it with the parser's own message).
 func instructionLines(src []byte) []instruction {
 	res, err := parser.Parse(bytes.NewReader(src))
 	if err != nil || res.AST == nil {
@@ -58,7 +45,6 @@ func instructionLines(src []byte) []instruction {
 	return out
 }
 
-// finalStage is the instructions of a Dockerfile's last stage, from its FROM.
 func finalStage(ins []instruction) []instruction {
 	start := 0
 	for i, in := range ins {
@@ -69,15 +55,12 @@ func finalStage(ins []instruction) []instruction {
 	return ins[start:]
 }
 
-// stageEnv is the variables a stage's ENV instructions set, the last value of each, which a
-// shell-form CMD or ENTRYPOINT reads when the container starts.
 func stageEnv(ins []instruction) map[string]string {
 	env := map[string]string{}
 	for _, in := range ins {
 		if in.Keyword != "ENV" {
 			continue
 		}
-		// The parser answers name, value and separator for each variable.
 		for i := 0; i+1 < len(in.Args); i += 3 {
 			env[in.Args[i]] = unquoted(in.Args[i+1])
 		}
@@ -85,7 +68,6 @@ func stageEnv(ins []instruction) map[string]string {
 	return env
 }
 
-// unquoted is an ENV value without the quotes around it.
 func unquoted(v string) string {
 	if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
 		return v[1 : len(v)-1]
@@ -93,8 +75,6 @@ func unquoted(v string) string {
 	return v
 }
 
-// mountsSecret reports whether a RUN of the Dockerfile mounts the named build secret: a
-// --mount flag of type secret whose id or env is the name.
 func mountsSecret(dockerfile, name string) bool {
 	for _, in := range instructionLines([]byte(dockerfile)) {
 		if in.Keyword != "RUN" {

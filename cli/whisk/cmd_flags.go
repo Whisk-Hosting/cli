@@ -15,8 +15,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// flagsCmd is the app's own feature flags (CLI.md §5.15, CONTRACT.md §3.3): the flags its
-// whisk.yaml in force declares and who each is on for, changed with no deploy.
 func flagsCmd(s *session) *cobra.Command {
 	list := func(cmd *cobra.Command, args []string) error {
 		client, org, app, err := s.appClient()
@@ -114,7 +112,6 @@ flags off turns it off for everyone.`,
 	return flags
 }
 
-// setFlag reads who the flag is on for now, applies change and stores the result.
 func (s *session) setFlag(name string, change func(*apitypes.AppFlagRequest)) error {
 	client, org, app, err := s.appClient()
 	if err != nil {
@@ -141,7 +138,6 @@ func (s *session) setFlag(name string, change func(*apitypes.AppFlagRequest)) er
 	return nil
 }
 
-// requestOfFlag is a flag as it is set, as the body that sets it again.
 func requestOfFlag(f apitypes.AppFlag) apitypes.AppFlagRequest {
 	groups := make([]string, 0, len(f.Groups))
 	for _, g := range f.Groups {
@@ -150,7 +146,6 @@ func requestOfFlag(f apitypes.AppFlag) apitypes.AppFlagRequest {
 	return apitypes.AppFlagRequest{People: append([]string{}, f.People...), Groups: groups, Team: f.Team, Percent: f.Percent, Previews: f.Previews}
 }
 
-// splitFlagList is a list option's entries, trimmed, without empty ones.
 func splitFlagList(in []string) []string {
 	out := []string{}
 	for _, v := range in {
@@ -161,7 +156,6 @@ func splitFlagList(in []string) []string {
 	return out
 }
 
-// flagReach is who a flag is on for, in a few words.
 func flagReach(f apitypes.AppFlag) string {
 	if f.Percent >= 100 {
 		return "everyone"

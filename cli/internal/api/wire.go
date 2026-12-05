@@ -2,10 +2,8 @@ package api
 
 import "github.com/whisk-run/contract/apitypes"
 
-// Page is one page of a list: items and the cursor for the next page ("" at the end).
 type Page[T any] = apitypes.Page[T]
 
-// The API's JSON as the control plane answers it, defined once in contract/apitypes.
 type (
 	DeviceCode          = apitypes.DeviceCode
 	DeviceCodeRequest   = apitypes.DeviceCodeRequest

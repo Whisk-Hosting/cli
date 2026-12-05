@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// Arguments a command refuses name the command and show how to run it (CLI.md §7): whisk clone
-// with no app says it wants <org>/<app>, not only how many arguments it takes.
 func TestRefusedArgumentsShowTheUsage(t *testing.T) {
 	r := runCLI(t, t.TempDir(), map[string]string{"WHISK_NO_TELEMETRY": "1"}, nil, "clone", "--json")
 	var body struct {

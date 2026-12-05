@@ -12,26 +12,16 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// An app's own Content-Security-Policy, in whisk.yaml's routes.headers or in its code, can block
-// the analytics it loads: the browser refuses the script or its pings and the tool records no
-// visits, with nothing in the app's logs to say so. W178 reads both and names the sources each
-// tool needs.
-
-// tracker is an analytics tool: how its use shows in code, and the sources its script and pings
-// need, each with a host it is reached at, for testing the policy.
 type tracker struct {
 	Name  string
 	Signs []string
 	Needs []cspNeed
 }
 
-// cspNeed is one source a tool needs in a directive: Host is a host it reaches there (Scheme,
-// https when empty), and Source is what to add to let it and its siblings through.
 type cspNeed struct {
 	Directive, Scheme, Host, Source string
 }
 
-// trackers are the analytics tools W178 knows, with the sources their own guides list.
 var trackers = []tracker{
 	{"Google Analytics", []string{"googletagmanager.com", "google-analytics.com", "@next/third-parties/google", "react-ga4"}, []cspNeed{
 		{"script-src", "", "www.googletagmanager.com", "https://www.googletagmanager.com"},
@@ -67,17 +57,14 @@ var trackers = []tracker{
 	}},
 }
 
-// cspFallback is the directive a browser reads when a policy has none for d (CSP Level 3).
 var cspFallback = map[string][]string{
 	"script-src":  {"script-src-elem", "script-src", "default-src"},
 	"connect-src": {"connect-src", "default-src"},
 	"img-src":     {"img-src", "default-src"},
 }
 
-// policy is a Content-Security-Policy as directive name to sources, names lower case.
 type policy map[string][]string
 
-// parsePolicy reads a policy's text. A directive named twice keeps its first, as a browser does.
 func parsePolicy(text string) policy {
 	p := policy{}
 	for _, part := range strings.Split(text, ";") {
@@ -93,7 +80,6 @@ func parsePolicy(text string) policy {
 	return p
 }
 
-// allows reports whether the policy lets directive d reach scheme://host.
 func (p policy) allows(d, scheme, host string) bool {
 	for _, name := range cspFallback[d] {
 		if sources, ok := p[name]; ok {
@@ -108,9 +94,6 @@ func (p policy) allows(d, scheme, host string) bool {
 	return true
 }
 
-// sourceAllows is CSP Level 3 source matching for another site's host: *, a scheme, or a host
-// with an optional scheme, a leading *. wildcard, a port and a path. https upgrades http and
-// covers wss. Keywords such as 'self' never match another site.
 func sourceAllows(src, scheme, host string) bool {
 	s := strings.ToLower(strings.TrimSpace(src))
 	schemeOK := func(want string) bool {
@@ -154,12 +137,8 @@ func sourceAllows(src, scheme, host string) bool {
 	return s == host
 }
 
-// cspText is a quoted string in code that holds a policy directive.
 var cspText = regexp.MustCompile("[\"'`]([^\"'`]*(?:default-src|script-src|connect-src|img-src)[^\"'`]*)[\"'`]")
 
-// policyIn is the policy a file sets, its text joined from every string in it that holds a
-// directive, and the line of the first; "" when the file names no Content-Security-Policy or
-// only one that reports.
 func policyIn(content []byte) (string, int) {
 	if !bytes.Contains(bytes.ToLower(content), []byte("content-security-policy")) {
 		return "", 0
@@ -181,14 +160,11 @@ func policyIn(content []byte) (string, int) {
 	return strings.Join(parts, ";"), first
 }
 
-// cspFiles are the files a policy or an analytics tool is written in.
 var cspFiles = map[string]bool{
 	".html": true, ".htm": true, ".js": true, ".jsx": true, ".ts": true, ".tsx": true, ".mjs": true,
 	".cjs": true, ".astro": true, ".vue": true, ".svelte": true, ".py": true, ".go": true, ".json": true,
 }
 
-// blocked is what a policy lacks for the trackers in use: per tool, the directives and the
-// sources to add, in the order trackers lists them.
 func blocked(p policy, used []tracker) []string {
 	var out []string
 	for _, t := range used {
@@ -221,7 +197,6 @@ func blocked(p policy, used []tracker) []string {
 	return out
 }
 
-// trackersIn is the analytics tools a repository's code loads.
 func trackersIn(files []File) []tracker {
 	var used []tracker
 	for _, t := range trackers {
@@ -247,8 +222,6 @@ func containsAny(b []byte, signs []string) bool {
 	return false
 }
 
-// w178 reports a Content-Security-Policy, in whisk.yaml or in code, that blocks an analytics tool
-// the app loads, naming the sources to add.
 func w178(r Repo, _ Context) outcome {
 	used := trackersIn(r.Files)
 	if len(used) == 0 {

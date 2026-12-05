@@ -20,27 +20,22 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// fakeGit answers the git calls whisk deploy makes without a repository. It records every
-// call and environment so tests can assert how the token travelled.
 type fakeGit struct {
-	repo      bool     // rev-parse --show-toplevel succeeds
-	dirty     []string // git status lines
-	sha       string
-	branch    string
-	remoteURL string // "" means the remote whisk does not exist yet
-	push      gitcmd.Result
-	// pushSchannel answers a push made with -c http.sslBackend=schannel when set.
+	repo         bool
+	dirty        []string
+	sha          string
+	branch       string
+	remoteURL    string
+	push         gitcmd.Result
 	pushSchannel *gitcmd.Result
-	// pushTrace is what a push writes to the GIT_TRACE_CURL file it is given.
-	pushTrace string
-	calls     [][]string
-	envs      [][]string
+	pushTrace    string
+	calls        [][]string
+	envs         [][]string
 }
 
 func (f *fakeGit) Run(ctx context.Context, dir string, env []string, args ...string) (gitcmd.Result, error) {
 	f.calls = append(f.calls, args)
 	f.envs = append(f.envs, env)
-	// Skip -c key=value pairs to find the subcommand.
 	sub := args
 	for len(sub) >= 2 && sub[0] == "-c" {
 		sub = sub[2:]
@@ -119,8 +114,6 @@ func (f *fakeGit) ran(sub string) bool {
 		if strings.HasPrefix(strings.Join(c, " "), sub) {
 			return true
 		}
-		// Also match past the -c key=value pairs, as Run does, so "commit" finds
-		// "-c user.name=… commit …" and a caller may name either form.
 		args := c
 		for len(args) >= 2 && args[0] == "-c" {
 			args = args[2:]
@@ -132,22 +125,21 @@ func (f *fakeGit) ran(sub string) bool {
 	return false
 }
 
-// remoteState is what the fake control plane remembers between calls.
 type remoteState struct {
 	unset       []string
 	scanPolls   int
 	deploys     []map[string]any
-	posted      []map[string]any // POST deploys bodies
+	posted      []map[string]any
 	putGrants   []map[string]any
 	declared    []map[string]any
 	setValues   []map[string]any
 	invited     []map[string]any
 	deletedSecs []string
-	failGets    int              // GETs of d-fail: the first sees it still building
-	events      []map[string]any // POST events bodies
-	previews    []string         // POST previews branches
-	fork        map[string]any   // the app's fork record, when it is one
-	rolledData  []map[string]any // POST rollback-with-data bodies
+	failGets    int
+	events      []map[string]any
+	previews    []string
+	fork        map[string]any
+	rolledData  []map[string]any
 }
 
 func sse(w http.ResponseWriter, events ...map[string]any) {
@@ -466,7 +458,6 @@ func remoteAPI(t *testing.T, st *remoteState) *httptest.Server {
 	return httptest.NewServer(mux)
 }
 
-// boundDir is a directory bound to acme/crm.
 func boundDir(t *testing.T, api string) string {
 	dir := t.TempDir()
 	must(t, config.SaveBinding(dir, config.Binding{Org: "acme", App: "crm", API: api}))
@@ -478,13 +469,11 @@ func runRemote(t *testing.T, dir, api string, git gitcmd.Runner, args ...string)
 	return runRemoteOn(t, "", dir, api, git, args...)
 }
 
-// runRemoteOn is runRemote with the CLI behaving as the operating system goos.
 func runRemoteOn(t *testing.T, goos, dir, api string, git gitcmd.Runner, args ...string) result {
 	t.Helper()
 	return runRemoteWith(t, goos, "", dir, api, git, args...)
 }
 
-// runRemoteIn is runRemote with stdin.
 func runRemoteIn(t *testing.T, stdin, dir, api string, args ...string) result {
 	t.Helper()
 	return runRemoteWith(t, "", stdin, dir, api, nil, args...)
@@ -560,12 +549,10 @@ func TestDeployFreshDirectoryToLiveWithUnsetSecrets(t *testing.T) {
 	if !strings.Contains(r.Stderr, "starting") || !strings.Contains(r.Stderr, "health_checking") {
 		t.Fatalf("phases not shown on stderr:\n%s", r.Stderr)
 	}
-	// How long the app took to answer its health check, under the live line (CLI.md §5.4).
 	if !strings.Contains(r.Stdout, "Live: https://crm--acme.whisk.page\nStarted in 7.3 s\n") {
 		t.Fatalf("start time not shown under the live line:\n%s", r.Stdout)
 	}
 
-	// The same deploy as JSON: one event per line, then the summary.
 	git2 := &fakeGit{repo: true, sha: "abc1234abc", branch: "main", remoteURL: "https://git.whisk.run/01J/a1.git", push: pushOK("d-new")}
 	r = runRemote(t, dir, srv.URL, git2, "deploy", "--force", "--json")
 	if r.Code != 0 {
@@ -591,8 +578,6 @@ func TestDeployFreshDirectoryToLiveWithUnsetSecrets(t *testing.T) {
 	}
 }
 
-// A deploy a newer push replaced did not fail: the newer one carries the change on, so the CLI
-// says so and exits 0 instead of telling the agent to fix a cause that does not exist.
 func TestDeployReplacedByANewerOneIsNotAFailure(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -611,8 +596,6 @@ func TestDeployReplacedByANewerOneIsNotAFailure(t *testing.T) {
 	}
 }
 
-// A deploy from a feature branch says it is a preview, that production is unchanged, and how
-// to deploy production instead, at the push and again when it is live.
 func TestDeployFromABranchSaysItIsAPreview(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -648,8 +631,6 @@ func TestDeployFromABranchSaysItIsAPreview(t *testing.T) {
 	}
 }
 
-// A push only stores a branch, so a preview deploy starts the preview after the push
-// (CONTROL-PLANE.md §6.3), and envs start does the same without a push.
 func TestPreviewsStartOnRequest(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -766,8 +747,6 @@ func TestDeployPreReceiveRejection(t *testing.T) {
 	}
 }
 
-// A push stored but refused its deploy (post-receive printed the refusal) fails at once with
-// that refusal, instead of polling 30 seconds for a deploy that never comes.
 func TestDeployRefusedAfterThePushFailsAtOnce(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -797,7 +776,6 @@ func TestDeployCertificateUntrusted(t *testing.T) {
 		return &fakeGit{repo: true, sha: "abc1234abc", branch: "main", remoteURL: "https://git.whisk.run/01J/a1.git", push: untrusted}
 	}
 
-	// Elsewhere than Windows there is no retry: the error names the host and is not "retry".
 	git := newGit()
 	r := runRemoteOn(t, "linux", dir, srv.URL, git, "deploy", "--force", "--json")
 	e, _ := r.JSON["error"].(map[string]any)
@@ -808,7 +786,6 @@ func TestDeployCertificateUntrusted(t *testing.T) {
 		t.Fatal("linux retried with schannel")
 	}
 
-	// On Windows a push that schannel can make succeeds, and says how to make it stick.
 	git = newGit()
 	ok := pushOK("d-new")
 	git.pushSchannel = &ok
@@ -822,7 +799,6 @@ func TestDeployCertificateUntrusted(t *testing.T) {
 		t.Fatalf("schannel push: %v %v", call, env)
 	}
 
-	// On Windows, when schannel fails too, the fix is not schannel again.
 	git = newGit()
 	git.pushSchannel = &untrusted
 	r = runRemoteOn(t, "windows", dir, srv.URL, git, "deploy", "--force", "--json")
@@ -858,13 +834,11 @@ func TestDeployGatesOnDoctorAndUncommittedChanges(t *testing.T) {
 		t.Fatalf("deploy --commit: %+v calls %v", r, git.calls)
 	}
 
-	// -m commits the changes with what changed, without --commit.
 	git = &fakeGit{repo: true, dirty: []string{"src/app.ts"}, sha: "abc1234abc", branch: "main", push: pushOK("d-new")}
 	r = runRemote(t, dir, srv.URL, git, "deploy", "--force", "-m", "  Add a CSV export to the jobs page ", "--no-wait", "--json")
 	if r.Code != 0 || !git.ran("push") || committedWith(git) != "Add a CSV export to the jobs page" {
 		t.Fatalf("deploy -m: %+v calls %v", r, git.calls)
 	}
-	// With nothing to commit, -m commits nothing and the last commit's message is shown.
 	git = &fakeGit{repo: true, sha: "abc1234abc", branch: "main", push: pushOK("d-new")}
 	r = runRemote(t, dir, srv.URL, git, "deploy", "--force", "-m", "Ignored", "--no-wait", "--json")
 	if r.Code != 0 || git.ran("commit") || !git.ran("push") {
@@ -872,7 +846,6 @@ func TestDeployGatesOnDoctorAndUncommittedChanges(t *testing.T) {
 	}
 }
 
-// committedWith is the -m value of the fake git's commit call.
 func committedWith(g *fakeGit) string {
 	for _, c := range g.calls {
 		for i, a := range c {
@@ -976,7 +949,7 @@ func TestRollbackDeploysAndStatus(t *testing.T) {
 	if r.Code != 0 || r.JSON["deploys"] == nil {
 		t.Fatalf("deploys list: %+v", r)
 	}
-	st.failGets = 1 // the fake serves d-fail as still building on its first read (for the follow test)
+	st.failGets = 1
 	r = runRemote(t, dir, srv.URL, git, "deploys", "info", "d-fail")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "BUILD_FAILED") || !strings.Contains(r.Stdout, "Claude Code for Ana") {
 		t.Fatalf("deploys info: %+v", r)
@@ -1022,7 +995,6 @@ func TestSecretsCommands(t *testing.T) {
 	git := &fakeGit{}
 	appURL := srv.URL + "/o/acme/apps/crm/secrets"
 
-	// The value comes on stdin, loses the one newline echo adds, and is never printed.
 	const value = "stripe-test-value-0001"
 	r := runRemoteIn(t, value+"\n", dir, srv.URL, "secrets", "set", "STRIPE_SECRET_KEY", "--note", "from the old host", "--json")
 	if r.Code != 0 || len(st.setValues) != 1 || st.setValues[0]["value"] != value || st.setValues[0]["app_id"] != "crm" || st.setValues[0]["note"] != "from the old host" {
@@ -1035,7 +1007,6 @@ func TestSecretsCommands(t *testing.T) {
 	if r.Code != 0 || st.setValues[1]["app_id"] != nil || !strings.Contains(r.Stdout, "Set SHARED (org scope) to version 2") || strings.Contains(r.Stdout+r.Stderr, value) {
 		t.Fatalf("set --scope org: %+v sent %v", r, st.setValues)
 	}
-	// Nothing on stdin, or one stdin for several names, sets nothing.
 	r = runRemoteIn(t, "", dir, srv.URL, "secrets", "set", "STRIPE_SECRET_KEY", "--json")
 	if r.Code != 1 || r.JSON["error"].(map[string]any)["code"] != "INVALID_REQUEST" || len(st.setValues) != 2 {
 		t.Fatalf("set with empty stdin: %+v", r)
@@ -1044,7 +1015,6 @@ func TestSecretsCommands(t *testing.T) {
 	if r.Code != 1 || !strings.Contains(r.JSON["error"].(map[string]any)["fix"].(string), "--from-env") || len(st.setValues) != 2 {
 		t.Fatalf("set several from stdin: %+v", r)
 	}
-	// A dotenv file on stdin sets every line, or only the names given.
 	r = runRemoteIn(t, "# old host\nexport STRIPE_SECRET_KEY=\"stripe-live-value-0002\"\nXERO_CLIENT_SECRET=xero-bbbbbbbb2222\n", dir, srv.URL, "secrets", "set", "--from-env", "-", "--json")
 	if r.Code != 0 || len(st.setValues) != 4 || st.setValues[2]["value"] != "stripe-live-value-0002" || st.setValues[3]["name"] != "XERO_CLIENT_SECRET" || len(r.JSON["secrets"].([]any)) != 2 {
 		t.Fatalf("set --from-env: %+v sent %v", r, st.setValues)
@@ -1053,7 +1023,6 @@ func TestSecretsCommands(t *testing.T) {
 	if r.Code != 0 || len(st.setValues) != 5 || st.setValues[4]["name"] != "B_KEY" {
 		t.Fatalf("set --from-env with a name: %+v sent %v", r, st.setValues)
 	}
-	// --previews is kept for old scripts and changes nothing: previews receive what production does.
 	for _, flag := range []string{"--previews", "--previews=false"} {
 		r = runRemote(t, dir, srv.URL, git, "secrets", "set", "STRIPE_SECRET_KEY", flag, "--json")
 		if r.Code != 0 || r.JSON["previews"] != true || len(st.setValues) != 5 {
@@ -1287,9 +1256,8 @@ func TestRunsOfFunction(t *testing.T) {
 	}
 }
 
-// A cron reads in its declared zone, with the next run in that zone (CLI.md §5.8).
 func TestCronTextKeepsTheZone(t *testing.T) {
-	next := time.Date(2026, 9, 29, 17, 0, 0, 0, time.UTC) // 06:00 NZDT on the 30th
+	next := time.Date(2026, 9, 29, 17, 0, 0, 0, time.UTC)
 	cases := []struct {
 		trigger api.Trigger
 		want    string
@@ -1334,7 +1302,6 @@ func TestPickOrg(t *testing.T) {
 	}
 }
 
-// personRequestJSON is a request an agent made, as the fake API answers it.
 func personRequestJSON(id, status string, result, refusal map[string]any) map[string]any {
 	out := map[string]any{"id": id, "org": "acme", "action": "members", "summary": []string{"Invite cara@acme.example as developer"},
 		"asked_by": "Claude Code", "asked_for": "ana@acme.example", "status": status, "expires_at": "2026-09-09T00:00:00Z",
@@ -1351,8 +1318,6 @@ func personRequestJSON(id, status string, result, refusal map[string]any) map[st
 	return out
 }
 
-// An agent's invite is kept for a person: the command prints the page and exits 2, and
-// whisk requests show says where it stands once decided (CLI.md §5.11).
 func TestPersonRequests(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -1383,7 +1348,6 @@ func TestPersonRequests(t *testing.T) {
 	}
 }
 
-// whisk deploy --build deploys that build as it is: no push, no doctor, one create with its id.
 func TestDeployBuildDeploysItAsItIs(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -1402,12 +1366,8 @@ func TestDeployBuildDeploysItAsItIs(t *testing.T) {
 	}
 }
 
-// runOperatorProgram runs the second program in the tests that build it (operator_run_test.go),
-// and is nil otherwise.
 var runOperatorProgram func(context.Context, []string, Env) int
 
-// runAs runs args as whisk, or, when its first word is operator and the second program is built,
-// the rest as that program, so a test names which program it runs in its arguments.
 func runAs(ctx context.Context, args []string, e Env) int {
 	for i, a := range args {
 		if strings.HasPrefix(a, "-") {

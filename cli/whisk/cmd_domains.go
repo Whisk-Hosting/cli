@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// findDomain resolves a hostname to the app's domain record.
 func findDomain(domains []api.Domain, hostname string) (api.Domain, bool) {
 	for _, d := range domains {
 		if strings.EqualFold(d.Hostname, hostname) {
@@ -43,10 +42,6 @@ func printDNS(p output.Printer, w io.Writer, d api.Domain) {
 	}
 }
 
-// apexAdvice is what printDNS says under the records about pointing a bare domain, which cannot
-// have a CNAME: with A and AAAA records, or, where the DNS host offers it, an ALIAS, ANAME or
-// flattened CNAME at the domain itself to the domain's apex_target, the app's address, which it
-// then follows, through the app's CDN while that is on (CONTROL-PLANE.md §6.11).
 func apexAdvice(d api.Domain, records []map[string]string) []string {
 	flatten := func(lead string) string {
 		return lead + " its DNS host offers an ALIAS or ANAME record, or CNAME flattening, at the domain itself, pointing it at " + d.ApexTarget + " that way is better: it follows the app's address, through its CDN while that is on."
@@ -66,7 +61,6 @@ func apexAdvice(d api.Domain, records []map[string]string) []string {
 	return out
 }
 
-// printCertErrors says, under the list, why the app's CDN could not get each name's certificate.
 func printCertErrors(w io.Writer, all []api.Domain) {
 	for _, d := range all {
 		if d.CertError != "" {
@@ -229,8 +223,6 @@ www.example.com to example.com. --off serves the app on the domain again.`,
 	return domains
 }
 
-// domainsMainCmd is whisk domains main: it sets or prints the app's main address
-// (CONTROL-PLANE.md §6.11).
 func domainsMainCmd(s *session) *cobra.Command {
 	var whisk bool
 	main := &cobra.Command{
@@ -281,8 +273,6 @@ With no argument, it prints the main address.`,
 	return main
 }
 
-// mainDomain is the custom domain marked as the app's main address, "" when none is, and whether
-// it answers already (its certificate is issued).
 func mainDomain(all []api.Domain) (string, bool) {
 	for _, d := range all {
 		if d.Main {
@@ -292,9 +282,6 @@ func mainDomain(all []api.Domain) (string, bool) {
 	return "", false
 }
 
-// dnsRecords is the JSON form of the records a custom domain needs: the API's own list, which
-// gives a bare domain A and AAAA records instead of a CNAME, or the TXT and CNAME from an API
-// that does not send one.
 func dnsRecords(d api.Domain) []map[string]string {
 	if d.Verified || d.Kind != apitypes.DomainCustom {
 		return []map[string]string{}
@@ -315,7 +302,6 @@ func dnsRecords(d api.Domain) []map[string]string {
 	}
 }
 
-// pointsByAddress reports whether the records already point the name with A or AAAA records.
 func pointsByAddress(records []map[string]string) bool {
 	for _, r := range records {
 		if r["type"] == "A" || r["type"] == "AAAA" {
@@ -378,7 +364,6 @@ func envsCmd(s *session) *cobra.Command {
 			return nil
 		},
 	}
-	// The delete never asks, so --yes, which agents pass to every delete, is taken and changes nothing.
 	del.Flags().Bool("yes", false, "accepted for scripts; the delete never asks")
 	_ = del.Flags().MarkHidden("yes")
 	var noWait bool
@@ -413,7 +398,6 @@ func envsCmd(s *session) *cobra.Command {
 	return envs
 }
 
-// envState is an environment's state in words.
 func envState(status apitypes.EnvironmentStatus) string {
 	if status == apitypes.EnvironmentSleeping {
 		return "asleep"

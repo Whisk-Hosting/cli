@@ -20,10 +20,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// connectionsCmd is the app's connections: outside systems it reaches through Whisk's broker
-// without holding their credential (CLI.md §5.6, CONTRACT.md §3.1, CONTROL-PLANE.md §6.8). A
-// person grants, resumes and revokes them in the dashboard; the CLI lists, explains, pauses and
-// sets their limits.
 func connectionsCmd(s *session) *cobra.Command {
 	connections := &cobra.Command{Use: "connections", Aliases: []string{"connection"}, Short: "Outside systems the app reaches through Whisk's broker",
 		Long: "Outside systems the app reaches through Whisk's broker without holding their credential. " +
@@ -252,13 +248,10 @@ Without --env it is production's.`,
 	return connections
 }
 
-// connectionsURL is the app's Keys tab, where a person allows, resumes and turns off each
-// outside system (DASHBOARD.md §4.7).
 func connectionsURL(dash, org, app string) string {
 	return appPage(dash, org, app, "/secrets")
 }
 
-// connectionURL is the Keys page opened at one connection, its Grant button in view.
 func connectionURL(dash, org, app, name string) string {
 	return connectionsURL(dash, org, app) + "#system-" + name
 }
@@ -281,8 +274,6 @@ func grantIn(c api.Connection, env apitypes.ConnectionEnvironment) (api.Connecti
 	return api.ConnectionGrant{}, false
 }
 
-// grantState is one environment's grant in a word or two, as the dashboard names them:
-// granted, waits for you, paused, revoked, not granted. A grant of an earlier version says so.
 func grantState(c api.Connection, env apitypes.ConnectionEnvironment) string {
 	g, ok := grantIn(c, env)
 	switch {
@@ -302,7 +293,6 @@ func grantState(c api.Connection, env apitypes.ConnectionEnvironment) string {
 	return "granted"
 }
 
-// grantLine is one environment's grant with its limits and today's calls, for show.
 func grantLine(c api.Connection, env apitypes.ConnectionEnvironment) string {
 	state := grantState(c, env)
 	g, ok := grantIn(c, env)
@@ -317,8 +307,6 @@ func grantLine(c api.Connection, env apitypes.ConnectionEnvironment) string {
 	return line
 }
 
-// waitsFor names what keeps a connection from working: a person's grant, keys with no value,
-// and for a key another app of the business holds, the command that shares it.
 func waitsFor(c api.Connection) string {
 	var parts []string
 	if c.Waiting {
@@ -349,7 +337,6 @@ func callsToday(c api.Connection) int {
 	return n
 }
 
-// connectionRows are the list table's rows.
 func connectionRows(all []api.Connection) [][]string {
 	rows := make([][]string, len(all))
 	for i, c := range all {
@@ -358,7 +345,6 @@ func connectionRows(all []api.Connection) [][]string {
 	return rows
 }
 
-// addressLine says where the connection's calls go, from the rules the broker enforces.
 func addressLine(name string, sum connect.Summary) string {
 	line := fmt.Sprintf("%s sends requests to %s:%s", name, orDash(sum.Host), orDash(sum.Port))
 	if sum.BasePath != "" && sum.BasePath != "/" {
@@ -367,8 +353,6 @@ func addressLine(name string, sum connect.Summary) string {
 	return line + "."
 }
 
-// operationRows are show's operations: the method in words, the method, the path pattern, and
-// the app's own label for it.
 func operationRows(ops []connect.SummaryOperation) [][]string {
 	rows := make([][]string, len(ops))
 	for i, o := range ops {
@@ -381,7 +365,6 @@ func operationRows(ops []connect.SummaryOperation) [][]string {
 	return rows
 }
 
-// secretUse is how a recipe uses one key, in words.
 func secretUse(u connect.Use) string {
 	if !u.Sent {
 		return "only signs; it never leaves Whisk"
@@ -404,7 +387,6 @@ func secretRows(uses []connect.Use) [][]string {
 	return rows
 }
 
-// secretWarnings warns once for every key the recipe sends (BROKER.md §4).
 func secretWarnings(uses []connect.Use) []string {
 	var out []string
 	for _, u := range uses {
@@ -415,9 +397,6 @@ func secretWarnings(uses []connect.Use) []string {
 	return out
 }
 
-// grantBlock is grant's answer: the NEEDS_HUMAN block with the connection's place on the Keys
-// page, exit 2. A key another app of the business already holds (elsewhere) comes first as the
-// command that shares it, so the person is never asked for a value the business has.
 func grantBlock(name, org, app, page string, elsewhere map[string][]string) *output.Error {
 	fix := fmt.Sprintf("Ask an owner or admin to open %s and tap Grant (and previews, if a preview needs it). Tell them plainly what each operation lets the app do (whisk connections show %s). A deploy waiting on it starts when it is granted.", page, name)
 	details := map[string]any{"url": page, "name": name, "org": org, "app": app}
@@ -435,8 +414,6 @@ func grantBlock(name, org, app, page string, elsewhere map[string][]string) *out
 	}
 }
 
-// grantRun answers grant: the NEEDS_HUMAN block, with the command that shares each key another
-// app of the business holds, so it is shared, not asked for.
 func grantRun(s *session, name string) error {
 	client, org, app, err := s.appClient()
 	if err != nil {
@@ -449,7 +426,6 @@ func grantRun(s *session, name string) error {
 	return grantBlock(name, org, app, connectionURL(s.dashboard(), org, app, name), elsewhere)
 }
 
-// keysElsewhere is, for the named connection, the apps of the business holding each key it lacks.
 func keysElsewhere(ctx context.Context, client *api.Client, org, app, name string) (map[string][]string, error) {
 	all, err := api.All(ctx, client, endpoints.ListConnections, org, app)
 	if err != nil {
@@ -459,7 +435,6 @@ func keysElsewhere(ctx context.Context, client *api.Client, org, app, name strin
 	return c.Elsewhere, nil
 }
 
-// shareCommands is the command that shares each key another app holds, by name.
 func shareCommands(elsewhere map[string][]string) []string {
 	names := slices.Sorted(maps.Keys(elsewhere))
 	out := make([]string, 0, len(names))
@@ -471,7 +446,6 @@ func shareCommands(elsewhere map[string][]string) []string {
 	return out
 }
 
-// pausePlan checks pause's arguments: NAME with an optional --env, or --all alone.
 func pausePlan(args []string, all bool, env string) (string, apitypes.ConnectionEnvironment, error) {
 	if all {
 		if len(args) > 0 || env != "" {
@@ -492,8 +466,6 @@ func pausePlan(args []string, all bool, env string) (string, apitypes.Connection
 		"Pass --env production or --env previews, or leave it out to pause every environment.", map[string]any{"env": env})
 }
 
-// limitPlan checks limit's flags: call limits, a spending limit or both, each within bounds,
-// and an environment. spend is whether any spending window was given.
 func limitPlan(lim connect.SpendCap, spend bool, perMinute, perDay int, env string) (apitypes.ConnectionEnvironment, error) {
 	calls := perMinute != 0 || perDay != 0
 	switch {
@@ -518,12 +490,10 @@ func limitPlan(lim connect.SpendCap, spend bool, perMinute, perDay int, env stri
 		"Pass --env production or --env previews.", map[string]any{"env": env})
 }
 
-// callsSentence says what a grant's call limits are now.
 func callsSentence(name string, env apitypes.ConnectionEnvironment, g api.ConnectionGrant) string {
 	return fmt.Sprintf("%s may now make up to %s calls a minute and %s a day in %s.", name, thousands(g.LimitPerMinute), thousands(g.LimitPerDay), env)
 }
 
-// limitSentence says what a limit is now, window by window.
 func limitSentence(name string, env apitypes.ConnectionEnvironment, lim connect.SpendCap) string {
 	words := map[string]string{connect.PeriodDay: "a day", connect.PeriodWeek: "a week", connect.PeriodMonth: "a month", connect.PeriodTotal: "in all"}
 	caps := lim.Caps()
@@ -536,7 +506,6 @@ func limitSentence(name string, env apitypes.ConnectionEnvironment, lim connect.
 	return fmt.Sprintf("%s may now spend %s in %s.", name, strings.Join(parts, ", "), env)
 }
 
-// pauseSentence says what a pause did. name "" is pause --all.
 func pauseSentence(name string, env apitypes.ConnectionEnvironment, changed int) string {
 	grants := "grants"
 	if changed == 1 {
@@ -558,7 +527,6 @@ func pauseSentence(name string, env apitypes.ConnectionEnvironment, changed int)
 	return fmt.Sprintf("Paused %s in %s (%d %s). Calls stop at once; a call already on its way finishes.", name, where, changed, grants)
 }
 
-// operationList names operations as method, path and the app's label.
 func operationList(ops []connect.Operation) string {
 	parts := make([]string, len(ops))
 	for i, o := range ops {
@@ -570,14 +538,10 @@ func operationList(ops []connect.Operation) string {
 	return strings.Join(parts, ", ")
 }
 
-// allowPage is where an owner or admin allows what a production deploy waits on, every kind at
-// once with the keys it needs: the blocked deploy's Allow step (CONTROL-PLANE.md §6.5).
 func allowPage(dash, org, app, deployID string) string {
 	return appPage(dash, org, app, "/deploys?approve="+url.QueryEscape(deployID))
 }
 
-// grantChange says what one waiting grant would allow that the last one did not: for a shared
-// secret or wider access, the words the control plane gave.
 func grantChange(g api.GrantNeeded) string {
 	if g.Kind == apitypes.GrantSecret || g.Kind == apitypes.GrantAccess || g.Kind == apitypes.GrantData {
 		if c := strings.TrimSuffix(g.Change, "."); len(c) > 1 && c[0] >= 'A' && c[0] <= 'Z' && (c[1] < 'A' || c[1] > 'Z') {
@@ -604,8 +568,6 @@ func grantChange(g api.GrantNeeded) string {
 	return s + " with " + strings.Join(what, " and ")
 }
 
-// blockedDetail reads what a blocked deploy's error names: the grants it waits on and the
-// secrets with no value (GRANT_NEEDED's details.grants and details.unset_secrets).
 func blockedDetail(d *werrors.Detail) ([]api.GrantNeeded, []string) {
 	if d == nil || d.Code != "GRANT_NEEDED" || d.Details == nil {
 		return nil, nil
@@ -621,9 +583,6 @@ func blockedDetail(d *werrors.Detail) ([]api.GrantNeeded, []string) {
 	return grants, unset
 }
 
-// grantsNeededBlock is the deploy's answer when it waits on a person (CLI.md §5.4): GRANT_NEEDED
-// naming each thing it waits on, what changed and the Allow step where an owner or admin allows
-// it and pastes any keys it also needs, exit 2.
 func grantsNeededBlock(deployID string, grants []api.GrantNeeded, unset []string, page string) *output.Error {
 	listed := make([]api.GrantNeeded, len(grants))
 	names := make([]string, len(grants))
@@ -650,9 +609,6 @@ func grantsNeededBlock(deployID string, grants []api.GrantNeeded, unset []string
 	}
 }
 
-// allower is who may allow what a deploy waits on: the person who set every key it would let the
-// app use, when the deploy waits only on keys one person set, or an owner; else an owner or admin
-// (CONTROL-PLANE.md §6.5 "Reusing your own keys never waits").
 func allower(grants []api.GrantNeeded) string {
 	name := ""
 	for _, g := range grants {
@@ -667,8 +623,6 @@ func allower(grants []api.GrantNeeded) string {
 	return name + " or an owner"
 }
 
-// keysPage is where a blocked deploy's keys are pasted: the page the control plane named (a
-// production deploy's Allow step), else the app's keys page with a field open for each key.
 func keysPage(d *werrors.Detail, secretsPage string, names []string) string {
 	if d != nil && d.Code == "SECRET_UNSET" && d.Details != nil {
 		if u, ok := d.Details["url"].(string); ok && strings.Contains(u, "?approve=") {
@@ -678,7 +632,6 @@ func keysPage(d *werrors.Detail, secretsPage string, names []string) string {
 	return pasteURL(secretsPage, names)
 }
 
-// aiWindowRows are an AI connection's windows: each cap, what was spent, and whether calls run.
 func aiWindowRows(a *apitypes.ConnectionAI) [][]string {
 	if a == nil {
 		return [][]string{}
@@ -697,7 +650,6 @@ func aiWindowRows(a *apitypes.ConnectionAI) [][]string {
 	return rows
 }
 
-// aiPartRows are an AI connection's cost parts: where each number is read and its price.
 func aiPartRows(parts []connect.AIPart) [][]string {
 	rows := make([][]string, 0, len(parts))
 	for _, p := range parts {
@@ -710,7 +662,6 @@ func aiPartRows(parts []connect.AIPart) [][]string {
 	return rows
 }
 
-// aiUnreadableLines say which deploys' calls stopped because an answer named no cost part.
 func aiUnreadableLines(a *apitypes.ConnectionAI) []string {
 	if a == nil {
 		return nil

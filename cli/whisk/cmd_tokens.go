@@ -13,8 +13,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// agentTokenCmd mints an agent token for CI or a second agent (CLI.md §5.12). A human runs
-// it: the platform refuses an agent token minting another.
 func agentTokenCmd(s *session) *cobra.Command {
 	root := &cobra.Command{Use: "agent-token", Short: "Agent tokens for CI or a second agent"}
 	var label string
@@ -48,7 +46,6 @@ func agentTokenCmd(s *session) *cobra.Command {
 	return root
 }
 
-// tokensCmd lists and revokes the org's agent and deploy tokens (CLI.md §5.12).
 func tokensCmd(s *session) *cobra.Command {
 	tokens := &cobra.Command{Use: "tokens", Short: "The org's agent and deploy tokens"}
 

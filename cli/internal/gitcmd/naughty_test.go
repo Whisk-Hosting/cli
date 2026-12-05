@@ -9,10 +9,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// A naughty token or git address never becomes an argument of its own: the arguments are
-// exactly the two -c settings, so the token goes only into the environment, and the helper is
-// scoped to an https (or loopback http) origin that parses back to itself and holds no '=',
-// which would end git's -c key early.
 func TestNaughtyCredential(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, gitURL := range []string{s, "https://" + s, "https://git.whisk.run/" + s, "http://" + s + "/x", "https://" + s + "@git.whisk.run/x"} {
@@ -40,8 +36,6 @@ var (
 	reNaughtyCode   = regexp.MustCompile(`^[A-Z][A-Z0-9_]+$`)
 )
 
-// git's output is text from a server; whatever it says, the parsers answer with values of the
-// shapes they document.
 func TestNaughtyParsers(t *testing.T) {
 	kinds := map[string]bool{"tls": true, "network": true, "auth": true, "rejected": true, "other": true}
 	for _, s := range naughty.Strings() {

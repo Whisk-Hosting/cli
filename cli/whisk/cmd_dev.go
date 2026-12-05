@@ -50,7 +50,6 @@ with the compose plugin.
 			o.Identity.As, o.Identity.Name, o.Identity.Audience = as, name, audience
 			o.Identity.Groups, o.Identity.Roles = stub.SplitList(groups), stub.SplitList(roles)
 			o.Flags = stub.SplitList(flags)
-			// A shop runs on Whisk's commerce engine here as it does on Whisk.
 			if m.Commerce == "medusa" && !down && !status {
 				engine, err := s.devEngine()
 				if err != nil {
@@ -58,7 +57,6 @@ with the compose plugin.
 				}
 				o.Env = append(o.Env, "WHISK_COMMERCE_ENGINE="+engine)
 			}
-			// A site's editor runs on Whisk's content engine here as its previews do.
 			if m.Content == "payload" && !down && !status {
 				engine, err := s.devContentEngine()
 				if err != nil {

@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// cdnStatusText is where the app's CDN switch has got to, in plain words.
 func cdnStatusText(status string) string {
 	switch status {
 	case "off":
@@ -30,7 +29,6 @@ func cdnStatusText(status string) string {
 	return orDash(status)
 }
 
-// cdnReasonText is why a hostname is not served from the CDN, in plain words.
 func cdnReasonText(reason string) string {
 	switch reason {
 	case "bare":
@@ -43,9 +41,6 @@ func cdnReasonText(reason string) string {
 	return orDash(reason)
 }
 
-// cdnBareText says how the bare domains held off the CDN by their A records join it: pointed at
-// the app's address, "" when it could not be read, by a record that follows it. "" when there
-// are none.
 func cdnBareText(hostnames []api.CDNHostname, address string) string {
 	var bare []string
 	for _, h := range hostnames {
@@ -64,8 +59,6 @@ func cdnBareText(hostnames []api.CDNHostname, address string) string {
 		" with an ALIAS or ANAME record, or a CNAME your DNS company flattens (Cloudflare does). If your DNS company can't do that, make the www address the main one."
 }
 
-// cdnAddress is the app's own address, read only when a bare domain is off the CDN so the advice can
-// name it; "" when there is none or it cannot be read.
 func cdnAddress(s *session, client *api.Client, org, app string, c api.CDN) string {
 	if cdnBareText(c.Hostnames, "") == "" {
 		return ""
@@ -77,7 +70,6 @@ func cdnAddress(s *session, client *api.Client, org, app string, c api.CDN) stri
 	return a.Hostname
 }
 
-// cdnHostnameText is whether one hostname is served from the CDN, with why not.
 func cdnHostnameText(h api.CDNHostname) string {
 	if h.ThroughCDN {
 		return "yes"
@@ -88,7 +80,6 @@ func cdnHostnameText(h api.CDNHostname) string {
 	return "no, " + cdnReasonText(string(h.Reason))
 }
 
-// cdnTrafficText is this month's traffic against the plan's allowance.
 func cdnTrafficText(c api.CDN) string {
 	if c.AllowanceBytes <= 0 {
 		return fmt.Sprintf("Traffic this month: %s for this app, %s for the business.", billingSize(c.TrafficBytes), billingSize(c.OrgTrafficBytes))
@@ -101,7 +92,6 @@ func cdnTrafficText(c api.CDN) string {
 	return line
 }
 
-// printCDN is the human view of an app's CDN.
 func printCDN(p output.Printer, w io.Writer, app string, c api.CDN, address string) {
 	fmt.Fprintf(w, "CDN for %s: %s\n", app, cdnStatusText(string(c.Status)))
 	if c.Since != nil {
@@ -131,7 +121,6 @@ func printCDN(p output.Printer, w io.Writer, app string, c api.CDN, address stri
 	fmt.Fprintln(w, cdnTrafficText(c))
 }
 
-// cdnCmd is the app's CDN (CLI.md §5.7, CONTROL-PLANE.md §6.29).
 func cdnCmd(s *session) *cobra.Command {
 	statusRun := func(cmd *cobra.Command, args []string) error {
 		client, org, app, err := s.appClient()
@@ -170,8 +159,7 @@ func cdnCmd(s *session) *cobra.Command {
 	}
 
 	cdn := &cobra.Command{
-		Use: "cdn",
-		// whisk cache is what agents reach for to purge a page (CLI.md §7).
+		Use:     "cdn",
 		Aliases: []string{"cache"},
 		Short:   "Serve the app from near its visitors (Team and Business)",
 		Long: `The CDN answers the app's address and its custom domains from the location nearest each

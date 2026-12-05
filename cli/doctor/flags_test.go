@@ -9,7 +9,7 @@ func TestW150(t *testing.T) {
 	cases := []struct {
 		name  string
 		flags string
-		want  []string // the flags named, in order
+		want  []string
 	}{
 		{"no flags", "", nil},
 		{"a release flag with a day to come", "flags:\n  new-checkout: {remove_by: 2027-01-31}\n", nil},

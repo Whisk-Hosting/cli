@@ -8,10 +8,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// FuzzParseSums reads a fuzzed SHA256SUMS (docs/HARNESS.md §8.3): every entry is a name
-// without spaces and a lower-case digest that the text names on one line, a stamp parses only
-// from a well-formed line and renders back to one that parses the same, and parsing what was
-// parsed and written out again gives the same map.
 func FuzzParseSums(f *testing.F) {
 	f.Add("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  whisk_linux_amd64\n# whisk v1.2.3 released 1788782400\n")
 	for _, s := range naughty.Strings() {
@@ -26,8 +22,6 @@ func FuzzParseSums(f *testing.F) {
 			if strings.ContainsAny(name, " \t\n\r\v\f") || digest != strings.ToLower(digest) || digest == "" || strings.ContainsAny(digest, " \t\n\r\v\f") {
 				t.Fatalf("ParseSums gave %q => %q", name, digest)
 			}
-			// A name that still starts with '*' loses it again when read back, as sha256sum's
-			// binary marker; the others are written out as sha256sum writes them.
 			if !strings.HasPrefix(name, "*") && name != "" {
 				rebuilt.WriteString(digest + "  " + name + "\n")
 				kept[name] = digest

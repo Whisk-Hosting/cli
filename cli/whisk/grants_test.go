@@ -11,8 +11,6 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// A deploy that waits on a person (CLI.md §5.4): the block names each thing in the control
-// plane's words and links the blocked deploy's Allow step, where the keys are pasted too.
 func TestGrantsNeededBlockApprove(t *testing.T) {
 	grants := []api.GrantNeeded{
 		{Kind: "connection", Name: "erp", Environment: "production", RecipeChanged: true},
@@ -89,8 +87,6 @@ func TestSecretApps(t *testing.T) {
 	}
 }
 
-// A deploy that waits only on keys one person set names them as who allows it (CONTROL-PLANE.md
-// §6.5 "Reusing your own keys never waits").
 func TestAllower(t *testing.T) {
 	dana := func(kind apitypes.GrantKind, name string) api.GrantNeeded {
 		return api.GrantNeeded{Kind: kind, Name: name, SetBy: "u7", SetByName: "Dana"}

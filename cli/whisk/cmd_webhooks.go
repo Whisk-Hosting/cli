@@ -18,8 +18,6 @@ import (
 	"github.com/whisk-run/contract/webhook"
 )
 
-// webhooksCmd is the app's webhook sources: the URLs to paste into providers, what arrived, and
-// what was delivered (CLI.md §5.8, CONTROL-PLANE.md §6.10).
 func webhooksCmd(s *session) *cobra.Command {
 	webhooks := &cobra.Command{Use: "webhooks", Short: "Webhook sources the app receives"}
 
@@ -202,9 +200,6 @@ the provider appears in whisk webhooks list once that push has landed.`,
 	return webhooks
 }
 
-// addWebhookEntry appends a source to whisk.yaml, and the signing secret to secrets: when the
-// manifest does not already name it. The file is re-parsed before it is written, so a bad edit
-// is never left on disk.
 func addWebhookEntry(path, name, preset, secret, handler string) (addedSecret bool, err error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -237,8 +232,6 @@ func addWebhookEntry(path, name, preset, secret, handler string) (addedSecret bo
 	return addedSecret, safefile.WriteFile(path, []byte(text), 0o644)
 }
 
-// addToSecrets adds a name to the manifest's secrets list, whether it is written inline or as
-// a block, and writes a new list when there is none.
 func addToSecrets(text, secret string) string {
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
@@ -264,7 +257,6 @@ func addToSecrets(text, secret string) string {
 	return text + "\n\nsecrets: [" + secret + "]"
 }
 
-// blockIndex is the line a top-level key starts on, or -1.
 func blockIndex(text, key string) int {
 	for i, line := range strings.Split(text, "\n") {
 		if strings.HasPrefix(line, key) {
@@ -274,8 +266,6 @@ func blockIndex(text, key string) int {
 	return -1
 }
 
-// insertAfterBlock puts an entry at the end of the block that starts at line idx, which is
-// where the last indented or blank line before the next top-level key is.
 func insertAfterBlock(text string, idx int, entry string) string {
 	lines := strings.Split(text, "\n")
 	end := len(lines)
@@ -302,7 +292,6 @@ func namesInclude(list []string, want string) bool {
 	return false
 }
 
-// secretText says whether a source can verify anything yet.
 func secretText(src api.Source) string {
 	switch {
 	case src.Preset == webhook.PresetToken:
@@ -316,7 +305,6 @@ func secretText(src api.Source) string {
 	}
 }
 
-// deliveryText is how the last hundred deliveries went.
 func deliveryText(src api.Source) string {
 	if src.Events == 0 {
 		return "nothing yet"
@@ -337,8 +325,6 @@ func verifiedText(e api.WebhookEvent) string {
 	return "no"
 }
 
-// deliveryWhy is why the event's latest delivery failed, cut to 80 characters for the table:
-// the handler's status and answer, or the connection error; empty when none failed.
 func deliveryWhy(e api.WebhookEvent) string {
 	if e.LastError == nil {
 		return ""

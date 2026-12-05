@@ -11,8 +11,6 @@ import (
 	"github.com/whisk-run/contract/custom"
 )
 
-// forkCheckout is a checkout of a fork as whisk clone leaves one, at a release of crm as Whisk
-// made it, and git run there.
 func forkCheckout(t *testing.T) (string, func(args ...string)) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -63,8 +61,6 @@ func TestChanges(t *testing.T) {
 		t.Fatalf("files no record names: %+v", r)
 	}
 
-	// The draft names every such file, and the tests among them as its checks, and writes nothing
-	// until it can say what was asked.
 	r = runCLI(t, dir, nil, &memStore{}, "changes", "draft", "tell-the-warehouse", "--json")
 	if r.Code == 0 || !strings.Contains(r.Stdout, "--asked is not there") {
 		t.Fatalf("draft without --asked: %+v", r)
@@ -86,7 +82,6 @@ func TestChanges(t *testing.T) {
 		t.Fatalf("record read back: %+v %+v", c, ps)
 	}
 
-	// A later file joins the record it is drafted into, which keeps what it said.
 	put(t, dir, "custom/web/stock.tsx", "export default {};\n")
 	r = runCLI(t, dir, nil, &memStore{}, "changes", "draft", "tell-the-warehouse", "--json")
 	if r.Code != 0 || !reflect.DeepEqual(r.JSON["named"], []any{"custom/web/stock.tsx"}) {

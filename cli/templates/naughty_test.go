@@ -8,8 +8,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Each template's manifest renamed to any slug CheckSlug accepts parses as that app, and a
-// naughty template name is refused without writing anything.
 func TestNaughtyTemplates(t *testing.T) {
 	dir := t.TempDir()
 	for _, s := range naughty.Strings() {
@@ -22,7 +20,7 @@ func TestNaughtyTemplates(t *testing.T) {
 		for _, name := range List() {
 			tf, ok := Files(name)
 			if !ok {
-				continue // downloaded; its manifest is the template repository's own
+				continue
 			}
 			m, err := manifest.Parse([]byte(RenameManifest(tf["whisk.yaml"].Content, s)))
 			if err != nil || m.Name != s {

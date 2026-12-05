@@ -21,10 +21,6 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// inboxCmd is the app's inbound email (CLI.md §5.8, CONTROL-PLANE.md §6.12 "Receiving"): its
-// address, a business's own receiving domains, the latest messages, and a test message to the
-// local stub. Each message is an event of the inbox source, so whisk webhooks events inbox and
-// whisk webhooks replay inbox <id> work on them too.
 func inboxCmd(s *session) *cobra.Command {
 	inbox := &cobra.Command{
 		Use:   "inbox",
@@ -230,7 +226,6 @@ func printInboxDomain(p output.Printer, w io.Writer, d api.InboxDomain) {
 	p.Table(w, []string{"TYPE", "NAME", "VALUE"}, rows)
 }
 
-// readCapped reads a local file of at most limit bytes.
 func readCapped(path string, limit int64) ([]byte, error) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -243,7 +238,6 @@ func readCapped(path string, limit int64) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// composeMessage writes a plain message, with one attachment when file is set.
 func composeMessage(from, to, subject, text, filename string, file []byte, now time.Time) []byte {
 	var b strings.Builder
 	header := func(k, v string) {
@@ -271,7 +265,6 @@ func composeMessage(from, to, subject, text, filename string, file []byte, now t
 	return []byte(b.String())
 }
 
-// base64Lines is data in base64, in lines of 76 characters as MIME asks.
 func base64Lines(data []byte) string {
 	enc := base64.StdEncoding.EncodeToString(data)
 	var b strings.Builder
@@ -290,7 +283,6 @@ func baseName(p string) string {
 	return p
 }
 
-// sendToStub posts the raw message to the local stub and answers what it said.
 func sendToStub(ctx context.Context, url string, raw []byte) (map[string]any, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

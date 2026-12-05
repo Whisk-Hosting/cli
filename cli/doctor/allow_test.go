@@ -27,7 +27,6 @@ func TestAllowedAt(t *testing.T) {
 	}
 }
 
-// A warning allowed by a comment moves to skipped; an error cannot be allowed.
 func TestAllowComment(t *testing.T) {
 	rep := runDoctor(t, with(passing, map[string]string{"src/poll.ts": "// doctor: allow W023 a progress bar in a CLI tool\nsetInterval(tick, 1000);\n"}), false)
 	if has(rep, "W023") || !strings.Contains(strings.Join(rep.Skipped, "\n"), "W023: allowed at src/poll.ts:2") {

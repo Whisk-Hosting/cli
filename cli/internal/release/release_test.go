@@ -46,7 +46,6 @@ func TestSignAndVerify(t *testing.T) {
 	if ok, err := Verify("", data, sig); ok || err != nil {
 		t.Fatalf("no key should be (false, nil): %v %v", ok, err)
 	}
-	// A public key of the wrong size or not base64 is the build's fault, never a pass.
 	for _, bad := range []string{"bm90IGEga2V5", "not base64!"} {
 		if ok, err := Verify(bad, data, sig); ok || err == nil || errors.Is(err, ErrBadSignature) {
 			t.Fatalf("Verify with public key %q: %v %v", bad, ok, err)

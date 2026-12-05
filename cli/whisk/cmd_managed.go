@@ -15,18 +15,8 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// Managed apps (MANAGED-APPS.md §11, CLI.md §5.2): apps in the business whose code and releases
-// are Whisk's. The business adds a copy of a product, sets what the product lets it set, links
-// it to one of its own apps, and pauses or resumes it. A product whose copies are forks
-// (FORKS.md) is added the same way, and its app is the business's own code, which follows the
-// product's releases.
-
-// settingName is an environment variable's name, the form a product's settings take.
 var settingName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-// parseSettings reads NAME=value words into settings. With removable, NAME= (an empty value)
-// removes the setting, as PATCH .../managed reads it; without, an empty value is refused. A name
-// given twice is refused.
 func parseSettings(words []string, removable bool) (map[string]string, error) {
 	out := map[string]string{}
 	for _, w := range words {
@@ -47,8 +37,6 @@ func parseSettings(words []string, removable bool) (map[string]string, error) {
 	return out, nil
 }
 
-// parseLinks reads role=app words: the role the product names and the business's app, by slug
-// or id. A role given twice is refused.
 func parseLinks(words []string) (map[string]string, error) {
 	out := map[string]string{}
 	for _, w := range words {
@@ -66,8 +54,6 @@ func parseLinks(words []string) (map[string]string, error) {
 	return out, nil
 }
 
-// resolveLinks turns each link's app, named by slug or id, into the app's id, which the API
-// takes (MANAGED-APPS.md §9: nothing is chosen by slug).
 func resolveLinks(org string, links map[string]string, apps []api.App) (map[string]string, error) {
 	out := map[string]string{}
 	for _, role := range slices.Sorted(maps.Keys(links)) {
@@ -82,8 +68,6 @@ func resolveLinks(org string, links map[string]string, apps []api.App) (map[stri
 	return out, nil
 }
 
-// linksText is a copy's links as role=app, the app by slug where the list has it, by id
-// otherwise.
 func linksText(links map[string]string, apps []api.App) string {
 	if len(links) == 0 {
 		return "-"
@@ -99,8 +83,6 @@ func linksText(links map[string]string, apps []api.App) string {
 	return strings.Join(parts, ", ")
 }
 
-// monthText is a product's monthly price per copy. Whisk's prices are in US dollars, shown as
-// whisk billing shows money.
 func monthText(cents *int64) string {
 	switch {
 	case cents == nil:
@@ -111,7 +93,6 @@ func monthText(cents *int64) string {
 	return money(*cents, "usd") + " a month"
 }
 
-// unavailableText is why a business cannot add a product, in plain words.
 func unavailableText(p api.ManagedProduct) string {
 	if p.Available {
 		return "yes"
@@ -131,8 +112,6 @@ func unavailableText(p api.ManagedProduct) string {
 	return "no: " + p.Unavailable
 }
 
-// variantsText is a product's variants, each by the name --variant takes, with the settings a
-// copy of that variant may set besides the product's in brackets.
 func variantsText(p api.ManagedProduct) string {
 	if len(p.Variants) == 0 {
 		return "-"
@@ -147,8 +126,6 @@ func variantsText(p api.ManagedProduct) string {
 	return strings.Join(names, ", ")
 }
 
-// settingsText is a product's settings, the link key marked: an app may link a copy for each of
-// its values (MANAGED-APPS.md §4).
 func settingsText(p api.ManagedProduct) string {
 	names := make([]string, len(p.Settings))
 	for i, s := range p.Settings {
@@ -160,7 +137,6 @@ func settingsText(p api.ManagedProduct) string {
 	return listText(names)
 }
 
-// listText is a list of names, or - when there are none.
 func listText(names []string) string {
 	if len(names) == 0 {
 		return "-"
@@ -168,9 +144,6 @@ func listText(names []string) string {
 	return strings.Join(names, ", ")
 }
 
-// appStatusText is an app's status in whisk apps list, with managed for a copy, paused for a
-// paused app, held for a copy Whisk holds on its release, and fork for an app that follows a
-// product, with how many of its releases the app's code has not taken.
 func appStatusText(a api.App) string {
 	words := []string{string(a.Status)}
 	if a.Managed != nil {
@@ -191,7 +164,6 @@ func appStatusText(a api.App) string {
 	return strings.Join(words, ", ")
 }
 
-// releaseText is the release a copy runs, by its short commit.
 func releaseText(m *api.AppManaged) string {
 	if m == nil || m.Release == nil || m.Release.Commit == "" {
 		return "-"
@@ -206,7 +178,6 @@ func shortCommit(sha string) string {
 	return sha
 }
 
-// managedLines is what whisk apps info adds for a copy or a paused app.
 func managedLines(a api.App, apps []api.App) []string {
 	var out []string
 	if m := a.Managed; m != nil {
@@ -235,12 +206,9 @@ func managedLines(a api.App, apps []api.App) []string {
 	return out
 }
 
-// held and newest are the release a fork's code holds and the newest on its branch, by version,
-// or by number from a platform that names no version.
 func held(f *api.AppFork) string   { return releaseName(f.Release, f.Version) }
 func newest(f *api.AppFork) string { return releaseName(f.Newest, f.NewestVersion) }
 
-// releaseName is a release's version, or its number when it has none.
 func releaseName(number int, version string) string {
 	if version != "" {
 		return version
@@ -248,11 +216,8 @@ func releaseName(number int, version string) string {
 	return fmt.Sprint(number)
 }
 
-// forkEmpty reports whether a fork has no code of its own yet: it holds no release and nothing
-// of the business's.
 func forkEmpty(f *api.AppFork) bool { return f.Release == 0 && !f.Changed }
 
-// forkText is where a fork stands against its product's releases, in a few words.
 func forkText(f *api.AppFork) string {
 	code := "as Whisk made it"
 	if f.Changed {
@@ -269,9 +234,6 @@ func forkText(f *api.AppFork) string {
 	return fmt.Sprintf("release %s %s, %d behind release %s", held(f), code, f.Behind, newest(f))
 }
 
-// forkNext is what brings a fork its product's newest release: the update for code Whisk may
-// move, the merge for code the business changed (whisk managed merge once the code holds a
-// release), and "" for a fork that holds it.
 func forkNext(slug string, f *api.AppFork) string {
 	switch {
 	case f.Behind == 0:
@@ -284,7 +246,6 @@ func forkNext(slug string, f *api.AppFork) string {
 	return fmt.Sprintf("whisk managed update %s moves it to release %s", slug, newest(f))
 }
 
-// forkLines is what whisk apps info adds for a fork.
 func forkLines(a api.App) []string {
 	f := a.Fork
 	if f == nil {
@@ -300,8 +261,6 @@ func forkLines(a api.App) []string {
 	return out
 }
 
-// forkRow is a fork's row in whisk managed list: the release its code holds, the newest, whether
-// the code is the business's own by now, and its status.
 func forkRow(a api.App) []string {
 	f := a.Fork
 	if f == nil {
@@ -319,7 +278,6 @@ func forkRow(a api.App) []string {
 	return []string{a.Slug, f.Product, release, newest(f), code, orDash(f.Channel), appStatusText(a)}
 }
 
-// kindText is what a copy of the product is, in a product's row.
 func kindText(p api.ManagedProduct) string {
 	if p.Kind == api.ProductForks {
 		return "your own code"
@@ -327,14 +285,10 @@ func kindText(p api.ManagedProduct) string {
 	return "run by Whisk"
 }
 
-// forksOffered reports whether the products include one whose copies are the business's own
-// code.
 func forksOffered(products []api.ManagedProduct) bool {
 	return slices.ContainsFunc(products, func(p api.ManagedProduct) bool { return p.Kind == api.ProductForks })
 }
 
-// addHints are the closing lines of whisk managed list: how to add a product of each kind
-// listed.
 func addHints(products []api.ManagedProduct) []string {
 	var out []string
 	if slices.ContainsFunc(products, func(p api.ManagedProduct) bool { return p.Kind != api.ProductForks }) {
@@ -346,7 +300,6 @@ func addHints(products []api.ManagedProduct) []string {
 	return out
 }
 
-// updateLine says what an update of a fork did.
 func updateLine(org string, u api.ForkUpdate) string {
 	a, f := u.App, u.App.Fork
 	switch {
@@ -362,9 +315,6 @@ func updateLine(org string, u api.ForkUpdate) string {
 	return fmt.Sprintf("%s/%s already holds %s release %s, the newest.", org, a.Slug, f.Name, held(f))
 }
 
-// forkUpdated reports what an update of a fork did, and follows the deploy that carries the
-// fork's code when there is one: the deploy the update started, or the one already live or on
-// its way.
 func (s *session) forkUpdated(client *api.Client, org, app string, u api.ForkUpdate, noWait bool) error {
 	line := updateLine(org, u)
 	if u.Deploy == nil {
@@ -384,9 +334,6 @@ func (s *session) forkUpdated(client *api.Client, org, app string, u api.ForkUpd
 	return s.waitForDeploy(client, org, app, d)
 }
 
-// addedLines is what whisk managed add says once the copy is made: the product by the name its
-// copy carries, the variant and links when there are any, what a fork's business does next, and
-// the copy's address. linked is the links in words, empty for none.
 func addedLines(org, product string, a api.App, variant, linked string) []string {
 	name := product
 	if a.Managed != nil {
@@ -414,8 +361,6 @@ func addedLines(org, product string, a api.App, variant, linked string) []string
 	return out
 }
 
-// managedUpdateCmd is whisk managed update: a fork's unchanged code moves to its product's
-// newest release and that deploys (FORKS.md §4).
 func managedUpdateCmd(s *session) *cobra.Command {
 	var noWait bool
 	update := &cobra.Command{
@@ -446,8 +391,6 @@ code already holds the newest release, the command follows the deploy that carri
 	return update
 }
 
-// managedChannelCmd is whisk managed channel: how a fork takes its product's releases (FORKS.md
-// §4).
 func managedChannelCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "channel <app> <instant|fast|standard>",
@@ -483,8 +426,7 @@ func managedCmd(s *session) *cobra.Command {
 	listRun := func(*cobra.Command, []string) error { return s.managedList() }
 
 	managed := &cobra.Command{
-		Use: "managed",
-		// whisk products lists the products, as whisk managed does (CLI.md §7).
+		Use:     "managed",
 		Aliases: []string{"products"},
 		Short:   "Apps Whisk runs for the business: add, set up, list",
 		Long: `A managed app is an app in the business whose code and releases are Whisk's: the business adds
@@ -650,7 +592,6 @@ is running; a sleeping one reads it at its next start.`,
 	return managed
 }
 
-// orEmpty is the list, or an empty one in place of nil, so JSON carries [] rather than null.
 func orEmpty(names []string) []string {
 	if names == nil {
 		return []string{}
@@ -658,7 +599,6 @@ func orEmpty(names []string) []string {
 	return names
 }
 
-// pauseCmd and resumeCmd pause and resume a copy (MANAGED-APPS.md §4).
 func pauseCmd(s *session) *cobra.Command  { return pausing(s, true) }
 func resumeCmd(s *session) *cobra.Command { return pausing(s, false) }
 
@@ -693,9 +633,6 @@ func pausing(s *session, paused bool) *cobra.Command {
 	}
 }
 
-// managedRefusal is APP_MANAGED for a managed app's copy, whose code is Whisk's: the platform
-// gives it no repository, so a clone or deploy says why rather than that none is ready. nil for
-// any other app.
 func managedRefusal(a api.App) error {
 	if a.Managed == nil {
 		return nil
@@ -706,7 +643,6 @@ func managedRefusal(a api.App) error {
 		map[string]any{"app": a.Slug, "product": a.Managed.Product})
 }
 
-// managedList lists the products the business may add and the copies it has.
 func (s *session) managedList() error {
 	client, org, err := s.orgClient()
 	if err != nil {
@@ -727,16 +663,12 @@ func (s *session) managedList() error {
 	}
 	var apps []api.App
 	if !s.printer.JSON && slices.ContainsFunc(m.Copies, func(a api.App) bool { return a.Managed != nil && len(a.Managed.Links) > 0 }) {
-		// The links name apps by id; the list puts their slugs in a person's table. Without
-		// it the ids are shown, so a failure here does not fail the command.
 		apps, _ = api.All(s.ctx, client, endpoints.ListApps, org)
 	}
 	s.printer.Result(map[string]any{"org": org, "products": m.Products, "copies": m.Copies, "forks": m.Forks}, func(w io.Writer) { s.managedTables(w, m, apps) })
 	return nil
 }
 
-// productsTable is the products as whisk managed list shows them. What a copy is has a column
-// of its own only when a product whose copies are the business's own code is listed.
 func productsTable(products []api.ManagedProduct) (header []string, rows [][]string) {
 	kinds := forksOffered(products)
 	header = []string{"PRODUCT", "NAME", "PRICE", "VARIANTS", "LINKS", "SETTINGS", "AVAILABLE"}
@@ -753,8 +685,6 @@ func productsTable(products []api.ManagedProduct) (header []string, rows [][]str
 	return header, rows
 }
 
-// managedTables prints the products, the copies and the forks for a person. apps names the apps
-// a copy's links name by id; without them the ids are shown.
 func (s *session) managedTables(w io.Writer, m api.Managed, apps []api.App) {
 	if len(m.Products) == 0 {
 		fmt.Fprintln(w, "Whisk offers no managed apps to this business yet.")

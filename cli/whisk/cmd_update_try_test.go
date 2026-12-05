@@ -13,8 +13,6 @@ import (
 	"github.com/whisk-run/cli/internal/release"
 )
 
-// A release this computer will not start (Windows Smart App Control, an antivirus) never
-// replaces the whisk that works: the old binary stays and nothing is left beside it.
 func TestUpdateKeepsTheOldBinaryWhenTheNewOneWillNotStart(t *testing.T) {
 	withoutReleaseKey(t)
 	binary := []byte("new binary bytes")
@@ -46,8 +44,6 @@ func TestUpdateKeepsTheOldBinaryWhenTheNewOneWillNotStart(t *testing.T) {
 	}
 }
 
-// The trial run is the downloaded file itself: a release that prints its version goes in, one
-// that fails or prints something else does not.
 func TestUpdateRunsTheNewFileBeforeSwapping(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell scripts stand in for the release")
@@ -82,7 +78,7 @@ func TestTriedOutput(t *testing.T) {
 		name string
 		out  string
 		err  error
-		want string // "" when the run is good
+		want string
 	}{
 		{"version line", "whisk 2026.11.19-a987712 (api 1, conventions 3)\n", nil, ""},
 		{"blocked with a message", "An Application Control policy has blocked this file.\r\nmore", errors.New("exit status 1"), "exit status 1: An Application Control policy has blocked this file."},
@@ -97,8 +93,6 @@ func TestTriedOutput(t *testing.T) {
 	}
 }
 
-// On Windows the refusal says Windows would not start it and to try again later; elsewhere it
-// asks for a report. Both say the old whisk keeps working.
 func TestRefusedToRun(t *testing.T) {
 	for _, c := range []struct{ goos, says string }{
 		{"windows", "Windows would not start whisk v2"},

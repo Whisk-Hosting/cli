@@ -12,11 +12,8 @@ import (
 	"github.com/whisk-run/contract/errors"
 )
 
-// codeLiteral matches the ways the CLI names an error code in source: output.New("X", ...),
-// &output.Error{Code: "X"}, e.Code = "X", and the exit-code table's keys.
 var codeLiteral = regexp.MustCompile(`(?:output\.New\(|\bNew\(|Code:\s*|\.Code\s*=\s*|^\s*)"([A-Z][A-Z0-9_]{3,})"`)
 
-// codesIn returns the error codes a Go source names, sorted and without repeats.
 func codesIn(src string) []string {
 	seen := map[string]bool{}
 	for _, line := range strings.Split(src, "\n") {
@@ -52,8 +49,6 @@ func TestCodesIn(t *testing.T) {
 	}
 }
 
-// Every code the CLI can print has a section in contract/errors.md, so its docs link resolves
-// and an agent can look it up (CLAUDE.md: new codes go in the catalogue in the same change).
 func TestEveryCLICodeCatalogued(t *testing.T) {
 	root := filepath.Join("..", "..")
 	var missing []string

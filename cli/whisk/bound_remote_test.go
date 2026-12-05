@@ -25,8 +25,6 @@ func TestSplitLocal(t *testing.T) {
 	}
 }
 
-// A binding that disagrees with the checkout's remote whisk is refused before anything is
-// committed or pushed; --org and --app, or whisk use, settle it.
 func TestDeployRefusesABindingTheRemoteDisagreesWith(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -72,8 +70,6 @@ func TestDeployRefusesABindingTheRemoteDisagreesWith(t *testing.T) {
 	}
 }
 
-// whisk use confirms a binding: an existing remote whisk is pointed at the app's repository,
-// and a directory without one is left alone.
 func TestUsePointsTheRemoteAtTheBoundApp(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -103,8 +99,6 @@ func TestUsePointsTheRemoteAtTheBoundApp(t *testing.T) {
 	}
 }
 
-// whisk dev's files are never part of the deploy's commit; when they are the only change,
-// nothing is committed.
 func TestDeployLeavesWhiskDevOutOfTheCommit(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)
@@ -122,7 +116,6 @@ func TestDeployLeavesWhiskDevOutOfTheCommit(t *testing.T) {
 		t.Errorf("no note about .whisk/dev:\n%s", r.Stderr)
 	}
 
-	// Without --commit, whisk dev's files alone do not count as uncommitted changes.
 	git = &fakeGit{repo: true, dirty: []string{".whisk/dev/compose.yaml"}, sha: "abc1234abc", branch: "main", remoteURL: "https://git.whisk.run/01J/a1.git", push: pushOK("d-new")}
 	if r := runRemote(t, dir, srv.URL, git, "deploy", "--force", "--commit=false"); r.Code != 0 {
 		t.Fatalf("deploy --commit=false: %+v", r)

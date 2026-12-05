@@ -25,7 +25,6 @@ func TestFlagReach(t *testing.T) {
 	}
 }
 
-// Setting one option keeps the others as they were, so --percent 10 after --team keeps the team.
 func TestRequestOfFlag(t *testing.T) {
 	f := apitypes.AppFlag{Name: "new-checkout", People: []string{"ann@example.com"}, Groups: []apitypes.FlagGroup{{ID: "g1", Name: "beta"}}, Team: true, Percent: 5}
 	got := requestOfFlag(f)

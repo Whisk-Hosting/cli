@@ -1,6 +1,3 @@
-// Package textenc reads text that Windows tools wrote: a UTF-8 byte-order mark (many editors)
-// and UTF-16 with a byte-order mark (Windows PowerShell's > and Out-File) become plain UTF-8,
-// so every file and stdin input the CLI takes reads the same on every system.
 package textenc
 
 import (
@@ -9,8 +6,6 @@ import (
 	"unicode/utf16"
 )
 
-// Decode turns text bytes into UTF-8: a UTF-8 byte-order mark is dropped and UTF-16 with a
-// byte-order mark is converted. Anything else is returned as it is.
 func Decode(b []byte) []byte {
 	switch {
 	case bytes.HasPrefix(b, []byte{0xEF, 0xBB, 0xBF}):

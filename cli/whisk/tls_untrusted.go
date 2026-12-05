@@ -9,11 +9,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// apiTLSUntrusted is TLS_UNTRUSTED: the CLI reached the platform but refused its certificate.
-// Retrying never fixes that, so it is told apart from PLATFORM_UNAVAILABLE, and the message
-// names the certificates the CLI trusted: on Windows and macOS the system store plus the file
-// or directory SSL_CERT_FILE and SSL_CERT_DIR name (extraRoots), elsewhere those in place of the
-// system's bundle when set, otherwise the system store alone. nil for any other error.
 func apiTLSUntrusted(err error, goos string, getenv func(string) string) *output.Error {
 	if !isTLSUntrusted(err) {
 		return nil
@@ -46,8 +41,6 @@ func apiTLSUntrusted(err error, goos string, getenv func(string) string) *output
 		"Something on this machine or network, usually an HTTPS-inspecting proxy or antivirus, is re-signing traffic with a root the "+systemStore(goos)+" does not hold. Add that root to the store (or point SSL_CERT_FILE at a bundle that includes it), then run the command again.", details)
 }
 
-// isTLSUntrusted is whether err is a failed certificate check, as Go reports it or, when a
-// wrapper flattened it to text, as its message reads.
 func isTLSUntrusted(err error) bool {
 	if err == nil {
 		return false
@@ -65,7 +58,6 @@ func isTLSUntrusted(err error) bool {
 	return strings.Contains(msg, "x509: ") || strings.Contains(msg, "tls: failed to verify certificate")
 }
 
-// systemStore names the store Go verifies with when no variable overrides it.
 func systemStore(goos string) string {
 	switch goos {
 	case "windows":

@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// TestAddWebhookEntry covers the shapes a manifest arrives in: no webhooks block, one that
-// already has entries, secrets written inline and as a list, and none at all.
 func TestAddWebhookEntry(t *testing.T) {
 	base := "whisk: 1\nname: my-app\n\nroutes:\n  public: [\"/\"]\n"
 	cases := []struct {
@@ -93,7 +91,6 @@ func TestAddWebhookEntry(t *testing.T) {
 	}
 }
 
-// TestAddWebhookEntryRefusesBrokenManifest keeps a manifest that does not parse untouched.
 func TestAddWebhookEntryRefusesBrokenManifest(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "whisk.yaml")
 	broken := "whisk: 1\nname: [unterminated\n"

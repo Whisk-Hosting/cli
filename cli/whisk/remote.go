@@ -15,8 +15,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// dashboard is the origin the CLI prints links to: WHISK_DASHBOARD, else config.json's
-// dashboard, else derived from the API origin (api.<domain> → https://<domain>).
 func (s *session) dashboard() string {
 	if v := s.env.Getenv("WHISK_DASHBOARD"); v != "" {
 		return strings.TrimRight(v, "/")
@@ -31,8 +29,6 @@ func (s *session) dashboard() string {
 	return dashboardFrom(base)
 }
 
-// dashboardFrom derives the dashboard origin from an API origin. api.whisk.run becomes
-// whisk.run; any other host is used as it is.
 func dashboardFrom(apiBase string) string {
 	u, err := url.Parse(strings.TrimRight(apiBase, "/"))
 	if err != nil || u.Host == "" {
@@ -45,7 +41,6 @@ func dashboardFrom(apiBase string) string {
 	return u.Scheme + "://" + host
 }
 
-// orgPage and appPage are dashboard URLs (DASHBOARD.md §3).
 func orgPage(dash, org, page string) string {
 	return dash + "/o/" + url.PathEscape(org) + page
 }
@@ -54,7 +49,6 @@ func appPage(dash, org, app, page string) string {
 	return dash + "/o/" + url.PathEscape(org) + "/apps/" + url.PathEscape(app) + page
 }
 
-// secretsURL is where a human sets secret values: the app's page, or the org's when app is "".
 func secretsURL(dash, org, app string) string {
 	if app == "" {
 		return orgPage(dash, org, "/secrets")
@@ -62,14 +56,10 @@ func secretsURL(dash, org, app string) string {
 	return appPage(dash, org, app, "/secrets")
 }
 
-// keyURL is a keys page opened on the one key name (DASHBOARD.md §4.7): its row marked, with its
-// value form open when it has none, else a business key's apps.
 func keyURL(page, name string) string {
 	return page + "?key=" + url.QueryEscape(name)
 }
 
-// pasteURL is the secrets page with a field open for each name, so a person sets every value
-// and saves once (DASHBOARD.md §4.7).
 func pasteURL(page string, names []string) string {
 	if len(names) == 0 {
 		return page
@@ -81,8 +71,6 @@ func pasteURL(page string, names []string) string {
 	return page + "?set=" + strings.Join(escaped, ",")
 }
 
-// needsHumanSecrets is the block printed when declared secrets have no value. Its URL opens
-// a field for each of those names.
 func needsHumanSecrets(names []string, page string) *output.Error {
 	url := pasteURL(page, names)
 	return &output.Error{
@@ -94,8 +82,6 @@ func needsHumanSecrets(names []string, page string) *output.Error {
 	}
 }
 
-// org resolves the org an org-level command acts on: --org, else the directory's binding, else
-// the org the token was approved for, else the one org a login for the whole account can see.
 func (s *session) org() (string, error) {
 	if s.orgFlag != "" {
 		return s.orgFlag, nil
@@ -109,8 +95,6 @@ func (s *session) org() (string, error) {
 	return s.onlyOrg()
 }
 
-// onlyOrg is the org to act on when nothing names one: the caller's only org. With several it
-// asks for --org, naming them, and with none it says so.
 func (s *session) onlyOrg() (string, error) {
 	client, _, err := s.client()
 	if err != nil {
@@ -127,7 +111,6 @@ func (s *session) onlyOrg() (string, error) {
 	return pickOrg(names)
 }
 
-// pickOrg is the decision for onlyOrg : the one org, or an error naming them all.
 func pickOrg(names []string) (string, error) {
 	switch len(names) {
 	case 0:
@@ -139,7 +122,6 @@ func pickOrg(names []string) (string, error) {
 		"Pass --org <slug>, or run from a directory bound with whisk use <org>/<app>.", map[string]any{"orgs": names})
 }
 
-// appIfBound returns the bound app, or "" when the command runs at org level.
 func (s *session) appIfBound() string {
 	if s.appFlag != "" {
 		return s.appFlag
@@ -150,7 +132,6 @@ func (s *session) appIfBound() string {
 	return ""
 }
 
-// when formats an optional timestamp in local time for human output.
 func when(t *time.Time) string {
 	if t == nil || t.IsZero() {
 		return "-"
@@ -160,7 +141,6 @@ func when(t *time.Time) string {
 
 func at(t time.Time) string { return when(&t) }
 
-// short is the seven-character commit prefix.
 func short(sha string) string {
 	if len(sha) > 7 {
 		return sha[:7]
@@ -175,7 +155,6 @@ func orDash(s string) string {
 	return s
 }
 
-// parseSince turns --since into a time: a duration ago (30m, 6h, 7d) or an RFC 3339 instant.
 func parseSince(v string, now time.Time) (time.Time, error) {
 	v = strings.TrimSpace(v)
 	if v == "" {
@@ -189,7 +168,6 @@ func parseSince(v string, now time.Time) (time.Time, error) {
 		if err != nil {
 			return time.Time{}, err
 		}
-		// More days than a Duration holds would wrap round to a time in the future.
 		if days < 0 || int64(days) > int64(math.MaxInt64/(24*time.Hour)) {
 			return time.Time{}, fmt.Errorf("%d days is not a duration ago", days)
 		}

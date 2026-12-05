@@ -17,34 +17,22 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// ImportAuthorisation is the form a dump for an import is posted with (CONTROL-PLANE.md §6.18
-// "db import").
 type ImportAuthorisation = apitypes.DatabaseImportAuthorisation
 
-// AuthoriseImport asks for a form to upload a dump of size bytes for the app's database.
-// POST /orgs/:org/apps/:app/db/imports {bytes}.
 func (c *Client) AuthoriseImport(ctx context.Context, org, app string, size int64) (ImportAuthorisation, error) {
 	return Send(ctx, c, endpoints.AuthoriseImport, apitypes.AuthoriseImportRequest{Bytes: size}, org, app)
 }
 
-// ImportDatabase loads an uploaded dump into a fresh database beside the live one, swapped in
-// when swap is set. POST /orgs/:org/apps/:app/restore {import, swap}.
 func (c *Client) ImportDatabase(ctx context.Context, org, app, id string, swap bool) (Restore, error) {
 	return Send(ctx, c, endpoints.StartRestore, apitypes.StartRestoreRequest{Import: id, Swap: swap}, org, app)
 }
 
-// uploadWindow bounds one form post: the largest file a form takes (5 GB), over a slow line.
 const uploadWindow = 6 * time.Hour
 
-// UploadDump posts the dump through the form, size bytes read from r, reporting the bytes sent
-// so far to progress.
 func (c *Client) UploadDump(ctx context.Context, auth ImportAuthorisation, r io.Reader, size int64, progress func(sent int64)) error {
 	return c.postForm(ctx, auth.URL, auth.Fields, "dump.pgc", "application/octet-stream", r, size, progress)
 }
 
-// postForm posts a file to an object store's pre-signed form: the form's fields and then the
-// file, size bytes read from r, with its length known up front, since an object store refuses a
-// post of unknown length. The store is sent no token.
 func (c *Client) postForm(ctx context.Context, url string, fields map[string]string, filename, contentType string, r io.Reader, size int64, progress func(sent int64)) error {
 	head, tail, formType, err := formParts(fields, filename, contentType)
 	if err != nil {
@@ -72,8 +60,6 @@ func (c *Client) postForm(ctx context.Context, url string, fields map[string]str
 	return nil
 }
 
-// formParts is a multipart form's bytes before and after the file: every field, in a stable
-// order, then the file part's header; and the closing boundary.
 func formParts(fields map[string]string, filename, fileType string) (head, tail []byte, contentType string, err error) {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
@@ -88,8 +74,6 @@ func formParts(fields map[string]string, filename, fileType string) (head, tail 
 		}
 	}
 	h := textproto.MIMEHeader{}
-	// As multipart.CreateFormFile writes it: name first, both quoted. Stores parse it strictly,
-	// so the order and quoting of mime.FormatMediaType are refused.
 	h.Set("Content-Disposition", `form-data; name="file"; filename="`+quoteEscaper.Replace(filename)+`"`)
 	h.Set("Content-Type", fileType)
 	if _, err := w.CreatePart(h); err != nil {
@@ -106,7 +90,6 @@ func formParts(fields map[string]string, filename, fileType string) (head, tail 
 
 var quoteEscaper = strings.NewReplacer("\\", "\\\\", `"`, "\\\"")
 
-// counting reports how much has been read through it.
 type counting struct {
 	r      io.Reader
 	n      int64

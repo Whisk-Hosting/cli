@@ -7,9 +7,6 @@ import (
 	"testing"
 )
 
-// whisk email status <id> reads the bound app's message by its id, says what its status means,
-// lists each step, prints the answer under --json, and passes a refusal through with its code
-// (CLI.md §5.8, CONTROL-PLANE.md §6.12 "Delivery").
 func TestEmailStatus(t *testing.T) {
 	var asked []string
 	mux := http.NewServeMux()

@@ -21,9 +21,6 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// updateCmd replaces the running binary with the release the platform serves (CLI.md §5.1):
-// VERSION decides, SHA256SUMS is checked, SHA256SUMS.sig is verified under the embedded
-// release key when the build has one, and the file is swapped in atomically.
 func updateCmd(s *session) *cobra.Command {
 	var check, force bool
 	c := &cobra.Command{
@@ -78,7 +75,6 @@ func updateCmd(s *session) *cobra.Command {
 					"Keep this version. If you mean to go back, run whisk update --force.", map[string]any{"served": stamp.Version, "current": Version})
 			}
 			if stamped {
-				// VERSION is not signed; the stamp is.
 				served = stamp.Version
 				result["latest"] = served
 			}
@@ -111,8 +107,6 @@ func updateCmd(s *session) *cobra.Command {
 	return c
 }
 
-// releasedAt is when this build's commit was made (Released, set by make cli-dist); 0 for a
-// development build.
 func releasedAt() int64 {
 	var t int64
 	if _, err := fmt.Sscan(Released, &t); err != nil {
@@ -121,7 +115,6 @@ func releasedAt() int64 {
 	return t
 }
 
-// releaseBase is where the platform serves releases: WHISK_RELEASE_URL, else <dashboard>/dl.
 func (s *session) releaseBase() string {
 	if v := s.env.Getenv("WHISK_RELEASE_URL"); v != "" {
 		return strings.TrimRight(v, "/")
@@ -129,7 +122,6 @@ func (s *session) releaseBase() string {
 	return s.dashboard() + "/dl"
 }
 
-// executable is the running binary's path, symlinks resolved (Env.Executable in tests).
 func (s *session) executable() (string, error) {
 	path := s.env.Executable
 	if path == "" {
@@ -158,8 +150,6 @@ func signatureWords(signed bool) string {
 	return "signature unverified: this build embeds no release key"
 }
 
-// verifySums checks SHA256SUMS.sig when the build embeds a key. Without a key it says so once
-// and carries on with the checksum alone.
 func (s *session) verifySums(base string, sums []byte) (bool, error) {
 	if ReleasePublicKey == "" {
 		s.printer.Progress("this build embeds no release key; verifying the checksum only")
@@ -183,8 +173,6 @@ func (s *session) verifySums(base string, sums []byte) (bool, error) {
 	return ok, nil
 }
 
-// releaseAddress is where a release may come from: https, or http to the machine itself for a
-// local stack. A binary fetched in the clear could be swapped on the way.
 func releaseAddress(raw string) bool { return webAddress(raw) }
 
 func (s *session) fetchText(url string) (string, error) {
@@ -192,11 +180,8 @@ func (s *session) fetchText(url string) (string, error) {
 	return string(b), err
 }
 
-// releaseFetch bounds one release download, a binary of tens of megabytes on a slow link.
 const releaseFetch = 5 * time.Minute
 
-// fetchBytes downloads one release file; a 404 is NOT_FOUND, anything else that is not 200
-// is UPDATE_FAILED, and a transport failure PLATFORM_UNAVAILABLE.
 func (s *session) fetchBytes(url string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(s.ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -226,13 +211,8 @@ func (s *session) fetchBytes(url string) ([]byte, error) {
 	return b, nil
 }
 
-// tryRun bounds the trial run of a new release: Windows may look the file up online before it
-// lets it start the first time.
 const tryRun = 60 * time.Second
 
-// install puts the downloaded release in place of exe. The new file runs before it replaces this
-// one, so a build the computer refuses to start (Windows Smart App Control, an antivirus) never
-// becomes the CLI.
 func (s *session) install(exe string, data []byte, served string) error {
 	unwritable := func(err error) error {
 		return output.New("UPDATE_FAILED", "The new binary could not be put in place: "+err.Error(), "Check that "+filepath.Dir(exe)+" is writable, or reinstall with the install script from CLI.md §2.", map[string]any{"path": exe})
@@ -253,7 +233,6 @@ func (s *session) install(exe string, data []byte, served string) error {
 	return nil
 }
 
-// tryBinary runs the staged release as `whisk version` and checks it answers as whisk.
 func (s *session) tryBinary(path string) error {
 	try := s.env.TryBinary
 	if try == nil {
@@ -265,8 +244,6 @@ func (s *session) tryBinary(path string) error {
 	return triedOutput(s.program(), out, err)
 }
 
-// triedOutput judges a trial run: it must exit cleanly and print the version line of program, so
-// one program never installs the other in its place.
 func triedOutput(program string, out []byte, err error) error {
 	if err != nil {
 		if msg := strings.TrimSpace(string(out)); msg != "" {
@@ -280,7 +257,6 @@ func triedOutput(program string, out []byte, err error) error {
 	return nil
 }
 
-// shortLine is a trial run's first line, cut to a length an error can carry.
 func shortLine(s string) string {
 	s = strings.TrimSpace(firstLine(s))
 	if len(s) > 200 {
@@ -289,9 +265,6 @@ func shortLine(s string) string {
 	return s
 }
 
-// refusedToRun is the error when the downloaded release would not start here. On Windows that
-// is almost always Smart App Control or another application control policy, which lets a new
-// build start only once Microsoft knows it.
 func refusedToRun(served, current, goos string, err error) error {
 	details := map[string]any{"served": served, "current": current, "reason": err.Error()}
 	if goos == "windows" {
@@ -302,8 +275,6 @@ func refusedToRun(served, current, goos string, err error) error {
 		"Nothing to undo. Report it with whisk feedback --kind bug --code UPDATE_FAILED, and run whisk update again once a new release is out.", details)
 }
 
-// stageExecutable writes data beside path, ready to run and to rename into place, and returns
-// its name. On Windows it ends in .exe, so Windows will start it.
 func stageExecutable(path string, data []byte, goos string) (string, error) {
 	dir := filepath.Dir(path)
 	pattern := ".whisk-update-*"
@@ -321,8 +292,6 @@ func stageExecutable(path string, data []byte, goos string) (string, error) {
 		cleanup()
 		return "", err
 	}
-	// The bytes reach the disk before the rename makes them the CLI, so a power cut cannot
-	// leave a truncated binary in its place.
 	if err := tmp.Sync(); err != nil {
 		tmp.Close()
 		cleanup()
@@ -339,12 +308,9 @@ func stageExecutable(path string, data []byte, goos string) (string, error) {
 	return tmpName, nil
 }
 
-// swapExecutable renames the staged file into place. On Windows the running file cannot be
-// overwritten, but it can be renamed, so the old file is moved aside first (`whisk.exe.old`)
-// and removed on the next update.
 func swapExecutable(path, staged, goos string) error {
 	old := path + ".old"
-	_ = os.Remove(old) // a previous update's leftover, if any
+	_ = os.Remove(old)
 	if goos == "windows" {
 		if err := os.Rename(path, old); err != nil && !os.IsNotExist(err) {
 			return err

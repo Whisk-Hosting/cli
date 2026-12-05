@@ -2,7 +2,6 @@ package whisk
 
 import "testing"
 
-// whisk orgs takes whisk orgs list too, and answers any other word with what to run.
 func TestOrgsArgs(t *testing.T) {
 	for _, c := range []struct {
 		args []string

@@ -10,7 +10,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// ParseRef answers two non-empty parts that join back to the input, or an error.
 func TestNaughtyParseRef(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, ref := range []string{s, s + "/" + s, "acme/" + s, s + "/app"} {
@@ -25,8 +24,6 @@ func TestNaughtyParseRef(t *testing.T) {
 	}
 }
 
-// Whatever config.json, credentials.json or .whisk/app.json hold, loading answers a value or
-// an error, and what the CLI saves loads back as it was.
 func TestNaughtyFiles(t *testing.T) {
 	dir := t.TempDir()
 	for _, s := range naughty.Strings() {

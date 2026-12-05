@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The keychain's list of profiles is sorted, without repeats, and never names a login waiting
-// for --resume.
 func TestProfileList(t *testing.T) {
 	cases := []struct {
 		name string
@@ -27,7 +25,6 @@ func TestProfileList(t *testing.T) {
 	}
 }
 
-// The credentials file and the in-memory store list the profiles they hold the same way.
 func TestStoresList(t *testing.T) {
 	f := fileStore{path: t.TempDir() + "/credentials.json"}
 	m := NewMemoryStore("default", Credential{Token: "a"})

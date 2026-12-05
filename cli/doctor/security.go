@@ -10,34 +10,19 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// The rules here find the habits behind the common security holes in business apps, the ones
-// the skill's "Who may see and change what" (§4) names: SQL built from strings (W096), text
-// inserted as raw HTML (W097), a list or search on a table of customers' records that is not
-// limited to the signed-in person (W098), and a public route that takes writes without a
-// challenge or is named for admins (W099). Each is a warning read from code, not proof
-// (doctor-rules.md).
-
-// sqlShape is the start of a statement, shaped so English text ("Update your details") does not
-// look like one.
 const sqlShape = `(?:select\s[^"'` + "`" + `]*?\bfrom\b|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b)`
 
 var sqlFromStrings = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
-		// sql.unsafe(`… ${x}`), pool.query(`select … ${x}`), knex.raw(`… ${x}`): an untagged
-		// template literal is plain text by the time the driver sees it. A tagged template
-		// (sql`… ${x}`) sends parameters and is not matched.
 		regexp.MustCompile("(?i)\\.(?:unsafe|query|execute|raw|run|all|get|prepare)\\(\\s*`\\s*" + sqlShape + "[^`]*\\$\\{"),
-		// pool.query("select … " + x)
 		regexp.MustCompile(`(?i)\.(?:unsafe|query|execute|raw|run|all|get|prepare)\(\s*(?:"\s*` + sqlShape + `[^"]*"|'\s*` + sqlShape + `[^']*')\s*\+`),
 	},
 	stack.PY: {
-		// f"select … {x}", "select … %s" % x, "select … {}".format(x), "select … " + x
 		regexp.MustCompile(`(?i)\bf["']{1,3}\s*` + sqlShape + `[^"']*\{`),
 		regexp.MustCompile(`(?i)(?:"\s*` + sqlShape + `[^"]*"|'\s*` + sqlShape + `[^']*')\s*(?:%\s*[\w(]|\.format\(|\+\s*\w)`),
 	},
 }
 
-// startsWithSQL is a string literal holding a statement (W098). Its first character is the quote.
 var startsWithSQL = regexp.MustCompile(`(?is)^.\s*` + sqlShape)
 
 func w096(r Repo, _ Context) outcome {
@@ -76,8 +61,6 @@ var rawHTML = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// rawHTMLMarkup is the same habit in page templates: Jinja's |safe, Vue's v-html, Svelte's
-// {@html}, Handlebars' triple braces.
 var rawHTMLMarkup = []*regexp.Regexp{
 	regexp.MustCompile(`\|\s*safe\b`),
 	regexp.MustCompile(`\bv-html\s*=`),
@@ -100,7 +83,6 @@ func w097(r Repo, _ Context) outcome {
 	return out
 }
 
-// ownerColumns name the person a record belongs to.
 const ownerColumns = `owner_id|author_id|customer_id|user_id|created_by`
 
 var (
@@ -112,8 +94,6 @@ var (
 	sqlLiteral       = regexp.MustCompile("(?s)\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*'|`[^`]*`")
 )
 
-// ownedTables maps each table that has an owner column to that column, read from SQL
-// migrations, Drizzle schemas and Alembic migrations.
 func ownedTables(files []File) map[string]string {
 	out := map[string]string{}
 	for _, f := range files {
@@ -144,8 +124,6 @@ func ownedTables(files []File) map[string]string {
 	return out
 }
 
-// unscopedRead reports whether a SQL statement reads or changes rows of table without naming
-// the owner column, and not one row by its id (which the app then checks with canSee).
 func unscopedRead(stmt, table, owner string) bool {
 	s := strings.ToLower(stmt)
 	t := regexp.QuoteMeta(table)
@@ -192,13 +170,11 @@ func w098(r Repo, _ Context) outcome {
 	return out
 }
 
-// schemaFile is a migration or a schema definition, which names tables on purpose.
 func schemaFile(p string) bool {
 	l := strings.ToLower(p)
 	return migrationFile(p) || strings.HasPrefix(l, "drizzle/") || strings.Contains(l, "/drizzle/") || strings.HasPrefix(path.Base(l), "schema.")
 }
 
-// writeRoute captures a route registered for a method that changes data, with its path.
 var writeRoute = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {regexp.MustCompile("(?i)\\.(post|put|patch|delete)\\(\\s*[\"'`](/[^\"'`]*)[\"'`]")},
 	stack.PY: {regexp.MustCompile(`@\w+\.(post|put|patch|delete)\(\s*["'](/[^"']*)["']`)},
@@ -208,8 +184,6 @@ var writeRoute = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// routeGlob turns a router's path parameters (:id, {id}, <id>) into the manifest's * so the
-// route can be matched against routes.public.
 func routeGlob(p string) string {
 	segs := strings.Split(p, "/")
 	for i, s := range segs {
@@ -230,8 +204,6 @@ func w099(r Repo, c Context) outcome {
 		}
 	}
 	if promotedNow(c) || isShop(r) || ownSignin(r) {
-		// A Promoted app, a shop, or any app with its own sign-in lists every route as public;
-		// its sign-in decides who may write (W106 says when that is not a Promoted app's).
 		return out
 	}
 	seen := map[string]bool{}

@@ -70,8 +70,6 @@ func TestNeedsHumanLogin(t *testing.T) {
 	}
 }
 
-// contextAPI is a platform's device code endpoint, current (it keeps the context) or from before
-// login context (its strict decoder refuses fields it does not know).
 type contextAPI struct {
 	mu       sync.Mutex
 	old      bool
@@ -101,8 +99,6 @@ func (c *contextAPI) server() *httptest.Server {
 	return httptest.NewServer(mux)
 }
 
-// whisk login sends the directory's business and app with the code request, so the approval page
-// starts on them; a platform from before that refuses the fields, and login asks again without.
 func TestLoginSendsWhatItWorksOn(t *testing.T) {
 	for _, old := range []bool{false, true} {
 		c := &contextAPI{old: old}
@@ -127,8 +123,6 @@ func TestLoginSendsWhatItWorksOn(t *testing.T) {
 	}
 }
 
-// A login used in a business it does not cover prints the NEEDS_HUMAN block with the link, plainly,
-// and exits 2.
 func TestBusinessNotInLoginNeedsHuman(t *testing.T) {
 	c := &contextAPI{}
 	srv := c.server()

@@ -11,12 +11,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-// TestCredentialStoreStateMachine runs the credentials file and the in-memory store side by
-// side against a map, with config.json and the directory binding saved and loaded between
-// (CLI.md §7): a profile's credential is what was last set for it, a pending login lives beside
-// its profile and never over it, a delete forgets one profile only, a missing config file is
-// the defaults and an empty API or profile reads as the default, and a binding without an org
-// or an app does not count as one (HARNESS.md §8.5).
 // slow: a state machine that writes and reads the credentials and config files each step
 func TestCredentialStoreStateMachine(t *testing.T) {
 	root := t.TempDir()

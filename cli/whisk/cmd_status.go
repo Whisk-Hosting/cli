@@ -36,8 +36,6 @@ func statusCmd(s *session) *cobra.Command {
 			}
 			unset := nonNilStrings(a.UnsetSecrets)
 			result := map[string]any{"org": org, "app": a, "state": a.State, "url": a.URL, "deploy": current, "unset_secrets": unset, "last_deploy_at": a.LastDeployAt, "problem": a.Problem}
-			// The newest package check, on a plan with scanning (CONTROL-PLANE.md §6.28). It is
-			// a summary; whisk scan lists the findings.
 			var packages api.Packages
 			if pk, err := api.Call(s.ctx, client, endpoints.GetPackages, org, app); err == nil && pk.Included {
 				packages = pk
@@ -83,8 +81,6 @@ func statusCmd(s *session) *cobra.Command {
 	}
 }
 
-// openTargets are the pages whisk open knows. The app itself is its URL; everything else is a
-// dashboard page for the app.
 var openTargets = map[string]string{
 	"dashboard": "", "app": "", "deploys": "/deploys", "logs": "/logs", "runs": "/runs",
 	"secrets": "/secrets", "domains": "/domains", "access": "/access", "errors": "/errors",

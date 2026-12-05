@@ -43,7 +43,6 @@ func TestRestoreEndedAndRow(t *testing.T) {
 	}
 }
 
-// restoreAPI starts a restore that runs for two reads then finishes, and one that failed.
 func restoreAPI() *httptest.Server {
 	var reads atomic.Int32
 	mux := http.NewServeMux()

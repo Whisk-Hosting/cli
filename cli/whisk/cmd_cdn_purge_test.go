@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// whisk cdn purge sends the paths, or none for --all, and says what was dropped; neither or
-// both is refused before anything is sent.
 func TestCDNPurge(t *testing.T) {
 	var bodies []map[string]any
 	on := true

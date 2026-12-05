@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// W105 on the passing fixture: only with database_role restricted, for a role switch anywhere in
-// server code and a schema change outside the migrations.
 func TestRunLoginRule(t *testing.T) {
 	restricted := passing["whisk.yaml"] + "database_role: restricted\nmigrate: \"node dist/migrate.js\"\n"
 	if passing["whisk.yaml"] == "" {
@@ -37,7 +35,6 @@ func TestRunLoginRule(t *testing.T) {
 	}
 }
 
-// W102's finding says a migration at start stops a restricted app from starting.
 func TestMigrateAtStartUnderRunLogin(t *testing.T) {
 	files := with(passing, map[string]string{
 		"whisk.yaml": passing["whisk.yaml"] + "database_role: restricted\nmigrate: \"node dist/migrate.js\"\n",

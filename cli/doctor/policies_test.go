@@ -2,7 +2,6 @@ package doctor
 
 import "testing"
 
-// W095 on the passing fixture, with and without customers, per migration tool.
 func TestPolicyRule(t *testing.T) {
 	customers := passing["whisk.yaml"] + "customer_identity: app\n"
 	force := "alter table orders enable row level security;\nalter table orders force row level security;\n"

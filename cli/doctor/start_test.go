@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// The start-up rules (doctor-rules.md W100 to W103) fire on the passing fixture changed in one
-// way each, and never on the fixture itself (TestPassingFixtureIsClean).
 func TestStartRulesTrigger(t *testing.T) {
 	cases := map[string]map[string]string{
 		"W101": with(passing, map[string]string{"Dockerfile": "FROM node:22-slim\nWORKDIR /app\nCOPY . .\nUSER node\nEXPOSE 8080\nCMD [\"npx\", \"tsx\", \"src/index.ts\"]\n"}),
@@ -32,8 +30,6 @@ func TestStartRulesTrigger(t *testing.T) {
 	}
 }
 
-// W100 reads the typical start from the platform's validate answer, and says why it was
-// skipped when it could not know it.
 func TestW100MeasuredStart(t *testing.T) {
 	bound := memRepo(passing)
 	bound.Binding = &config.Binding{Org: "sober", App: "customer-health"}
@@ -211,7 +207,6 @@ func TestMigrationsAtStartup(t *testing.T) {
 		})
 	}
 
-	// A migrate file only the manifest runs is not the entry, and a dev script is not the start.
 	clean := with(passing, map[string]string{
 		"whisk.yaml":     strings.Replace(passing["whisk.yaml"], "database: app\n", "database: app\nmigrate: node dist/migrate.js\n", 1),
 		"src/migrate.ts": "import { migrate } from \"drizzle-orm/postgres-js/migrator\";\nawait migrate(db, { migrationsFolder: \"drizzle\" });\n",
@@ -336,7 +331,6 @@ func TestEntryFiles(t *testing.T) {
 	}
 }
 
-// The start command follows npm scripts and shell scripts, and stops at a loop.
 func TestStartCommandsFollowScripts(t *testing.T) {
 	r := memRepo(map[string]string{
 		"Dockerfile":   "FROM node:22 AS build\nCMD [\"npm\", \"run\", \"build\"]\nFROM node:22-slim\nENTRYPOINT [\"./entry.sh\"]\nCMD [\"npm\", \"start\"]\n",
@@ -360,7 +354,7 @@ func TestW104Unbundled(t *testing.T) {
 	cases := []struct {
 		name  string
 		files map[string]string
-		line  int // 0: no finding
+		line  int
 		file  string
 	}{
 		{"node_modules copied into the final stage", map[string]string{

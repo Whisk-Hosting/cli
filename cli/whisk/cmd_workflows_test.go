@@ -13,9 +13,8 @@ import (
 
 func TestEventData(t *testing.T) {
 	files := map[string][]byte{
-		"plain.json": []byte(`{"id":42}`),
-		"bom.json":   append([]byte{0xEF, 0xBB, 0xBF}, `{"id":42}`...),
-		// What Windows PowerShell 5.1 writes for '{"id":42}' > utf16.json.
+		"plain.json":   []byte(`{"id":42}`),
+		"bom.json":     append([]byte{0xEF, 0xBB, 0xBF}, `{"id":42}`...),
 		"utf16.json":   {0xFF, 0xFE, '{', 0, '"', 0, 'i', 0, 'd', 0, '"', 0, ':', 0, '4', 0, '2', 0, '}', 0, '\r', 0, '\n', 0},
 		"utf16be.json": {0xFE, 0xFF, 0, '{', 0, '"', 0, 'i', 0, 'd', 0, '"', 0, ':', 0, '4', 0, '2', 0, '}'},
 		"array.json":   []byte(`[1,2]`),

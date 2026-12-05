@@ -129,7 +129,6 @@ func TestTailCursor(t *testing.T) {
 	}
 }
 
-// fast is a client whose waits do not wait and record how long they would have.
 func fast(c *Client) *[]time.Duration {
 	var mu sync.Mutex
 	waits := &[]time.Duration{}
@@ -143,8 +142,6 @@ func fast(c *Client) *[]time.Duration {
 	return waits
 }
 
-// script answers each request with the next status; the last one repeats.
-// keys reads the Idempotency-Key of every attempt so far.
 func script(t *testing.T, statuses ...int) (*Client, func() []string) {
 	t.Helper()
 	var mu sync.Mutex
@@ -266,8 +263,6 @@ func TestNonJSONSuccessIsPlatformUnavailable(t *testing.T) {
 	}
 }
 
-// sseServer serves each connection to a log stream from the next of conns; a conn is the events
-// to send and then whether to hang (send nothing more) instead of ending.
 type sseConn struct {
 	events []string
 	hang   bool
@@ -359,14 +354,12 @@ func TestTailLogsStopsOnARefusal(t *testing.T) {
 }
 
 // slow: an idle deadline is real time, and a shorter one let a loaded builder count the stream idle
-// before its first event
 func TestStreamIdleDeadlineReconnects(t *testing.T) {
 	c, queries := sseServer(t,
 		sseConn{events: []string{`[{"at":"2026-10-07T09:00:00Z","line":"a"}]`}, hang: true},
 		sseConn{events: []string{`[{"at":"2026-10-07T09:00:03Z","line":"b"}]`}, hang: true},
 	)
 	fast(c)
-	// Long enough that a loaded machine delivers the first event before the stream counts as idle.
 	c.streamIdle = 500 * time.Millisecond
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -386,10 +379,8 @@ func TestStreamIdleDeadlineReconnects(t *testing.T) {
 }
 
 // slow: an idle deadline is real time, and a shorter one let a loaded builder count the stream idle
-// before its first event
 func TestDeployEventsIdleIsUnavailable(t *testing.T) {
 	c, _ := sseServer(t, sseConn{events: []string{`{"deploy_id":"d1","status":"building"}`}, hang: true})
-	// Long enough that a loaded machine delivers the first event before the stream counts as idle.
 	c.streamIdle = 500 * time.Millisecond
 	n := 0
 	done, err := c.DeployEvents(context.Background(), "acme", "crm", "d1", func(DeployEvent) error { n++; return nil })

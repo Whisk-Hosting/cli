@@ -67,8 +67,6 @@ Walk the person through each, required ones first; whisk call GET /admin/whisk/s
 	}
 }
 
-// whisk deploy reads the live app's setup list as the person the agent acts for, and prints
-// nothing when the app keeps none or does not answer with one.
 func TestSetupOfTheLiveApp(t *testing.T) {
 	var auth, path string
 	answer := `{"ready": false, "items": [{"key": "orders", "label": "Who hears of orders", "required": true, "done": false, "fix": "Enter it."}]}`

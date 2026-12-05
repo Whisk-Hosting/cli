@@ -2,7 +2,6 @@ package doctor
 
 import "testing"
 
-// A route named for staff, in an app its customers sign in to, checks who the caller is (W180).
 func TestStaffRoutes(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	customers := manifest + "customer_identity: app\n"

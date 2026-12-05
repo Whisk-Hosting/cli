@@ -11,8 +11,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// whisk audit reads one page of the org's audit log with its filters, prints who did what and
-// the cursor to read on, and refuses a --since or --limit it cannot send.
 func TestAuditReadsOnePage(t *testing.T) {
 	var asked []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

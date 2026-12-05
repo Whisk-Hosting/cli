@@ -16,8 +16,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// mcpSession feeds one message per line to the server and returns one decoded answer per
-// request (notifications get none).
 func mcpSession(t *testing.T, lines ...string) []map[string]any {
 	t.Helper()
 	var out, errb bytes.Buffer
@@ -171,9 +169,6 @@ func TestMCPListFlag(t *testing.T) {
 	}
 }
 
-// byID decodes the server's output into its answers in request-id order (tool calls answer
-// as they finish), with an answer to an unreadable message (id null) last. Notifications the
-// server sends (progress) are left out.
 func byID(t *testing.T, out string) []map[string]any {
 	t.Helper()
 	var answers []map[string]any
@@ -200,9 +195,6 @@ func byID(t *testing.T, out string) []map[string]any {
 	return answers
 }
 
-// A tool call that waits (here login --resume, for an approval that never comes) runs beside
-// everything else: ping is answered meanwhile, the call reports what it waits for as progress,
-// and notifications/cancelled stops it with no answer.
 func TestMCPLongCallDoesNotBlock(t *testing.T) {
 	polled := make(chan struct{})
 	var once sync.Once
@@ -254,7 +246,6 @@ func TestMCPLongCallDoesNotBlock(t *testing.T) {
 	}
 }
 
-// Through MCP a deploy returns once it is queued unless the call asks to wait, and says so.
 func TestMCPDeployDoesNotWaitByDefault(t *testing.T) {
 	tools := mcpTools(newRoot(&session{env: Env{}}))
 	var deploy mcpTool
@@ -275,8 +266,6 @@ func TestMCPDeployDoesNotWaitByDefault(t *testing.T) {
 	}
 }
 
-// whisk mcp offers the app loop's commands by default and every command with --all; each
-// curated name is a command, so a rename never drops one silently.
 func TestMCPCuratedByDefault(t *testing.T) {
 	root := newRoot(&session{env: Env{}})
 	all := mcpToolsFor(root, true)

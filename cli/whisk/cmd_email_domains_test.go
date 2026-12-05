@@ -30,8 +30,6 @@ func TestEmailDomainName(t *testing.T) {
 	}
 }
 
-// The name picks the domain exactly, whatever its case or a trailing dot, and never a near match:
-// a parent, a subdomain or an empty name finds nothing, so nothing is acted on by a guess.
 func TestFindEmailDomain(t *testing.T) {
 	all := []api.EmailDomain{{ID: "ed_1", Domain: "mail.acme.com"}, {ID: "ed_2", Domain: "acme.com"}, {ID: "ed_3", Domain: "news.acme.com", App: "crm"}}
 	cases := []struct {
@@ -57,8 +55,6 @@ func TestFindEmailDomain(t *testing.T) {
 	}
 }
 
-// The records are the API's own, host included when it sends one, while the domain is pending;
-// a verified or paused domain has none to publish.
 func TestEmailDomainRecords(t *testing.T) {
 	pending := api.EmailDomain{Domain: "mail.acme.com", Status: apitypes.EmailDomainPending, DNSRecords: []apitypes.DNSRecord{
 		{Type: "CNAME", Name: "abc._domainkey.mail.acme.com", Value: "abc.dkim.amazonses.com", Host: "abc._domainkey.mail"},
@@ -104,10 +100,6 @@ func TestEmailDomainSays(t *testing.T) {
 	}
 }
 
-// whisk email domains add, list, verify and remove drive the business's sending domains through
-// the routes the dashboard uses: add prints the records as whisk domains add does, verify and
-// remove resolve the name to its id from the list and act on that id only, an unknown name
-// changes nothing, and every refusal passes through with its code.
 func TestEmailDomainsCommands(t *testing.T) {
 	var mu sync.Mutex
 	var calls []string
@@ -181,7 +173,6 @@ func TestEmailDomainsCommands(t *testing.T) {
 		return out
 	}
 
-	// add: the records as whisk domains add prints them, host and full name, then the next step.
 	r := runRemote(t, dir, srv.URL, nil, "email", "domains", "add", " @Mail.Acme.com ")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "Create these DNS records for mail.acme.com, then run whisk email domains verify mail.acme.com:") ||
 		!strings.Contains(r.Stdout, "TYPE") || !strings.Contains(r.Stdout, "HOST") || !strings.Contains(r.Stdout, "abc._domainkey.mail ") ||
@@ -203,7 +194,6 @@ func TestEmailDomainsCommands(t *testing.T) {
 	}
 	took()
 
-	// list
 	r = runRemote(t, dir, srv.URL, nil, "email", "domains", "list")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "DOMAIN") || !strings.Contains(r.Stdout, "mail.acme.com") || !strings.Contains(r.Stdout, "news.acme.com") || !strings.Contains(r.Stdout, "verified") {
 		t.Errorf("list for a person: %+v", r)
@@ -224,7 +214,6 @@ func TestEmailDomainsCommands(t *testing.T) {
 	empty = false
 	took()
 
-	// verify: by name to id; records not there yet pass DOMAIN_UNVERIFIED through with them.
 	r = runRemote(t, dir, srv.URL, nil, "email", "domains", "verify", "news.acme.com")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "news.acme.com is verified: the business's apps send from any address at it.") {
 		t.Errorf("verify for a person: %+v", r)
@@ -251,7 +240,6 @@ func TestEmailDomainsCommands(t *testing.T) {
 		t.Errorf("an unknown name was acted on: %v", got)
 	}
 
-	// remove: the id of exactly the name given; an unknown or near name deletes nothing.
 	r = runRemote(t, dir, srv.URL, nil, "email", "domains", "remove", "MAIL.acme.com")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "Removed mail.acme.com.") {
 		t.Errorf("remove for a person: %+v", r)
@@ -273,7 +261,6 @@ func TestEmailDomainsCommands(t *testing.T) {
 			t.Errorf("remove of %s deleted by a guess: %v", name, got)
 		}
 	}
-	// An agent identity is refused by the platform: the refusal passes through, exit 4.
 	r = runRemote(t, dir, srv.URL, nil, "email", "domains", "remove", "news.acme.com", "--json")
 	if r.Code != 4 || errCode(r) != "AGENT_CATEGORY" {
 		t.Errorf("remove refused for an agent: %+v", r)

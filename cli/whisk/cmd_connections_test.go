@@ -185,7 +185,6 @@ func TestGrantChange(t *testing.T) {
 		{api.GrantNeeded{Name: "erp", Environment: "production", NewOperations: ops}, "erp (production) with new operations GET /stock/** (Read stock levels), POST /orders"},
 		{api.GrantNeeded{Name: "erp", RecipeChanged: true, NewOperations: ops[:1]}, "erp with a new address or recipe and new operations GET /stock/** (Read stock levels)"},
 		{api.GrantNeeded{Name: "erp", Environment: "production"}, "erp (production)"},
-		// An update's change to the data says what it does, in the control plane's words.
 		{api.GrantNeeded{Kind: apitypes.GrantData, Name: "rows:notes", Environment: "production", Change: "1 row of notes is removed."}, "1 row of notes is removed"},
 		{api.GrantNeeded{Kind: apitypes.GrantData, Name: "table:old", Environment: "production", Change: "The empty table old is removed."}, "the empty table old is removed"},
 	}
@@ -281,7 +280,6 @@ func TestGrantBlock(t *testing.T) {
 	if !strings.Contains(e.Fix, "whisk connections show erp") || strings.Contains(e.Fix, "secrets share") {
 		t.Errorf("fix: %q", e.Fix)
 	}
-	// A key another app of the business holds is shared first, never asked for again.
 	e = grantBlock("erp", "acme", "crm", page, map[string][]string{"ERP_KEY": {"hub"}, "ERP_ID": {"hub", "shop"}})
 	if !strings.Contains(e.Fix, "whisk secrets share ERP_ID --from hub and whisk secrets share ERP_KEY --from hub") || !strings.Contains(e.Fix, "never ask for them again") {
 		t.Errorf("fix with keys elsewhere: %q", e.Fix)
@@ -303,7 +301,6 @@ func TestGrantCodesExit(t *testing.T) {
 	}
 }
 
-// connectionsAPI is a control plane with two connections and the deploys a grant blocks.
 func connectionsAPI(t *testing.T) (*httptest.Server, func() []string) {
 	var mu sync.Mutex
 	var calls []string
@@ -333,11 +330,8 @@ func connectionsAPI(t *testing.T) (*httptest.Server, func() []string) {
 		return d
 	}
 	deploys := map[string]map[string]any{
-		// The deploy's error carries what it waits on.
 		"d-err": deploy("d-err", map[string]any{"error": grantErr}),
-		// Only the deploy's record does.
 		"d-rec": deploy("d-rec", map[string]any{"grants_needed": []map[string]any{{"kind": "connection", "name": "erp", "environment": "production", "recipe_changed": true, "new_operations": []any{}}}}),
-		// Waiting on secrets alone.
 		"d-sec": deploy("d-sec", nil),
 	}
 	mux := http.NewServeMux()
@@ -457,7 +451,6 @@ func TestConnectionsCommands(t *testing.T) {
 	if r.Code != 2 || !strings.Contains(r.Stderr, "NEEDS_HUMAN") || !strings.Contains(r.Stderr, page) {
 		t.Fatalf("grant human: %+v", r)
 	}
-	// grant only reads the connections, for a key the business already holds; it never grants.
 	for _, c := range calls()[before:] {
 		if !strings.HasPrefix(c, "GET ") {
 			t.Errorf("grant changed something on the platform: %v", c)
@@ -510,9 +503,6 @@ func TestConnectionsCommands(t *testing.T) {
 	}
 }
 
-// A deploy blocked on a grant answers GRANT_NEEDED naming the connection, what changed and the
-// deploy's Allow step, where its keys are pasted too, exit 2, whether its error or only its
-// record says so (CLI.md §5.4). One blocked on secrets alone keeps the secrets block.
 func TestDeployBlockedOnAGrant(t *testing.T) {
 	srv, _ := connectionsAPI(t)
 	defer srv.Close()

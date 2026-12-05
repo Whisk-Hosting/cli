@@ -16,20 +16,10 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// A shop (whisk.yaml commerce: medusa) runs on Whisk's commerce engine everywhere, on this
-// computer too (ENGINES.md §3). The engine is Whisk's own program: whisk dev downloads it
-// for this platform as the person signed in, keeps it beside the CLI's settings, and checks its
-// digest before running it. A kept engine still served is not downloaded again, and one kept
-// from before runs when the platform cannot be reached. A site (whisk.yaml content: payload) gets
-// Whisk's content engine the same way.
-
-// engineDownload bounds one download of the engine, tens of megabytes on a slow link.
 const engineDownload = 10 * time.Minute
 
-// engineName is the commerce engine's file on this platform.
 func engineName(goos string) string { return engineFile("engine", goos) }
 
-// engineFile is an engine's file on this platform: .exe on Windows.
 func engineFile(name, goos string) string {
 	if goos == "windows" {
 		return name + ".exe"
@@ -37,8 +27,6 @@ func engineFile(name, goos string) string {
 	return name
 }
 
-// keptEngine is the digest of the engine kept at path, "" when none is kept or it does not match
-// what was recorded for it.
 func keptEngine(path string) string {
 	recorded, err := os.ReadFile(path + ".sha256")
 	if err != nil {
@@ -59,24 +47,17 @@ func keptEngine(path string) string {
 	return ""
 }
 
-// An engine whisk dev keeps: where the platform serves it, its folder beside the CLI's settings,
-// its file's name and what it is called.
 type devEngineKind struct {
 	route, dir, file, what, needs string
 }
 
 var (
 	commerceKind = devEngineKind{route: "commerce-engine", dir: "engine", file: "engine", what: "commerce engine", needs: "A shop runs on Whisk's commerce engine"}
-	// A site (whisk.yaml content: payload) runs Whisk's content engine beside itself here as its
-	// previews do (ENGINES.md §4), kept and checked as the commerce engine is.
-	contentKind = devEngineKind{route: "content-engine", dir: "content-engine", file: "content", what: "content engine", needs: "A site's editor runs on Whisk's content engine"}
+	contentKind  = devEngineKind{route: "content-engine", dir: "content-engine", file: "content", what: "content engine", needs: "A site's editor runs on Whisk's content engine"}
 )
 
-// devEngine is the path of the commerce engine for this computer, downloaded when it is not
-// kept or the platform serves another.
 func (s *session) devEngine() (string, error) { return s.devEngineOf(commerceKind) }
 
-// devContentEngine is the path of the content engine for this computer, as devEngine.
 func (s *session) devContentEngine() (string, error) { return s.devEngineOf(contentKind) }
 
 func (s *session) devEngineOf(k devEngineKind) (string, error) {
@@ -113,8 +94,6 @@ func (s *session) devEngineOf(k devEngineKind) (string, error) {
 	return path, nil
 }
 
-// keepEngine writes a downloaded engine beside the CLI's settings, executable, once its digest
-// is the one the platform named.
 func keepEngine(dir, path string, got api.Engine, what string) error {
 	failed := func(why string) error {
 		return output.New("PLATFORM_UNAVAILABLE", "Whisk's "+what+" could not be downloaded: "+why, "Run whisk dev again; if it fails the same way, report it with whisk feedback --kind bug.", nil)
@@ -144,7 +123,7 @@ func keepEngine(dir, path string, got api.Engine, what string) error {
 	if err := os.Chmod(tmp.Name(), 0o755); err != nil {
 		return failed(err.Error())
 	}
-	_ = os.Remove(path) // Windows renames onto no existing file
+	_ = os.Remove(path)
 	if err := os.Rename(tmp.Name(), path); err != nil {
 		return failed(err.Error())
 	}

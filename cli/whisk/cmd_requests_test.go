@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// A request asked of a person shows them the link and waits 24 hours; one asked of the owners
-// says they were emailed and waits 7 days (CONTROL-PLANE.md §4.9, §4.10).
 func TestRequestOutcomeByWhomItIsAsked(t *testing.T) {
 	base := api.PersonRequest{ID: "r1", URL: "https://whisk.run/o/acme/requests/r1", Summary: []string{"Delete the app crm (crm--acme.whisk.page): it stops at once"}}
 	person, owners := base, base

@@ -9,7 +9,6 @@ import (
 
 const phonesNote = "moved:\n  - from: companies.phone_number\n    to: companies.phone_jsonb\nvalues: every number kept, as a \"Work\" entry\nfix: read phone_jsonb where you read phone_number\n"
 
-// In a product's source, each name a migration removes or renames has a note in moved/.
 func TestMovedRule(t *testing.T) {
 	source := manifest.Manifest{Managed: &manifest.Managed{Product: "crm", Name: "CRM"}}
 	migration := File{Path: "migrations/0021_data_model.sql", Content: []byte("drop view companies_summary;\nalter table companies rename column revenue to revenue_text;\n" +

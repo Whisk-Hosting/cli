@@ -15,8 +15,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// scanCmd is whisk scan (CLI.md §5, CONTROL-PLANE.md §6.28): the app's packages checked against
-// public vulnerability lists, with the version that fixes each finding.
 func scanCmd(s *session) *cobra.Command {
 	var now, all, fix bool
 	c := &cobra.Command{
@@ -79,12 +77,10 @@ func scanCmd(s *session) *cobra.Command {
 	return c
 }
 
-// scanEvery is how often --now asks after its check.
 var scanEvery = 3 * time.Second
 
 const scanNotIncluded = "Package scanning is included in the Business plan."
 
-// followScan asks after a check until it ends or the wait runs out.
 func followScan(ctx context.Context, client *api.Client, org, app, id string, every, limit time.Duration) (api.PackageScan, error) {
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
@@ -97,7 +93,6 @@ func followScan(ctx context.Context, client *api.Client, org, app, id string, ev
 		case "done", "failed", "skipped":
 			return p, nil
 		case apitypes.ScanQueued, apitypes.ScanRunning:
-			// Nothing to do for these.
 		}
 		select {
 		case <-ctx.Done():
@@ -108,8 +103,6 @@ func followScan(ctx context.Context, client *api.Client, org, app, id string, ev
 	}
 }
 
-// scanSummary is a scan's counts in words: "2 to fix now, 14 in all (1 critical, 1 high, ...)",
-// then how many were set aside as not called by the app's code.
 func scanSummary(c api.PackageCounts) string {
 	aside := ""
 	if c.NotCalled > 0 {
@@ -135,9 +128,6 @@ func scanSummary(c api.PackageCounts) string {
 	return fmt.Sprintf("%d to fix now, %d in all (%s)%s", c.Attention, c.Total(), strings.Join(parts, ", "), aside)
 }
 
-// splitByReach is a scan's findings in two lists, each in the scan's order: the ones the app's
-// code may call, and the ones set aside because call analysis found no call
-// (apitypes.PackageReach.NotCalled).
 func splitByReach(fs []api.PackageFinding) (called, notCalled []api.PackageFinding) {
 	for _, f := range fs {
 		if f.Reach.NotCalled() {
@@ -149,7 +139,6 @@ func splitByReach(fs []api.PackageFinding) (called, notCalled []api.PackageFindi
 	return called, notCalled
 }
 
-// findingRows is the table's rows for findings.
 func findingRows(fs []api.PackageFinding) [][]string {
 	rows := make([][]string, len(fs))
 	for i, f := range fs {
@@ -164,7 +153,6 @@ func findingRows(fs []api.PackageFinding) [][]string {
 
 var findingHeader = []string{"SEVERITY", "PACKAGE", "INSTALLED", "FIXED IN", "ID", "FOUND IN"}
 
-// printPackages is the human view: the summary, a row per finding, and what to do.
 func printPackages(p output.Printer, w io.Writer, app string, pk api.Packages) {
 	if !pk.Included {
 		fmt.Fprintln(w, scanNotIncluded)
@@ -196,7 +184,6 @@ func printPackages(p output.Printer, w io.Writer, app string, pk api.Packages) {
 	}
 }
 
-// packagesLine is whisk status's line about the newest check, or "" when there is nothing to say.
 func packagesLine(pk api.Packages) string {
 	if !pk.Included || pk.Scan == nil {
 		return ""
@@ -207,8 +194,6 @@ func packagesLine(pk api.Packages) string {
 	return fmt.Sprintf("packages: %d known vulnerabilit%s to fix now; run whisk scan", pk.Scan.Counts.Attention, map[bool]string{true: "y", false: "ies"}[pk.Scan.Counts.Attention == 1])
 }
 
-// scanFixApp is whisk scan --fix: the newest finished check's serious findings moved in the
-// working tree.
 func scanFixApp(s *session, org, app string, p api.Packages) error {
 	if !p.Included || p.Scan == nil {
 		return output.New("SCAN_FIX_FAILED", "There is no finished check of "+app+"'s packages to fix from.",

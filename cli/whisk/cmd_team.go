@@ -142,15 +142,12 @@ func membersCmd(s *session) *cobra.Command {
 	return members
 }
 
-// personOnly is the help of a change a person approves (CLI.md §5.11): every token the CLI
-// holds is an agent token, so the API keeps the change until a person approves it.
 func personOnly(what string) string {
 	return what + "\n\nA person approves this before it happens. The command prints a link (exit 2, NEEDS_HUMAN)\n" +
 		"for the person to open signed in, where they approve or decline exactly this change; on a\n" +
 		"terminal it waits for them. whisk requests show <id> --wait prints the result later."
 }
 
-// setAccess replaces the app's grants, through a person's approval when the API asks for one.
 func (s *session) setAccess(client *api.Client, org, app string, grants []api.Grant) (api.Access, error) {
 	updated, asked, err := client.SetAccess(s.ctx, org, app, grants)
 	if err != nil {
@@ -173,7 +170,6 @@ func kindSuffix(kind apitypes.MemberKind) string {
 	return ""
 }
 
-// subjectFlags name who a grant is for.
 type subjectFlags struct {
 	Group    string
 	User     string
@@ -181,7 +177,6 @@ type subjectFlags struct {
 	Audience string
 }
 
-// resolveSubject turns the flags into a grant, looking names and emails up in the org.
 func (s *session) resolveSubject(client *api.Client, org string, f subjectFlags) (api.Grant, error) {
 	chosen := 0
 	for _, on := range []bool{f.Group != "", f.User != "", f.Everyone} {
@@ -225,7 +220,6 @@ func sameSubject(a, b api.Grant) bool {
 	return a.SubjectKind == b.SubjectKind && a.SubjectID == b.SubjectID
 }
 
-// withGrant adds a grant unless an identical one exists.
 func withGrant(grants []api.Grant, g api.Grant) []api.Grant {
 	for _, x := range grants {
 		if sameSubject(x, g) && x.Audience == g.Audience {
@@ -235,7 +229,6 @@ func withGrant(grants []api.Grant, g api.Grant) []api.Grant {
 	return append(append([]api.Grant{}, grants...), g)
 }
 
-// withoutSubject removes every grant for the subject (any audience when audience is "").
 func withoutSubject(grants []api.Grant, g api.Grant, audience string) (kept []api.Grant, removed int) {
 	kept = []api.Grant{}
 	for _, x := range grants {

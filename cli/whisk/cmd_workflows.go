@@ -17,7 +17,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// functionsCmd is what the app declares and what its runs have proved (CLI.md §5.8).
 func functionsCmd(s *session) *cobra.Command {
 	functions := &cobra.Command{Use: "functions", Short: "Workflow functions the app declares"}
 
@@ -84,7 +83,6 @@ func functionsCmd(s *session) *cobra.Command {
 	return functions
 }
 
-// newestRuns is the first n of runs listed newest first, or all of them when n is 0.
 func newestRuns(runs []api.Run, n uint) []api.Run {
 	if n == 0 || n >= uint(len(runs)) {
 		return runs
@@ -92,7 +90,6 @@ func newestRuns(runs []api.Run, n uint) []api.Run {
 	return runs[:n]
 }
 
-// runsCmd reads what the app's functions did (CLI.md §5.8).
 func runsCmd(s *session) *cobra.Command {
 	runs := &cobra.Command{Use: "runs", Short: "Runs of the app's functions"}
 
@@ -250,7 +247,6 @@ func runsCmd(s *session) *cobra.Command {
 	return runs
 }
 
-// runTrigger is what started a run, in words.
 func runTrigger(r api.Run) string {
 	switch {
 	case r.Manual:
@@ -265,9 +261,6 @@ func runTrigger(r api.Run) string {
 	return ""
 }
 
-// runWhy is a failed run's cause in a listing: its code, marked when it was Whisk's side, and
-// the run Whisk started in its place. A run that did not fail says when it is a re-run or was
-// started by hand.
 func runWhy(r api.Run) string {
 	if r.Error == nil {
 		switch {
@@ -288,7 +281,6 @@ func runWhy(r api.Run) string {
 	return why
 }
 
-// runsOfFunction keeps one function's runs; an empty name keeps them all.
 func runsOfFunction(runs []api.Run, function string) []api.Run {
 	if function == "" {
 		return runs
@@ -302,7 +294,6 @@ func runsOfFunction(runs []api.Run, function string) []api.Run {
 	return out
 }
 
-// eventsCmd puts an event on the app's queue (CLI.md §5.8).
 func eventsCmd(s *session) *cobra.Command {
 	events := &cobra.Command{Use: "events", Short: "The app's queue"}
 
@@ -338,10 +329,6 @@ func eventsCmd(s *session) *cobra.Command {
 	return events
 }
 
-// eventData is the event's data from --data or --data-file. "--data @path" means the same as
-// "--data-file path", as curl spells it, and the path "-" is stdin. A file keeps JSON away from
-// shells that rewrite quotes (PowerShell), so it is read in whatever encoding an editor or a
-// redirect wrote: UTF-8 with or without a byte-order mark, or UTF-16 with one.
 func eventData(data, file string, read func(path string) ([]byte, error)) (map[string]any, error) {
 	if path, ok := strings.CutPrefix(data, "@"); ok {
 		if file != "" {
@@ -369,12 +356,8 @@ func eventData(data, file string, read func(path string) ([]byte, error)) (map[s
 	return payload, nil
 }
 
-// decodeText turns file or stdin bytes into UTF-8 (textenc.Decode): a byte-order mark is dropped
-// and UTF-16, what Windows PowerShell's > writes, is converted.
 func decodeText(b []byte) []byte { return textenc.Decode(b) }
 
-// readInput reads a file named on the command line, relative to the working directory; "-" is
-// stdin.
 func (s *session) readInput(path string) ([]byte, error) {
 	if path == "-" {
 		return io.ReadAll(s.env.Stdin)
@@ -385,8 +368,6 @@ func (s *session) readInput(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// approvalsCmd lists what the app is waiting on (CLI.md §5.8). Deciding is a person's act, in
-// the dashboard, so the CLI prints the link rather than the buttons.
 func approvalsCmd(s *session) *cobra.Command {
 	approvals := &cobra.Command{Use: "approvals", Short: "Decisions the app's workflows are waiting on"}
 
@@ -425,9 +406,6 @@ func approvalsCmd(s *session) *cobra.Command {
 	return approvals
 }
 
-// triggerText is how a function's triggers read in a table. A cron reads in the zone it was
-// declared in (UTC when none), with its next run in that zone too, so "5-21" is never read
-// against a UTC clock.
 func triggerText(triggers []api.Trigger) string {
 	var out []string
 	for _, t := range triggers {
@@ -441,8 +419,6 @@ func triggerText(triggers []api.Trigger) string {
 	return orNone(strings.Join(out, ", "))
 }
 
-// cronText is one cron trigger: the expression, its zone, the schedule the plan runs it on when
-// that differs, and the next run shown in the zone.
 func cronText(t api.Trigger) string {
 	zone := t.TZ
 	if zone == "" {

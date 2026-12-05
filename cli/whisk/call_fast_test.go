@@ -17,8 +17,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// runCallWith runs the CLI as an agent with a config directory the test keeps, so what one run
-// remembers the next one reads.
 func runCallWith(t *testing.T, cfgDir, stdin, dir, api string, args ...string) result {
 	t.Helper()
 	var out, errb bytes.Buffer
@@ -32,7 +30,6 @@ func runCallWith(t *testing.T, cfgDir, stdin, dir, api string, args ...string) r
 	return r
 }
 
-// A remembered address is used for an hour, and never one saved in the future.
 func TestCallAddressUsable(t *testing.T) {
 	now := time.Date(2026, 11, 17, 10, 0, 0, 0, time.UTC)
 	cases := []struct {
@@ -65,8 +62,6 @@ func TestCallAddressUsable(t *testing.T) {
 	}
 }
 
-// Only an answer that may mean the address is no longer the app's asks the platform again; a
-// request that may have been made is never sent twice.
 func TestCallAddressStale(t *testing.T) {
 	failed := errors.New("PLATFORM_UNAVAILABLE")
 	cases := []struct {
@@ -96,9 +91,6 @@ func TestCallAddressStale(t *testing.T) {
 	}
 }
 
-// The address is asked for once and remembered; when the app moves, the remembered address
-// answers 404, the platform is asked again and the request goes to the new address. A real 404
-// from the app at an address that has not changed is not sent twice.
 func TestCallRemembersTheAddress(t *testing.T) {
 	var lookups, oldHits, newHits atomic.Int32
 	var moved atomic.Bool
@@ -156,7 +148,6 @@ func TestCallRemembersTheAddress(t *testing.T) {
 	}
 }
 
-// A batch line is checked as whisk call checks its arguments.
 func TestParseCallBatchLine(t *testing.T) {
 	cases := []struct {
 		raw, method, body, ct, err string
@@ -185,8 +176,6 @@ func TestParseCallBatchLine(t *testing.T) {
 	}
 }
 
-// --batch sends every line over one run, prints one answer per line in the batch's order, and
-// fails with the lines that failed while making the rest.
 func TestCallBatch(t *testing.T) {
 	var lookups atomic.Int32
 	var mu sync.Mutex
@@ -206,7 +195,6 @@ func TestCallBatch(t *testing.T) {
 		mu.Lock()
 		made[r.Method+" "+r.URL.Path+" "+string(b)] = true
 		mu.Unlock()
-		// Earlier lines answer later, so the order printed is the batch's, not the answers'.
 		if strings.HasSuffix(r.URL.Path, "/1") {
 			time.Sleep(50 * time.Millisecond)
 		}

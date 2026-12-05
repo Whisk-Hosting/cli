@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// whisk scan shows the newest check with what fixes each finding; --now asks for a check, follows
-// it to the end and then shows it.
 func TestScan(t *testing.T) {
 	scanEvery = 10 * time.Millisecond
 	st := &remoteState{}
@@ -30,7 +28,6 @@ func TestScan(t *testing.T) {
 			t.Errorf("scan human lacks %q:\n%s", want, r.Stdout)
 		}
 	}
-	// The finding the code does not call is listed after the ones to fix, under its own heading.
 	if i, j := strings.Index(r.Stdout, "Not called by your code"), strings.Index(r.Stdout, "golang.org/x/text"); i < 0 || j < i || strings.Index(r.Stdout, "lodash") > i {
 		t.Errorf("not called findings are not set apart:\n%s", r.Stdout)
 	}
@@ -41,7 +38,6 @@ func TestScan(t *testing.T) {
 	}
 }
 
-// A plan without scanning says so and exits 0: it is a fact about the plan, not a failure.
 func TestScanNotIncluded(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/orgs/acme/apps/crm/packages", func(w http.ResponseWriter, r *http.Request) {

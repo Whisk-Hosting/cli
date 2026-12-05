@@ -13,19 +13,15 @@ import (
 	"github.com/whisk-run/cli/internal/gitcmd"
 )
 
-// cloneGit answers the git calls whisk clone makes: the clone creates the directory, config
-// and rev-parse run inside it.
 type cloneGit struct {
-	clone gitcmd.Result
-	// cloneSchannel answers a clone made with -c http.sslBackend=schannel when set.
+	clone         gitcmd.Result
 	cloneSchannel *gitcmd.Result
-	// later answers the clones after the first, in order, when set.
-	later  []gitcmd.Result
-	clones int
-	sha    string
-	calls  [][]string
-	dirs   []string
-	envs   [][]string
+	later         []gitcmd.Result
+	clones        int
+	sha           string
+	calls         [][]string
+	dirs          []string
+	envs          [][]string
 }
 
 func (g *cloneGit) Run(ctx context.Context, dir string, env []string, args ...string) (gitcmd.Result, error) {
@@ -112,9 +108,6 @@ func TestCloneBindsTheDirectoryAndSetsTheCredentialHelper(t *testing.T) {
 	}
 }
 
-// A fork's checkout keeps the binding whisk clone writes out of git's sight, so code that is
-// still the product's release has nothing to commit. Any other app's binding is left for git to
-// see, and a binding that came with the code is kept as it came.
 func TestCloneOfAForkLeavesTheBindingOutOfGit(t *testing.T) {
 	fork := map[string]any{"product": "crm", "name": "CRM", "branch": "upstream", "release": 1, "newest": 1}
 	exclude := func(dir string) string {
@@ -144,14 +137,12 @@ func TestCloneOfAForkLeavesTheBindingOutOfGit(t *testing.T) {
 	if got := exclude(clone(&remoteState{}, &cloneGit{sha: "abc1234abc"})); got != "" {
 		t.Errorf("an app that is no fork excludes %q, want nothing", got)
 	}
-	// The code brought a binding of its own: nothing is written, so nothing is excluded.
 	bound := &bindingGit{cloneGit: cloneGit{sha: "abc1234abc"}}
 	if got := exclude(clone(&remoteState{fork: fork}, bound)); got != "" {
 		t.Errorf("a fork whose code carries a binding excludes %q, want nothing", got)
 	}
 }
 
-// bindingGit is cloneGit whose clone brings a binding with the code.
 type bindingGit struct{ cloneGit }
 
 func (g *bindingGit) Run(ctx context.Context, dir string, env []string, args ...string) (gitcmd.Result, error) {
@@ -209,8 +200,6 @@ func TestCloneFailures(t *testing.T) {
 	if r := runCloneCLI(t, "", t.TempDir(), srv.URL, auth, "clone", "acme/crm", "--json"); !strings.Contains(r.Stdout, "AUTH_REQUIRED") {
 		t.Fatalf("auth: %s", r.Stdout)
 	}
-	// On Windows a clone git's OpenSSL refuses is retried through schannel, and the clone keeps
-	// using the Windows store.
 	tls := gitcmd.Result{ExitCode: 128, Stderr: "fatal: unable to access 'https://git.whisk.run/01J/a1.git/': SSL certificate problem: unable to get local issuer certificate"}
 	win := &cloneGit{clone: tls, cloneSchannel: &gitcmd.Result{}, sha: "abc1234abc"}
 	if r := runCloneCLI(t, "windows", t.TempDir(), srv.URL, win, "clone", "acme/crm", "--json"); r.Code != 0 {
@@ -247,7 +236,6 @@ func TestCloneConfigQuotesThePath(t *testing.T) {
 		{"--add", "credential.https://git.whisk.run.helper", `!"C:/Program Files/whisk/whisk.exe" git-credential`},
 	}
 	if filepath.Separator != '\\' {
-		// ToSlash only rewrites the host's own separator.
 		want[1][2] = `!"C:\Program Files\whisk\whisk.exe" git-credential`
 	}
 	if !reflect.DeepEqual(got, want) {

@@ -125,7 +125,6 @@ func TestAppsMove(t *testing.T) {
 	}
 }
 
-// --undo sends the app back where its last move, done, brought it from, and nowhere otherwise.
 func TestMoveBackTo(t *testing.T) {
 	done := api.AppMove{ID: "m1", From: "acme", To: "demo", Status: apitypes.AppMoveDone}
 	if to, err := moveBackTo(done, "demo"); err != nil || to != "acme" {
@@ -143,7 +142,6 @@ func TestMoveBackTo(t *testing.T) {
 	}
 }
 
-// Following a move names its files carried while it is on its files step.
 func TestFollowLine(t *testing.T) {
 	m := api.AppMove{Status: apitypes.AppMoveRunning, Step: apitypes.MoveStepFiles, Files: &apitypes.AppMoveFiles{Total: 3400, Done: 120}}
 	if got := followLine(m); got != "move: running, files, 120 of 3400 files" {

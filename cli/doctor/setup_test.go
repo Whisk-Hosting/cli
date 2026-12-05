@@ -2,8 +2,6 @@ package doctor
 
 import "testing"
 
-// W176: a shop names its setup list, so whisk deploy and the Whisk bar can say what the business
-// still has to give.
 func TestW176ShopNamesItsSetupList(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	cases := []struct {

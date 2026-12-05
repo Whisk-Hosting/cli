@@ -20,21 +20,13 @@ import (
 	"github.com/whisk-run/contract/run"
 )
 
-// Uploading in parts (CLI.md §5.9, CONTROL-PLANE.md §6.13 "Uploading in parts"): a file larger
-// than one part goes up as parts, a few at once, each retried on its own, and the upload is
-// remembered on this computer so the same command carries on from the parts already stored.
-
 var (
-	// partsFrom is the size from which a file goes up in parts: larger than one part.
 	partsFrom int64 = 16 << 20
-	// partRetry is how long a part waits before each new attempt after a dropped connection.
-	partRetry = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second, 16 * time.Second}
+	partRetry       = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Second, 16 * time.Second}
 )
 
-// partWorkers is how many parts go at once: enough to fill a long, thin line to the store.
 const partWorkers = 6
 
-// partsState is an upload in parts this computer started, kept until the store joins it.
 type partsState struct {
 	ID       string    `json:"id"`
 	UploadID string    `json:"upload_id"`
@@ -45,14 +37,11 @@ type partsState struct {
 	Modified time.Time `json:"modified"`
 }
 
-// partsStatePath is where the upload of this file, as it is now, to this app is remembered: a
-// file changed since is a new upload.
 func partsStatePath(cfgDir, org, app, file string, size int64, modified time.Time) string {
 	sum := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s\x00%s\x00%d\x00%d", org, app, file, size, modified.UnixNano()))
 	return filepath.Join(cfgDir, "uploads", hex.EncodeToString(sum[:16])+".json")
 }
 
-// readPartsState is the upload remembered at path, if any.
 func readPartsState(path string) (partsState, bool) {
 	var st partsState
 	b, err := os.ReadFile(path)
@@ -62,8 +51,6 @@ func readPartsState(path string) (partsState, bool) {
 	return st, true
 }
 
-// writePartsState remembers an upload; failing to is no reason to stop it, only to lose the
-// chance to carry it on.
 func writePartsState(path string, st partsState) {
 	b, _ := json.Marshal(st)
 	if os.MkdirAll(filepath.Dir(path), 0o700) == nil {
@@ -71,7 +58,6 @@ func writePartsState(path string, st partsState) {
 	}
 }
 
-// addInParts uploads one file in parts, carrying on an upload of it this computer started.
 func addInParts(s *session, client *api.Client, org, app string, f uploadFile, visibility string, log io.Writer) (api.Upload, error) {
 	info, err := f.file.Stat()
 	if err != nil {
@@ -143,7 +129,6 @@ func addInParts(s *session, client *api.Client, org, app string, f uploadFile, v
 	return u, nil
 }
 
-// storedParts is how many parts the store already holds.
 func storedParts(p api.UploadParts) int {
 	n := 0
 	for _, pt := range p.Parts {
@@ -154,9 +139,6 @@ func storedParts(p api.UploadParts) int {
 	return n
 }
 
-// sendParts puts every part not yet stored, a few at once. A part whose connection drops is
-// tried again after a wait; URLs about to expire, or refused as expired, are fetched afresh
-// with refresh. It stops at the first part that will not go, leaving the rest for next time.
 func sendParts(ctx context.Context, client *api.Client, file io.ReaderAt, parts api.UploadParts, refresh func(context.Context) (api.UploadParts, error), progress func(int64)) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -174,7 +156,6 @@ func sendParts(ctx context.Context, client *api.Client, file io.ReaderAt, parts 
 	if progress != nil && sent > 0 {
 		progress(sent)
 	}
-	// urlFor is the part's URL, fetched afresh when the ones held are expired or about to be.
 	urlFor := func(number int, force bool) (api.UploadPart, error) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -200,7 +181,7 @@ func sendParts(ctx context.Context, client *api.Client, file io.ReaderAt, parts 
 				return err
 			}
 			if p.URL == "" {
-				return nil // stored meanwhile
+				return nil
 			}
 			_, err = client.PutPart(ctx, p.URL, io.NewSectionReader(file, int64(number-1)*parts.PartSize, p.Bytes), p.Bytes)
 			if err == nil {
@@ -229,7 +210,6 @@ func sendParts(ctx context.Context, client *api.Client, file io.ReaderAt, parts 
 			}
 		}
 	}
-	// The first part that will not go stops the others, and is the one reported.
 	var first error
 	var once sync.Once
 	err := run.Each(ctx, partWorkers, todo, func(ctx context.Context, number int) error {

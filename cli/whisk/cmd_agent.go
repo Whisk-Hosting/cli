@@ -110,7 +110,6 @@ func schemaCmd(s *session) *cobra.Command {
 	return c
 }
 
-// cronEntry is one cron function as whisk cron list prints it.
 type cronEntry struct {
 	Name   string   `json:"name"`
 	Cron   string   `json:"cron"`
@@ -119,7 +118,6 @@ type cronEntry struct {
 	Next   []string `json:"next"`
 }
 
-// deployedCrons is the cron triggers of the deployed functions, one entry each.
 func deployedCrons(fns []api.Function) []cronEntry {
 	var out []cronEntry
 	for _, f := range fns {
@@ -140,8 +138,6 @@ func deployedCrons(fns []api.Function) []cronEntry {
 	return out
 }
 
-// cronRows is the table rows: the next run in local time, and the schedule a plan runs it as
-// beside the declared one when the two differ.
 func cronRows(entries []cronEntry) [][]string {
 	rows := make([][]string, len(entries))
 	for i, e := range entries {
@@ -178,8 +174,6 @@ func cronCmd(s *session) *cobra.Command {
 		Short: "List the app's cron functions as deployed, or from whisk.yaml before a deploy, with their next run times",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			// What is deployed is what runs, so an app this directory is bound to, with a
-			// token, is read from the platform; only without either is the local whisk.yaml read.
 			if org, app, err := s.target(); err == nil {
 				if client, _, err := s.client(); err == nil {
 					fns, err := client.ListFunctions(s.ctx, org, app)
@@ -255,8 +249,6 @@ func cronCmd(s *session) *cobra.Command {
 	return cron
 }
 
-// cronRunStarted is what whisk cron run says it started: the run to follow, or, when the engine
-// had not listed the run yet, the event that starts it.
 func cronRunStarted(function string, r api.Run) string {
 	if r.ID == "" {
 		return fmt.Sprintf("Started %s by its event %s, as its schedule would; the engine has not listed the run yet. Find it with whisk runs list --event %s.", function, r.EventID, r.EventID)
@@ -264,7 +256,6 @@ func cronRunStarted(function string, r api.Run) string {
 	return fmt.Sprintf("Started %s as %s (%s), as its schedule would. Follow it with whisk runs show %s, or whisk runs list %s.", function, r.ID, r.Status, r.ID, function)
 }
 
-// loadManifest reads and validates whisk.yaml in dir, as an agent-readable error.
 func loadManifest(dir string) (manifest.Manifest, error) {
 	src, err := os.ReadFile(filepath.Join(dir, "whisk.yaml"))
 	if err != nil {

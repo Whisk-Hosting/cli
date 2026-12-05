@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// The platform names the CLI it serves on every response; an older CLI says so, as
-// cli_update in JSON (results and errors alike) and as one stderr line for a human.
 func TestOutdatedCLIIsTold(t *testing.T) {
 	was := Version
 	t.Cleanup(func() { Version = was })

@@ -12,16 +12,10 @@ import (
 	"strings"
 )
 
-// Remote names the templates that are not carried in the binary: each is its own public
-// repository under whisk-hosting, published from the platform's repository at every release
-// (the shop and the website, which are large and change with the platform). whisk init
-// downloads one when it is asked for.
 var Remote = map[string]string{"shop": "shop", "site": "site"}
 
-// RemoteBase is where the template repositories are. WHISK_TEMPLATES_URL overrides it.
 const RemoteBase = "https://github.com/whisk-hosting"
 
-// limits on a downloaded template, far above any real one, so a wrong answer cannot fill a disk.
 const (
 	maxArchive = 64 << 20
 	maxFile    = 16 << 20
@@ -30,9 +24,6 @@ const (
 
 var released = regexp.MustCompile(`^\d{4}\.\d{2}\.\d{2}-[0-9a-f]{7,40}$`)
 
-// ArchiveURL is the address of a remote template's files for this CLI: the tag of its own
-// release, so a CLI always gets the template that was released with it, or the main branch for
-// a build that is not a release. Pure.
 func ArchiveURL(base, repo, version string) string {
 	ref := "refs/heads/main"
 	if released.MatchString(version) {
@@ -41,9 +32,6 @@ func ArchiveURL(base, repo, version string) string {
 	return strings.TrimRight(base, "/") + "/" + repo + "/archive/" + ref + ".tar.gz"
 }
 
-// FromArchive reads a template from a repository's tar.gz archive, whose files all sit in one
-// top folder (repo-ref/). Only plain files are taken: a link, a device or a path that would leave
-// the folder is refused, as is anything over the limits above. Pure but for reading r.
 func FromArchive(r io.Reader) (map[string]File, error) {
 	zr, err := gzip.NewReader(io.LimitReader(r, maxArchive+1))
 	if err != nil {

@@ -27,8 +27,6 @@ func TestOldLinks(t *testing.T) {
 	}
 }
 
-// W177: a link to an old WordPress or PHP address that no file holds and no redirect sends on is
-// answered 404 by the edge.
 func TestW177OldAddressWithoutAFile(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	page := `<img src="/wp-content/uploads/2020/05/logo.jpg"><a href="/contact.php">Contact</a>`

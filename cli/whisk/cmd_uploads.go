@@ -12,9 +12,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// uploadsCmd is the app's uploaded files (CLI.md §5.9): adding them from this computer, reading
-// how their scan and conversion went, signed links to private images and video, and the key
-// they are signed with.
 func uploadsCmd(s *session) *cobra.Command {
 	uploads := &cobra.Command{Use: "uploads", Aliases: []string{"storage"}, Short: "Add files to an app's storage, see them, and sign links to private ones"}
 

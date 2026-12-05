@@ -11,8 +11,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// elsewhereAPI answers as a person who owns acme (crm, shop), develops in beta (site), only
-// reads in gamma, and whose team business delta has no scanning.
 func elsewhereAPI(t *testing.T) *httptest.Server {
 	mux := http.NewServeMux()
 	finding := func(pkg, version, fixed, severity string) map[string]any {
@@ -50,8 +48,6 @@ func elsewhereAPI(t *testing.T) *httptest.Server {
 	return httptest.NewServer(mux)
 }
 
-// whisk scan --all lists, for every app the person can deploy, each package to upgrade and the
-// version that fixes it, and says which apps are clean and which businesses are not checked.
 func TestScanAll(t *testing.T) {
 	srv := elsewhereAPI(t)
 	defer srv.Close()
@@ -79,15 +75,12 @@ func TestScanAll(t *testing.T) {
 	}
 }
 
-// Doctor in one app sums up the person's other apps with packages to upgrade, leaving out the
-// app it checks, and points at whisk scan --all; the summary is no warning of this repository.
 func TestDoctorSumsUpOtherApps(t *testing.T) {
 	srv := elsewhereAPI(t)
 	defer srv.Close()
 	dir := t.TempDir()
 	must(t, os.WriteFile(filepath.Join(dir, "whisk.yaml"), []byte("name: crm\n"), 0o644))
 
-	// The bare manifest fails W002, so the report is the error's details, which still carry it.
 	r := runRemote(t, dir, srv.URL, nil, "doctor", "--org", "acme", "--app", "crm", "--json")
 	e, _ := r.JSON["error"].(map[string]any)
 	details, _ := e["details"].(map[string]any)

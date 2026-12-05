@@ -20,9 +20,6 @@ import (
 	"github.com/whisk-run/cli/scaffold"
 )
 
-// renameCmd changes an app's address in place by giving it a new slug (CLI.md §5.2,
-// CONTROL-PLANE.md §6.11): the platform keeps the old address sending visitors on and the old
-// slug finding the app, and this directory, when it is the app's, is rebound to the new slug.
 func renameCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "rename <new-slug>",
@@ -80,12 +77,8 @@ func renameCmd(s *session) *cobra.Command {
 	}
 }
 
-// manifestPath is the app's whisk.yaml, relative to the bound directory.
 const manifestPath = "whisk.yaml"
 
-// rebind points this directory at the app's new slug when it is bound to the app (by its old
-// slug or its ID), and sets whisk.yaml's name to it when it named the old one, so doctor's W003
-// and the next push agree. It reports which of the two it changed.
 func (s *session) rebind(org, oldSlug, id, slug string) (binding, manifest bool, err error) {
 	b, ok, err := config.LoadBinding(s.env.Dir)
 	if err != nil || !ok || b.Org != org || (b.App != oldSlug && b.App != id) {
@@ -113,11 +106,8 @@ func (s *session) rebind(org, oldSlug, id, slug string) (binding, manifest bool,
 	return true, true, safefile.Write(s.env.Dir, manifestPath, out, 0o644)
 }
 
-// manifestName is whisk.yaml's top-level name line: the key, the value, and any comment after.
 var manifestName = regexp.MustCompile(`(?m)^name:([ \t]*)("[^"\n]*"|'[^'\n]*'|[^#\n]*?)([ \t]*(?:#[^\n]*)?)$`)
 
-// renameManifest sets whisk.yaml's top-level name from slug to next, keeping the rest of the
-// file as it is, and reports whether it changed anything: a name that is not slug is left alone.
 func renameManifest(src []byte, slug, next string) ([]byte, bool) {
 	loc := manifestName.FindSubmatchIndex(src)
 	if loc == nil {

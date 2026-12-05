@@ -14,7 +14,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// renewAPI answers a signed renewal and whoami, recording the order requests came in.
 type renewAPI struct {
 	mu      sync.Mutex
 	pub     string
@@ -62,8 +61,6 @@ func boundLogin(t *testing.T, api string, expires time.Time) (*memStore, string)
 	return &memStore{m: map[string]config.Credential{"default": {Token: "whsk_agent_login", API: api, PrivateKey: priv, ExpiresAt: expires}}}, pub
 }
 
-// A login with under a week left renews itself, signed, before the command's own request, and
-// the new expiry is kept with the profile; one with longer left is not renewed.
 func TestALoginNearItsExpiryRenewsFirst(t *testing.T) {
 	a := &renewAPI{renewTo: time.Now().Add(30 * 24 * time.Hour).UTC().Truncate(time.Second)}
 	srv := a.server(t)
@@ -91,8 +88,6 @@ func TestALoginNearItsExpiryRenewsFirst(t *testing.T) {
 	}
 }
 
-// A renewal the platform refuses is silent: the command runs and says nothing of it, and the
-// stored login is left as it was.
 func TestARefusedRenewalNeverStopsTheCommand(t *testing.T) {
 	a := &renewAPI{refuse: true}
 	srv := a.server(t)

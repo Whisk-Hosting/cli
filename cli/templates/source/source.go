@@ -1,8 +1,3 @@
-// Package source reads a template folder from disk the way the generator and its test do:
-// every file a fresh clone would hold, with its mode. What a clone holds is what the template's
-// own .gitignore leaves in, over a floor of output and secrets no template ever tracks. A file
-// that is not text and that nothing ignores is refused rather than carried, because the embedded
-// copy ships inside every whisk binary.
 package source
 
 import (
@@ -17,7 +12,6 @@ import (
 	"unicode/utf8"
 )
 
-// File mirrors templates.File without importing it (the generator runs before it compiles).
 type File struct {
 	Mode    fs.FileMode
 	Content string
@@ -35,9 +29,6 @@ func skipFile(base string) bool {
 	return false
 }
 
-// rule is one line of a .gitignore, in the shapes the templates use and with git's meaning for
-// them: a leading ! re-includes, a trailing / names only directories, and a slash anywhere
-// before the end anchors the pattern to the template's root instead of matching at any depth.
 type rule struct {
 	pattern  string
 	negate   bool
@@ -66,8 +57,6 @@ func parseIgnore(text string) []rule {
 	return rules
 }
 
-// ignored is whether rel, slash-separated and relative to the template's root, is ignored. As
-// in git, the last rule that matches decides.
 func ignored(rules []rule, rel string, dir bool) bool {
 	out := false
 	for _, r := range rules {
@@ -90,7 +79,6 @@ func (r rule) matches(rel string, dir bool) bool {
 	return err == nil && ok
 }
 
-// isText is whether content is source a person could read: UTF-8 with no NUL in it.
 func isText(content []byte) bool {
 	return bytes.IndexByte(content, 0) < 0 && utf8.Valid(content)
 }
@@ -106,7 +94,6 @@ func readIgnore(root string) ([]rule, error) {
 	return parseIgnore(string(raw)), nil
 }
 
-// Read walks root and returns its files keyed by slash-separated relative path.
 func Read(root string) (map[string]File, error) {
 	rules, err := readIgnore(root)
 	if err != nil {
@@ -133,8 +120,6 @@ func Read(root string) (map[string]File, error) {
 			dir := filepath.ToSlash(root)
 			return fmt.Errorf("%s/%s is not text: a template holds source only, and this file would ship inside every whisk binary. Delete it, or list it in %s/.gitignore if the template builds it", dir, rel, dir)
 		}
-		// 0644, or 0755 for a canary test. The checkout's own bits are not consulted: git
-		// tracks no executable in a template, and a Windows checkout reports every file as one.
 		mode := fs.FileMode(0o644)
 		if strings.HasSuffix(d.Name(), ".test") {
 			mode = 0o755

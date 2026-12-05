@@ -22,14 +22,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// whisk managed merge (FORKS.md §4, §10): a checkout of a fork with changes of the business's own
-// takes its product's newest release. What the release changed, and its notes on what it moved,
-// are joined with the records and the business's own lines before the merge (custom.Meets,
-// custom.NoteUses), so a change the release does not meet carries over with nobody looking, one
-// it meets is named with what it asked for, its checks and the notes its lines need, and a file
-// left in conflict is named with the changes it belongs to. A change Whisk took into the release
-// is swapped for Whisk's version, so the branch stops carrying it (returnedOf).
-
 func managedMergeCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "merge",
@@ -56,8 +48,6 @@ migrations on a copy of the live data before they reach it.`,
 	}
 }
 
-// metChange is a change the release meets: what it asked for, the files of it the release changed
-// too, the release's notes on names it moved that the change's own lines use, and its checks.
 type metChange struct {
 	Name   string    `json:"name"`
 	Asked  string    `json:"asked"`
@@ -66,16 +56,11 @@ type metChange struct {
 	Checks []string  `json:"checks"`
 }
 
-// metNote is a note of the release on what it moved, and the lines of a change that use a name it
-// says moved.
 type metNote struct {
 	custom.Moved
 	Uses []custom.Use `json:"uses"`
 }
 
-// mergeJoin is what a release changed joined with the business's changes: those it meets, the
-// names of those it does not, the checks of the ones it meets, each once, and the files it changed
-// that differ here too with no record naming them, whose purpose nobody can be told.
 type mergeJoin struct {
 	Met        []metChange `json:"met"`
 	Carried    []string    `json:"carried"`
@@ -83,9 +68,6 @@ type mergeJoin struct {
 	Unrecorded []string    `json:"unrecorded"`
 }
 
-// mergePlan joins released, the files the release changed, and notes, its notes on what it moved,
-// with the branch's records, the business's own lines in the files they name, and the files the
-// branch changed that no record names (doctor.Changes.Uncovered).
 func mergePlan(changes []custom.Change, uncovered, released []string, notes []custom.Moved, lines map[string][]custom.Line) mergeJoin {
 	j := mergeJoin{Met: []metChange{}, Carried: []string{}, Checks: []string{}, Unrecorded: []string{}}
 	for _, c := range changes {
@@ -107,8 +89,6 @@ func mergePlan(changes []custom.Change, uncovered, released []string, notes []cu
 	return j
 }
 
-// notesMet is each of notes, with the lines of the change's own files that use a name it says
-// moved, when there are any.
 func notesMet(c custom.Change, notes []custom.Moved, lines map[string][]custom.Line) []metNote {
 	own := map[string][]custom.Line{}
 	for _, p := range custom.Meets(c, slices.Sorted(maps.Keys(lines))) {
@@ -123,14 +103,6 @@ func notesMet(c custom.Change, notes []custom.Moved, lines map[string][]custom.L
 	return out
 }
 
-// returnedChange is a change on record that Whisk took into a release no later than the one
-// merged, as the business's newest suggestion of it says (FORKS.md §10): the release that brings
-// Whisk's version, what Whisk said becomes of the business's data, and what the merge did with it.
-// A change whose files are the ones its suggestion sent, as they were sent, is swapped: each file
-// of it no other change names (Files) is put as the release has it and its record is taken away,
-// so the branch no longer carries it, while one another change names too, in what it touches or
-// in its checks (Kept), stays as the merge makes it. One that changed since it was sent is not
-// swapped, and the merge meets it as any other change.
 type returnedChange struct {
 	Name    string   `json:"name"`
 	Asked   string   `json:"asked"`
@@ -141,10 +113,6 @@ type returnedChange struct {
 	Kept    []string `json:"kept"`
 }
 
-// returnedOf is each of changes whose newest suggestion, in suggestions newest first, Whisk took
-// into a release no later than number, with the files of changed, the paths that differ from the
-// release the branch holds, that it names; sentAsIs reports whether those files are the ones the
-// suggestion sent, as they were sent.
 func returnedOf(changes []custom.Change, changed []string, suggestions []apitypes.ForkSuggestion, number int, sentAsIs func(apitypes.ForkSuggestion, []string) bool) []returnedChange {
 	newest := map[string]apitypes.ForkSuggestion{}
 	for _, sg := range suggestions {
@@ -174,7 +142,6 @@ func returnedOf(changes []custom.Change, changed []string, suggestions []apitype
 	return out
 }
 
-// swappedOut is changes but those returned swaps for Whisk's version.
 func swappedOut(changes []custom.Change, returned []returnedChange) []custom.Change {
 	return slices.DeleteFunc(slices.Clone(changes), func(c custom.Change) bool {
 		return slices.ContainsFunc(returned, func(r returnedChange) bool { return r.Swapped && r.Name == c.Name })
@@ -188,16 +155,11 @@ func nonEmpty(s []string) []string {
 	return s
 }
 
-// conflict is a file the merge left for a person or agent to settle, and the changes whose
-// records name it.
 type conflict struct {
 	File    string      `json:"file"`
 	Changes []metChange `json:"changes"`
 }
 
-// conflictsOf names each conflicted file with the changes it belongs to, each with the notes the
-// join found its lines use. A file conflicts only when the branch changed it too, so one no record
-// names is a change of the branch's without one.
 func conflictsOf(files []string, changes []custom.Change, j mergeJoin) []conflict {
 	out := make([]conflict, 0, len(files))
 	for _, f := range files {
@@ -214,8 +176,6 @@ func conflictsOf(files []string, changes []custom.Change, j mergeJoin) []conflic
 	return out
 }
 
-// mergeMessage is the merge commit's subject, which never reads as a commit of the release line
-// (custom.LineRelease), however git is told who made it.
 func mergeMessage(product string, number int) string {
 	return fmt.Sprintf("Merge release %d of %s", number, product)
 }
@@ -336,10 +296,6 @@ func runManagedMerge(s *session) error {
 	return nil
 }
 
-// sentAsIs reports whether files, the files of a change that differ from the release the branch
-// holds, are the ones its suggestion sent, as they were sent: none it did not send, and nothing it
-// sent, the record among them, changed since the commit it was sent from. A checkout without that
-// commit cannot tell, so it is not.
 func (s *session) sentAsIs(sg apitypes.ForkSuggestion, files []string) bool {
 	if sg.Commit == "" || len(sg.Files) == 0 || slices.ContainsFunc(files, func(p string) bool { return !slices.Contains(sg.Files, p) }) {
 		return false
@@ -348,12 +304,6 @@ func (s *session) sentAsIs(sg apitypes.ForkSuggestion, files []string) bool {
 	return err == nil && res.OK()
 }
 
-// mergeRelease merges the release at tip into the branch. With a change to swap for Whisk's
-// version, the merge stops before it commits: each file of the change no other change names is put
-// as the release has it, or taken away when the release has no such file, the change's record is
-// taken away, and the merge is committed once nothing is left to settle. A file left to settle
-// leaves the merge under way, as a conflict does without a swap, so git merge --abort still puts
-// the branch back as it was.
 func (s *session) mergeRelease(tip, message string, returned []returnedChange) (gitcmd.Result, error) {
 	swaps := slices.DeleteFunc(slices.Clone(returned), func(r returnedChange) bool { return !r.Swapped })
 	if len(swaps) == 0 {
@@ -379,8 +329,6 @@ func (s *session) mergeRelease(tip, message string, returned []returnedChange) (
 	return s.gitRun(nil, append(s.identityArgs(), "commit", "--quiet", "--no-edit")...)
 }
 
-// takeRelease puts the file at p as the release at tip has it, in the merge under way, or takes it
-// away when the release has no such file.
 func (s *session) takeRelease(tip, p string) error {
 	has, err := s.gitRun(nil, "cat-file", "-e", tip+":"+p)
 	if err != nil {
@@ -397,8 +345,6 @@ func (s *session) takeRelease(tip, p string) error {
 	return err
 }
 
-// cleanForMerge refuses a checkout with anything uncommitted or a merge already under way, so a
-// merge that stops can always be put back with git merge --abort.
 func (s *session) cleanForMerge() error {
 	if res, err := s.gitRun(nil, "rev-parse", "--verify", "--quiet", "MERGE_HEAD"); err != nil {
 		return err
@@ -420,8 +366,6 @@ func (s *session) cleanForMerge() error {
 	return nil
 }
 
-// gitOut runs git in the checkout and answers what it printed, trimmed; a git that fails is an
-// error.
 func (s *session) gitOut(args ...string) (string, error) {
 	res, err := s.gitRun(nil, args...)
 	if err != nil {
@@ -433,9 +377,6 @@ func (s *session) gitOut(args ...string) (string, error) {
 	return strings.TrimSpace(res.Stdout), nil
 }
 
-// releaseNotes reads the release's notes on what moved that it added or changed since the one the
-// branch holds, as the release has them; one it took away, or one that cannot be read, says
-// nothing, as Whisk's source cannot deploy one (doctor W174).
 func (s *session) releaseNotes(tip string, released []string) ([]custom.Moved, error) {
 	var out []custom.Moved
 	for _, p := range released {
@@ -457,12 +398,8 @@ func (s *session) releaseNotes(tip string, released []string) ([]custom.Moved, e
 	return out, nil
 }
 
-// ownLineMax caps a file of the business's own read for the names a release moved, in bytes.
 const ownLineMax = 1 << 20
 
-// ownLines is the business's own lines in each file a record names that differs from the release
-// the branch holds: every line of a file the business added, and the lines it added to one of the
-// release's. A file too big or not text says nothing.
 func (s *session) ownLines(ch doctor.Changes) (map[string][]custom.Line, error) {
 	out := map[string][]custom.Line{}
 	for _, p := range ch.Fork.Changed {
@@ -488,7 +425,6 @@ func (s *session) ownLines(ch doctor.Changes) (map[string][]custom.Line, error) 
 	return out, nil
 }
 
-// smallText is the file at path when it is text of at most ownLineMax bytes.
 func smallText(path string) ([]byte, bool) {
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > ownLineMax {
@@ -498,7 +434,6 @@ func smallText(path string) ([]byte, bool) {
 	return body, err == nil && utf8.Valid(body) && !slices.Contains(body, 0)
 }
 
-// gitNames runs git with -z among args and answers the paths it printed, each as git spelled it.
 func (s *session) gitNames(args ...string) ([]string, error) {
 	res, err := s.gitRun(nil, args...)
 	if err != nil {
@@ -510,9 +445,6 @@ func (s *session) gitNames(args ...string) ([]string, error) {
 	return strings.FieldsFunc(res.Stdout, func(r rune) bool { return r == 0 }), nil
 }
 
-// mergeConflict is MERGE_CONFLICT for a merge left with files to settle, after the changes each
-// belongs to are said on stderr; its details carry the join too, with the notes on what moved, and
-// the changes Whisk took, swapped in the merge under way or not.
 func (s *session) mergeConflict(release, from string, conflicts []conflict, j mergeJoin, returned []returnedChange) error {
 	files := make([]string, 0, len(conflicts))
 	for _, c := range conflicts {
@@ -579,11 +511,8 @@ func printMerged(p output.Printer, w io.Writer, release, from string, j mergeJoi
 	fmt.Fprintln(w, "Next: run the app's tests, then whisk deploy, which tries the release's migrations on a copy of the live data first.")
 }
 
-// noteUsesShown caps the lines of a change printed for one note.
 const noteUsesShown = 10
 
-// printNote says what a note says moved, what became of it and the fix, then the change's lines
-// that use it.
 func printNote(p output.Printer, w io.Writer, n metNote) {
 	went := make([]string, 0, len(n.Moves))
 	for _, mv := range n.Moves {
@@ -604,9 +533,6 @@ func printNote(p output.Printer, w io.Writer, n metNote) {
 	}
 }
 
-// printReturned says what the merge did with a change Whisk took: swapped for Whisk's version,
-// with any file another change names too, or carried still because it changed since it was
-// suggested; then what Whisk said becomes of its data.
 func printReturned(p output.Printer, w io.Writer, r returnedChange) {
 	fmt.Fprintf(w, "\n%s %s\n  %s\n", p.Bold(r.Name), p.Dim(fmt.Sprintf("in release %d", r.Release)), r.Asked)
 	switch {

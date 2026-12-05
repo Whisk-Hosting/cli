@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// values decodes every JSON value on stdout; --json promises exactly one (CLI.md §4).
 func values(t *testing.T, stdout string) []map[string]any {
 	t.Helper()
 	dec := json.NewDecoder(strings.NewReader(stdout))
@@ -47,7 +46,6 @@ func TestValues(t *testing.T) {
 	}
 }
 
-// A failing doctor under --json prints one object, the error, with the report inside it.
 func TestDoctorFailingPrintsOneObject(t *testing.T) {
 	dir := t.TempDir()
 	r := runCLI(t, dir, nil, &memStore{}, "doctor", "--json")
@@ -62,8 +60,6 @@ func TestDoctorFailingPrintsOneObject(t *testing.T) {
 	}
 }
 
-// init that wrote files but could not create the app prints one object: the error, carrying
-// what was written under details.init.
 func TestInitFailingPrintsOneObject(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "my-crm")
 	must(t, os.MkdirAll(dir, 0o755))
@@ -92,7 +88,6 @@ func anyStrings(v any) []string {
 	return out
 }
 
-// logs --json is the global flag: one object with every line as data, lines [] when empty.
 func TestLogsJSONPrintsOneObject(t *testing.T) {
 	var items []map[string]any
 	mux := http.NewServeMux()

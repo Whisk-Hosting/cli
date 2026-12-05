@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The edges of the parsers: the shortest lines each reads, and lines that must not be read.
-
 func TestSidebandDocs(t *testing.T) {
 	sb := ParseSideband("remote: whisk: docs: https://early.example\n" +
 		"remote: whisk: {\"error\":{\"code\":\"BUILD_FAILED\",\"message\":\"The build failed.\"}}\n" +

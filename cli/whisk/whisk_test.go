@@ -45,7 +45,6 @@ func runCLI(t *testing.T, dir string, env map[string]string, store config.Store,
 	t.Helper()
 	var out, errb bytes.Buffer
 	if store == nil {
-		// A test never reaches the computer's own keychain: on a desktop it can prompt or crash.
 		store = &memStore{m: map[string]config.Credential{}}
 	}
 	e := Env{Stdout: &out, Stderr: &errb, Dir: dir, ConfigDir: t.TempDir(), Store: store, Getenv: func(k string) string { return env[k] }, RetryWait: func(time.Duration) {}}
@@ -120,7 +119,6 @@ func TestNotLoggedIn(t *testing.T) {
 	}
 }
 
-// fakeAPI is enough of the control plane for login, whoami, use, init and apps.
 func fakeAPI(t *testing.T) (*httptest.Server, *int32) {
 	var polls int32
 	mux := http.NewServeMux()
@@ -128,8 +126,6 @@ func fakeAPI(t *testing.T) (*httptest.Server, *int32) {
 		writeJSON(w, 200, map[string]any{"device_code": "dc-1", "user_code": "ABCD-EFGH", "verification_url": "https://whisk.run/device", "interval": 1, "expires_in": 60})
 	})
 	mux.HandleFunc("POST /v1/device/token", func(w http.ResponseWriter, r *http.Request) {
-		// A poll must carry no idempotency key: the platform would replay the first "pending"
-		// answer for the life of the code and the login would never finish.
 		if r.Header.Get("Idempotency-Key") != "" {
 			t.Errorf("the device poll sent an Idempotency-Key")
 		}
@@ -270,8 +266,6 @@ func must(t *testing.T, err error) {
 	}
 }
 
-// An unknown flag is an error for the human, not a crash: the printer has its streams before
-// anything is parsed.
 func TestUnknownFlagIsAnErrorNotACrash(t *testing.T) {
 	r := runCLI(t, t.TempDir(), nil, nil, "--no-such-flag")
 	if r.Code != 1 || !strings.Contains(r.Stderr, "UNKNOWN_COMMAND") || !strings.Contains(r.Stderr, "unknown flag") || !strings.Contains(r.Stderr, "whisk update") {
@@ -279,8 +273,6 @@ func TestUnknownFlagIsAnErrorNotACrash(t *testing.T) {
 	}
 }
 
-// A flag agents reach for meaning something whisk spells another way gets a fix naming what
-// to use; any other unknown flag still points at whisk update.
 func TestFlagHint(t *testing.T) {
 	cases := []struct{ msg, command, want string }{
 		{"unknown flag: --output", "whisk connections list", "Run whisk connections list --json."},
@@ -310,7 +302,6 @@ func TestFlagHint(t *testing.T) {
 	}
 }
 
-// A command this build lacks points at whisk update, and --json still gets one JSON object.
 func TestUnknownCommandPointsAtUpdate(t *testing.T) {
 	r := runCLI(t, t.TempDir(), nil, nil, "nosuch", "url", "--json")
 	var body struct {
@@ -329,8 +320,6 @@ func TestUnknownCommandPointsAtUpdate(t *testing.T) {
 	}
 }
 
-// A stored token goes only to the API that issued it: WHISK_API pointing elsewhere (an
-// environment file in a cloned repository, say) gets AUTH_REQUIRED and no request at all.
 func TestStoredTokenStaysWithItsAPI(t *testing.T) {
 	var hits int32
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { atomic.AddInt32(&hits, 1) }))

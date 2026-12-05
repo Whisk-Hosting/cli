@@ -92,8 +92,6 @@ func TestPickSecretValues(t *testing.T) {
 	}
 }
 
-// On a terminal each value is typed at a prompt that does not echo, one per name, and nothing
-// the CLI prints carries a value.
 func TestSecretsSetPromptsOnATerminal(t *testing.T) {
 	var sent []map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -129,7 +127,6 @@ func TestSecretsSetPromptsOnATerminal(t *testing.T) {
 	}
 }
 
-// --stdin reads the value from stdin even on a terminal, where it would otherwise prompt.
 func TestSecretsSetStdinOnATerminal(t *testing.T) {
 	var sent []map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

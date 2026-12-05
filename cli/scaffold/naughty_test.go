@@ -12,12 +12,8 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// An app slug is lowercase letters, digits and single hyphens, starting and ending with a
-// letter or digit (DESIGN.md §5): the hostname <app>--<org> depends on it.
 var reNaughtySlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Slug and CheckSlug answer only slugs of that shape, Slug's answers pass CheckSlug, and the
-// manifest written for one parses with that name.
 func TestNaughtySlug(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, in := range []string{s, "my " + s + " app", strings.ToUpper(s)} {
@@ -43,8 +39,6 @@ func TestNaughtySlug(t *testing.T) {
 	}
 }
 
-// Merging the .gitignore entries keeps what was there, adds each missing entry once, and a
-// second merge adds nothing.
 func TestNaughtyGitignore(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		out, _ := MergeGitignore(s)
@@ -58,8 +52,6 @@ func TestNaughtyGitignore(t *testing.T) {
 	}
 }
 
-// Whatever another host's files hold, the manifest written from them parses and carries each
-// value as text: a command, a setting or a note never adds a line or a key of its own.
 func TestNaughtyHostFiles(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		env, _ := json.Marshal(map[string]any{"env": map[string]any{"PLAIN": s, "SECRET_" + "KEY": map[string]any{"required": true}}, "addons": []string{s}})
@@ -74,7 +66,6 @@ func TestNaughtyHostFiles(t *testing.T) {
 		if m.Migrate != strings.TrimSpace(strings.SplitN(s, "\n", 2)[0]) && m.Migrate != "" {
 			t.Errorf("migrate %q from %q", m.Migrate, s)
 		}
-		// The value as JSON carries it, invalid UTF-8 made U+FFFD.
 		var want string
 		_ = json.Unmarshal(must(json.Marshal(s)), &want)
 		got, ok := m.Env["PLAIN"]

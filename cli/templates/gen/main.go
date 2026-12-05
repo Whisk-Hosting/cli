@@ -1,8 +1,3 @@
-// gen writes the files_*_gen.go files from the sibling templates folder. Run with `go generate`
-// in the templates package. Files ignored by the templates' own .gitignore rules and build output
-// are left out, so the embedded copy is what a fresh clone holds. Each template is written in
-// parts of at most partBudget bytes of source, so no generated file reaches the repository's
-// limit for a committed file.
 package main
 
 import (
@@ -16,17 +11,13 @@ import (
 	"github.com/whisk-run/cli/templates/source"
 )
 
-// partBudget is the most source one generated file holds, well under the 2 MiB limit for a
-// committed file (whisk-ci tracked). A single file larger than this gets a part of its own.
 const partBudget = 1 << 20
 
-// entry is one template file as it appears in generated source.
 type entry struct {
 	path string
 	line string
 }
 
-// parts groups entries, in order, into runs whose lines together stay within budget. Pure.
 func parts(entries []entry, budget int) [][]entry {
 	var out [][]entry
 	size := 0
@@ -85,7 +76,6 @@ func main() {
 			out[fmt.Sprintf("files_%s_%d_gen.go", name, i+1)] = src
 		}
 	}
-	// Generated files from an earlier run that this one does not write would add stale files.
 	old, err := filepath.Glob("files_*_gen.go")
 	if err != nil {
 		fail(err)

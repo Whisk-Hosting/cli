@@ -12,9 +12,6 @@ import (
 	"github.com/whisk-run/cli/internal/gitcmd"
 )
 
-// twoCopies is an app's repository on "Whisk" (a bare repository whose post-receive names a
-// deploy, reached through an insteadOf rule for the API's git_url) with two working copies of
-// it: other, a teammate's, and mine, bound to acme/crm, both at the same first commit.
 type twoCopies struct {
 	bare, other, mine string
 }
@@ -63,8 +60,6 @@ func writeCommit(t *testing.T, dir, file, content, message string) string {
 	return gitIn(t, dir, "rev-parse", "HEAD")
 }
 
-// A teammate pushed a change to another file: whisk deploy rebases this copy's commit onto it
-// and pushes, so Whisk's main has both changes and the teammate's is kept.
 // slow: real git repositories, a push and a rebase
 func TestDeployCatchesUpWithATeammatesPush(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
@@ -93,7 +88,6 @@ func TestDeployCatchesUpWithATeammatesPush(t *testing.T) {
 		t.Errorf("Whisk's main should have both changes: %s", files)
 	}
 
-	// Once more in human mode, which says on stderr what it rebased.
 	gitIn(t, c.other, "pull", "--quiet", "--rebase", "whisk", "main")
 	writeCommit(t, c.other, "export.txt", "csv and pdf\n", "Add a PDF export")
 	gitIn(t, c.other, "push", "--quiet", "whisk", "main")
@@ -104,8 +98,6 @@ func TestDeployCatchesUpWithATeammatesPush(t *testing.T) {
 	}
 }
 
-// Both changed the same line: the rebase conflicts, is aborted, and the answer is PUSH_BEHIND
-// naming the file, with this copy exactly as it was and nothing pushed.
 // slow: real git repositories and pushes
 func TestDeployBehindWithAConflictLeavesTheCopyAlone(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
@@ -142,8 +134,6 @@ func TestDeployBehindWithAConflictLeavesTheCopyAlone(t *testing.T) {
 	}
 }
 
-// This copy's commit is already on another remote: rebasing it would fork that history, so the
-// answer is PUSH_BEHIND telling the agent to merge.
 // slow: real git repositories and pushes
 func TestDeployBehindWithSharedCommitsDoesNotRebase(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})
@@ -173,7 +163,6 @@ func TestDeployBehindWithSharedCommitsDoesNotRebase(t *testing.T) {
 	}
 }
 
-// --branch main from another branch: only the checked-out branch is brought up to date.
 // slow: real git repositories and pushes
 func TestDeployBehindOnABranchNotCheckedOut(t *testing.T) {
 	srv := remoteAPI(t, &remoteState{})

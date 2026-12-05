@@ -10,16 +10,12 @@ import (
 	"github.com/whisk-run/contract/redirects"
 )
 
-// RedirectSet is every redirect the app declares, whisk.yaml's then the file's, with where each
-// was written, as the push records them (CONTRACT.md §3.1).
 type RedirectSet struct {
 	Rules []redirects.Rule
-	File  []string // the file each rule is in
-	Line  []int    // its line there
+	File  []string
+	Line  []int
 }
 
-// loadRedirects reads the manifest's redirects and the file it names. The outcome holds a W110
-// finding for a file that is missing or a line that is not a rule.
 func loadRedirects(r Repo) (RedirectSet, outcome) {
 	var set RedirectSet
 	var out outcome
@@ -49,12 +45,9 @@ func loadRedirects(r Repo) (RedirectSet, outcome) {
 	return set, out
 }
 
-// w110 checks the manifest's and the file's redirects together: the file's own lines, then a
-// duplicate, a loop or too many across both.
 func w110(r Repo, _ Context) outcome {
 	set, out := loadRedirects(r)
 	if len(out.findings) > 0 || r.Manifest.RedirectsFile == "" {
-		// Without a file, whisk.yaml's rules were already checked with the manifest (W002).
 		return out
 	}
 	for _, p := range redirects.Check(set.Rules) {
@@ -64,7 +57,6 @@ func w110(r Repo, _ Context) outcome {
 	return out
 }
 
-// w111 reports each redirect whose target another rule redirects again.
 func w111(r Repo, _ Context) outcome {
 	set, bad := loadRedirects(r)
 	var out outcome
@@ -75,7 +67,6 @@ func w111(r Repo, _ Context) outcome {
 	return out
 }
 
-// chainWords is a chain as a sentence: /a redirects to /b, which redirects to /c.
 func chainWords(hops []string) string {
 	var b strings.Builder
 	b.WriteString(hops[0] + " redirects to " + hops[1])
@@ -85,9 +76,6 @@ func chainWords(hops []string) string {
 	return b.String() + "."
 }
 
-// LoadRedirects reads the redirects of the app in dir, whisk.yaml's then its file's, as the push
-// records them, with the findings that stop them being used: a missing or invalid whisk.yaml
-// (W001, W002) and anything W110 reports. whisk redirects check and test read them here.
 func LoadRedirects(ctx context.Context, dir string) (RedirectSet, []Finding, error) {
 	r, err := Load(ctx, dir)
 	if err != nil {
@@ -102,7 +90,6 @@ func LoadRedirects(ctx context.Context, dir string) (RedirectSet, []Finding, err
 	return set, w110(r, Context{}).findings, nil
 }
 
-// Chains are the set's chains, each with where its first rule is written (W111).
 func (s RedirectSet) Chains() []Finding {
 	var out []Finding
 	for _, c := range redirects.Chains(s.Rules) {

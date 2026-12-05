@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/cli/internal/attest"
 )
 
-// programs are the CLI programs in a dist directory.
 func programs(dir string) ([]string, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "whisk_*"))
 	if err != nil || len(paths) == 0 {
@@ -22,7 +21,6 @@ func programs(dir string) ([]string, error) {
 	return paths, nil
 }
 
-// sbom prints the release's CycloneDX SBOM from the build information in each program.
 func sbom(dir, version, released string) error {
 	at, err := strconv.ParseInt(released, 10, 64)
 	if err != nil {
@@ -48,8 +46,6 @@ func sbom(dir, version, released string) error {
 	return nil
 }
 
-// provenance prints the release's SLSA provenance over every program and the SBOM, signed with
-// the release key.
 func provenance(keyPath, dir, version, released string) error {
 	at, err := strconv.ParseInt(released, 10, 64)
 	if err != nil {

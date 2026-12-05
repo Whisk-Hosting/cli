@@ -15,24 +15,16 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// What whisk connections call sends and what it prints are decided here; connections_call_shell.go
-// reads the body, asks the API and prints.
-
-// callBodySource is where --data's body comes from.
 type callBodySource interface {
 	read(s *session) ([]byte, error)
 }
 
-// noBody is a call without one.
 type noBody struct{}
 
-// literalBody is --data's text itself.
 type literalBody struct{ text string }
 
-// inputBody is a file after @, or stdin for -.
 type inputBody struct{ from, data string }
 
-// callBodyOf is where --data's body comes from.
 func callBodyOf(data string) callBodySource {
 	from, file := strings.CutPrefix(data, "@")
 	switch {
@@ -46,7 +38,6 @@ func callBodyOf(data string) callBodySource {
 	return literalBody{text: data}
 }
 
-// callHeaderLine is one -H "Name: value", read.
 type callHeaderLine struct {
 	name, value string
 	ok          bool
@@ -59,9 +50,6 @@ func callHeaderOf(line string) callHeaderLine {
 	return callHeaderLine{name: name, value: strings.TrimSpace(v), ok: ok && name != "", line: line}
 }
 
-// connectionCallOf is the call whisk connections call NAME [METHOD] PATH asks for: the method is
-// GET unless given, a query on the path or in --query goes in Query, a body is JSON unless a
-// header says otherwise.
 func connectionCallOf(args []string, query string, lines []string, data string, body []byte) (string, apitypes.ConnectionCallRequest, error) {
 	headers := callHeadersOf(lines)
 	if i := slices.IndexFunc(headers, func(h callHeaderLine) bool { return !h.ok }); i >= 0 {
@@ -75,7 +63,6 @@ func connectionCallOf(args []string, query string, lines []string, data string, 
 	return args[0], apitypes.ConnectionCallRequest{Method: callMethodOf(args), Path: path, Query: joinQueries(onPath, strings.TrimPrefix(query, "?")), Headers: nilIfEmpty(all), Body: string(body)}, nil
 }
 
-// callMethodOf is the method NAME METHOD PATH names, or GET for NAME PATH.
 func callMethodOf(args []string) string {
 	if len(args) == 3 {
 		return strings.ToUpper(args[1])
@@ -83,7 +70,6 @@ func callMethodOf(args []string) string {
 	return "GET"
 }
 
-// callHeadersOf is each -H read, in order.
 func callHeadersOf(lines []string) []callHeaderLine {
 	if len(lines) == 0 {
 		return nil
@@ -91,7 +77,6 @@ func callHeadersOf(lines []string) []callHeaderLine {
 	return append([]callHeaderLine{callHeaderOf(lines[0])}, callHeadersOf(lines[1:])...)
 }
 
-// defaultCallHeaders is the JSON type a body has when no header names one.
 func defaultCallHeaders(body []byte, headers []callHeaderLine) []callHeaderLine {
 	if len(body) == 0 || slices.ContainsFunc(headers, func(h callHeaderLine) bool { return h.name == "Content-Type" }) {
 		return nil
@@ -99,7 +84,6 @@ func defaultCallHeaders(body []byte, headers []callHeaderLine) []callHeaderLine 
 	return []callHeaderLine{{name: "Content-Type", value: "application/json", ok: true}}
 }
 
-// callHeaderPairs is the headers as names and values; a later one with the same name wins.
 func callHeaderPairs(headers []callHeaderLine) iter.Seq2[string, string] {
 	return func(yield func(string, string) bool) {
 		for _, h := range headers {
@@ -110,7 +94,6 @@ func callHeaderPairs(headers []callHeaderLine) iter.Seq2[string, string] {
 	}
 }
 
-// joinQueries is the query on the path and --query's, joined.
 func joinQueries(onPath, flag string) string {
 	if onPath == "" || flag == "" {
 		return onPath + flag
@@ -125,12 +108,10 @@ func nilIfEmpty(m map[string]string) map[string]string {
 	return m
 }
 
-// connectionCallJSON is what --json prints.
 func connectionCallJSON(org, app, name string, out apitypes.ConnectionCallResult) map[string]any {
 	return map[string]any{"org": org, "app": app, "connection": name, "result": out}
 }
 
-// connectionCallText is what a person sees: the status, then the answer.
 func connectionCallText(name string, out apitypes.ConnectionCallResult) string {
 	return fmt.Sprintf("%s answered %d.\n", name, out.Status) + callAnswerText(out) + callMoreText(out.Truncated)
 }
@@ -152,8 +133,6 @@ func callMoreText(truncated bool) string {
 	return ""
 }
 
-// connectionsCallCommand is whisk connections call, before its flags (CONTROL-PLANE.md §6.8 "A
-// person's own calls").
 func connectionsCallCommand(run func(*cobra.Command, []string) error) *cobra.Command {
 	return &cobra.Command{
 		Use:   "call NAME [METHOD] PATH",

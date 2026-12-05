@@ -2,15 +2,12 @@ package doctor
 
 import "testing"
 
-// W140 and W141 warn while nothing in the app starts a Sentry or an OpenTelemetry SDK, read from
-// its code, Dockerfile, Procfile and package.json, never from tests or comments
-// (doctor-rules.md W140, W141).
 func TestErrorsAndTraces(t *testing.T) {
 	bare := with(passing, map[string]string{"src/instrument.ts": ""})
 	cases := []struct {
 		name          string
 		files         map[string]string
-		errors, trace bool // whether W140 and W141 are reported
+		errors, trace bool
 	}{
 		{"both started", passing, false, false},
 		{"neither", bare, true, true},
@@ -40,8 +37,6 @@ func TestErrorsAndTraces(t *testing.T) {
 	}
 }
 
-// The findings point at the start command, where a Node app loads its instrument file, and one
-// doctor: allow comment there can keep both out of the report.
 func TestErrorsAndTracesAtTheStartCommand(t *testing.T) {
 	bare := with(passing, map[string]string{"src/instrument.ts": ""})
 	rep := runDoctor(t, bare, false)

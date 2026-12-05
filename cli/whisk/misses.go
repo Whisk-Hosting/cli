@@ -16,18 +16,8 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// Commands agents reach for (CLI.md §7). When a command line fails before any command runs (a
-// command or flag this build lacks, a required flag left out, the wrong arguments), the CLI tells
-// Whisk its shape: the command it reached, the unknown word or flag names, the names of the
-// flags given, how many arguments, the CLI version and whether an agent ran it. No argument or
-// flag value goes, nor anything a command did. WHISK_NO_TELEMETRY=1 or DO_NOT_TRACK=1 turns it
-// off. The decisions are missOf, agentOf and reportsOff; reportMiss is the shell that sends.
-
-// missDeadline bounds the whole report, so a failed command line never waits on it for long.
 const missDeadline = 2 * time.Second
 
-// usageFault is an error cobra raised reading the command line, with the command it reached:
-// a flag that would not parse, or arguments the command's Args refused (kind MissArgs).
 type usageFault struct {
 	cmd  *cobra.Command
 	kind apitypes.CLIMissKind
@@ -37,7 +27,6 @@ type usageFault struct {
 func (u *usageFault) Error() string { return u.err.Error() }
 func (u *usageFault) Unwrap() error { return u.err }
 
-// markUsage makes every flag and argument error in the tree a usageFault naming its command.
 func markUsage(root *cobra.Command) {
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error { return &usageFault{cmd: c, err: err} })
 	var walk func(c *cobra.Command)
@@ -46,7 +35,7 @@ func markUsage(root *cobra.Command) {
 			c.Args = func(cmd *cobra.Command, args []string) error {
 				if err := check(cmd, args); err != nil {
 					if unknownCmd.MatchString(err.Error()) {
-						return err // a group's stray word (groupArgs) is an unknown command
+						return err
 					}
 					return &usageFault{cmd: cmd, kind: apitypes.MissArgs, err: err}
 				}
@@ -69,9 +58,6 @@ var (
 	shorthandName = regexp.MustCompile(`'(.)'`)
 )
 
-// groupArgs is the Args of a group that runs its list when given no subcommand (whisk
-// deploys): any word is a subcommand it lacks, refused as cobra refuses one at the root, so it
-// is UNKNOWN_COMMAND and reported as one.
 func groupArgs(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		return nil
@@ -79,8 +65,6 @@ func groupArgs(cmd *cobra.Command, args []string) error {
 	return errors.New("unknown command " + strconv.Quote(args[0]) + " for " + strconv.Quote(cmd.CommandPath()))
 }
 
-// missOf is the report for a command line that failed with err, or false when err is not one
-// the command line caused.
 func missOf(err error, root *cobra.Command, args []string) (apitypes.CLIMiss, bool) {
 	kind, word, cmd := classify(err)
 	if kind == "" {
@@ -95,15 +79,11 @@ func missOf(err error, root *cobra.Command, args []string) (apitypes.CLIMiss, bo
 	}
 	n := argCount(cmd, rest)
 	if kind == apitypes.MissUnknownCommand && n > 0 {
-		n-- // the unknown word itself
+		n--
 	}
 	return apitypes.CLIMiss{Kind: kind, Command: commandPath(root, cmd), Word: word, Flags: flagNames(cmd, args), Args: n}, true
 }
 
-// helpMiss is the report for a command line that printed a command's help instead of running
-// one: a word after a command that only groups others (whisk deploys lst), which cobra answers
-// with that command's help. args is what the help was shown for; nil when none was. Asking for
-// help (--help, -h) is not a miss.
 func helpMiss(root *cobra.Command, args []string) (apitypes.CLIMiss, bool) {
 	if args == nil || slices.Contains(args, "--help") || slices.Contains(args, "-h") {
 		return apitypes.CLIMiss{}, false
@@ -125,7 +105,6 @@ func helpMiss(root *cobra.Command, args []string) (apitypes.CLIMiss, bool) {
 		Flags: flagNames(cmd, args), Args: max(argCount(cmd, rest)-1, 0)}, true
 }
 
-// firstArg is the first argument in rest that is neither a flag nor a flag's value.
 func firstArg(cmd *cobra.Command, rest []string) string {
 	for i := range rest {
 		if argCount(cmd, rest[:i+1]) == 1 {
@@ -135,8 +114,6 @@ func firstArg(cmd *cobra.Command, rest []string) string {
 	return ""
 }
 
-// classify is the kind of miss err is, the word or flags it names, and the command it reached
-// when the error says. An error a command returned is none of them.
 func classify(err error) (apitypes.CLIMissKind, string, *cobra.Command) {
 	var cmd *cobra.Command
 	var uf *usageFault
@@ -198,7 +175,6 @@ func firstLine(s string) string {
 	return line
 }
 
-// flagToken writes a flag name as it is typed, or "" when it is not shaped like one.
 func flagToken(name string, short bool) string {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if !flagWord.MatchString(name) {
@@ -210,7 +186,6 @@ func flagToken(name string, short bool) string {
 	return "--" + name
 }
 
-// flagTokens joins the names in regexp submatches (group 1) as typed flags.
 func flagTokens(matches [][]string) string {
 	out := []string{}
 	for _, m := range matches {
@@ -221,13 +196,10 @@ func flagTokens(matches [][]string) string {
 	return strings.Join(out, " ")
 }
 
-// commandPath is cmd's path below root: "deploys list", or "" for root itself.
 func commandPath(root, cmd *cobra.Command) string {
 	return strings.TrimSpace(strings.TrimPrefix(cmd.CommandPath(), root.Name()))
 }
 
-// flagNames are the flags given, by long name where cmd knows them, each once and sorted. A
-// value given after a flag, or after "=", is never read.
 func flagNames(cmd *cobra.Command, args []string) []string {
 	fs := cmd.Flags()
 	out := []string{}
@@ -247,7 +219,7 @@ func flagNames(cmd *cobra.Command, args []string) []string {
 				if f := fs.ShorthandLookup(string(r)); f != nil {
 					out = append(out, "--"+f.Name)
 					if f.NoOptDefVal == "" {
-						break // the rest of the group is this flag's value
+						break
 					}
 				} else if t := flagToken(string(r), true); t != "" {
 					out = append(out, t)
@@ -264,7 +236,6 @@ func flagNames(cmd *cobra.Command, args []string) []string {
 	return out
 }
 
-// argCount is how many arguments rest holds once flags and the values they take are left out.
 func argCount(cmd *cobra.Command, rest []string) int {
 	fs := cmd.Flags()
 	n := 0
@@ -284,7 +255,7 @@ func argCount(cmd *cobra.Command, rest []string) int {
 				f = fs.ShorthandLookup(a[len(a)-1:])
 			}
 			if f != nil && f.NoOptDefVal == "" {
-				i++ // its value
+				i++
 			}
 			continue
 		}
@@ -293,7 +264,6 @@ func argCount(cmd *cobra.Command, rest []string) int {
 	return n
 }
 
-// knownAgents are the coding agents that say so in the environment of the shells they run.
 var knownAgents = []struct{ env, name string }{
 	{"CLAUDECODE", "claude-code"},
 	{"CODEX_SANDBOX", "codex"},
@@ -304,8 +274,6 @@ var knownAgents = []struct{ env, name string }{
 
 var notAgentChar = regexp.MustCompile(`[^a-z0-9-]+`)
 
-// agentOf names the coding agent running the CLI: WHISK_AGENT as a short lower-case name, else
-// one of knownAgents, else "".
 func agentOf(getenv func(string) string) string {
 	if v := strings.Trim(notAgentChar.ReplaceAllString(strings.ToLower(strings.TrimSpace(getenv("WHISK_AGENT"))), "-"), "-"); v != "" {
 		if len(v) > 32 {
@@ -321,8 +289,6 @@ func agentOf(getenv func(string) string) string {
 	return ""
 }
 
-// reportsOff reports whether the person turned the reports off: WHISK_NO_TELEMETRY or the
-// common DO_NOT_TRACK set to anything but 0 or false.
 func reportsOff(getenv func(string) string) bool {
 	return on(getenv("WHISK_NO_TELEMETRY")) || on(getenv("DO_NOT_TRACK"))
 }
@@ -332,9 +298,6 @@ func on(v string) bool {
 	return v != "" && v != "0" && v != "false"
 }
 
-// reportMiss sends m with the caller's token when there is one, so Whisk can leave its own
-// businesses out of the counts, and without one otherwise. Whatever happens is silent: the
-// command line already failed with its own error.
 func (s *session) reportMiss(m apitypes.CLIMiss) {
 	if !s.env.ReportMisses || reportsOff(s.env.Getenv) {
 		return
@@ -343,7 +306,6 @@ func (s *session) reportMiss(m apitypes.CLIMiss) {
 	ctx, cancel := context.WithTimeout(s.ctx, missDeadline)
 	defer cancel()
 	if s.cfgDir == "" {
-		// The command line failed before prepare ran; keep the printer that wrote the error.
 		printer := s.printer
 		err := s.prepare()
 		s.printer = printer

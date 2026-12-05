@@ -8,8 +8,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// W160 and W161 read the business's categories and what an owner set from the platform's
-// validate answer, and say why they were skipped when they could not know it.
 func TestListingRules(t *testing.T) {
 	yaml := func(extra string) map[string]string {
 		return with(passing, map[string]string{"whisk.yaml": strings.Replace(passing["whisk.yaml"], "name: fixture\n", "name: fixture\n"+extra, 1)})

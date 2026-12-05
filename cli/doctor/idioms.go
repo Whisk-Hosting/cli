@@ -10,10 +10,6 @@ import (
 	"github.com/whisk-run/contract/ownsignin"
 )
 
-// The idioms doctor recognises, as listed in doctor-rules.md. Each table is data; the rules
-// apply them. An agent that writes one of these forms writes code doctor reads correctly.
-
-// hit is one match: what was named and where.
 type hit struct {
 	Name string
 	File string
@@ -22,7 +18,6 @@ type hit struct {
 
 const envName = `([A-Z][A-Z0-9_]*)`
 
-// envReadPatterns capture an environment name being read.
 var envReadPatterns = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
 		regexp.MustCompile(`process\.env\.` + envName),
@@ -41,8 +36,6 @@ var envReadPatterns = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// envHelperPattern is the helper form every language shares: a function whose name contains
-// env, called with the name as its first literal argument (env("PORT"), mustEnv("X")).
 var envHelperPattern = regexp.MustCompile(`\b[A-Za-z_]*[eE]nv[A-Za-z_]*\(\s*["']` + envName + `["']`)
 
 func envReads(f File) []hit {
@@ -51,16 +44,12 @@ func envReads(f File) []hit {
 	return matches(f, pats, 1)
 }
 
-// nameLiteralPattern captures an environment-style name written as a whole string literal
-// ("HUBSPOT_API_KEY"). Code that reads secrets through a table of names, env[KEYS.hubspot]
-// with KEYS = { hubspot: 'HUBSPOT_API_KEY' }, names each secret this way and nowhere else.
 var nameLiteralPattern = regexp.MustCompile("[\"'`]" + envName + "[\"'`]")
 
 func nameLiterals(f File) []hit {
 	return matches(f, []*regexp.Regexp{nameLiteralPattern}, 1)
 }
 
-// stepCallPatterns capture a step name in a step call.
 var stepCallPatterns = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
 		regexp.MustCompile(`\bstep\.(?:run|sleep|sleepUntil|waitForEvent|sendEvent|approval|invoke)\(\s*["'` + "`" + `]([^"'` + "`" + `]+)["'` + "`" + `]`),
@@ -73,8 +62,6 @@ var stepCallPatterns = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// stepCalls returns the literal step names used in a file. Names built at runtime (a template
-// literal with ${}) are not literals and are left to the graph's own ids.
 func stepCalls(f File) []hit {
 	var out []hit
 	for _, h := range matches(f, stepCallPatterns[stack.LangOf(f.Path)], 1) {
@@ -87,12 +74,10 @@ func stepCalls(f File) []hit {
 	return out
 }
 
-// routeIdioms register a path with a router. method is "" for forms that take any method.
 type routeIdiom struct {
 	lang   stack.Lang
-	method string // GET, POST or "" for any
-	// build returns the pattern that matches the idiom for one literal path.
-	build func(quoted string) string
+	method string
+	build  func(quoted string) string
 }
 
 var routeIdioms = []routeIdiom{
@@ -104,9 +89,6 @@ var routeIdioms = []routeIdiom{
 	{stack.JS, "", func(p string) string {
 		return `\.on\(\s*["'][A-Za-z]+["']\s*,\s*["'` + "`" + `]` + p + `["'` + "`" + `]`
 	}},
-	// A plain node:http server compares the path itself: req.url === "/health",
-	// pathname == "/health", or case "/health": in a switch. Any method, since the method is
-	// checked separately if at all.
 	{stack.JS, "", func(p string) string {
 		return `\b(?:url|pathname|path)\s*===?\s*["'` + "`" + `]` + p + `["'` + "`" + `]|\bcase\s+["'` + "`" + `]` + p + `["'` + "`" + `]\s*:`
 	}},
@@ -125,16 +107,12 @@ var routeIdioms = []routeIdiom{
 	{stack.GO, "", func(p string) string { return `\.Method\(\s*"[A-Z]+"\s*,\s*"` + p + `"` }},
 }
 
-// anyRoutePattern says whether a language's files register routes at all; when none does,
-// route checks are skipped rather than failed.
 var anyRoutePattern = map[stack.Lang]*regexp.Regexp{
 	stack.JS: regexp.MustCompile(`\.(?:get|post|put|patch|delete|all|route|use|on)\(\s*["'` + "`" + `]/|\b(?:url|pathname)\s*===?\s*["'` + "`" + `]/|\bcase\s+["'` + "`" + `]/`),
 	stack.PY: regexp.MustCompile(`\.(?:get|post|put|patch|delete|route|api_route|add_api_route|add_url_rule)\(\s*["']/|\bpath\(\s*["']`),
 	stack.GO: regexp.MustCompile(`\.(?:Get|Post|Put|Patch|Delete|Handle|HandleFunc|Route|Mount|Method)\(\s*"`),
 }
 
-// routeFound reports whether a path is registered for the method (GET, POST) in any code file,
-// and whether any router idiom exists at all for the languages present.
 func routeFound(r Repo, routePath, method string) (found, anyRouter bool) {
 	if len(routeFiles(r, routePath, method)) > 0 || fileRouteExists(r, routePath) {
 		return true, true
@@ -149,8 +127,6 @@ func routeFound(r Repo, routePath, method string) (found, anyRouter bool) {
 	return false, false
 }
 
-// routeFiles is every code file that registers the path for the method through a router
-// idiom, so a rule can read the handler's own file.
 func routeFiles(r Repo, routePath, method string) []File {
 	quoted := regexp.QuoteMeta(routePath)
 	var out []File
@@ -191,14 +167,13 @@ func hasPath(files []File, p string) bool {
 	return false
 }
 
-// fileRouteExists covers file-system routers (Next.js app and pages directories).
 func fileRouteExists(r Repo, routePath string) bool {
 	p := strings.Trim(routePath, "/")
 	candidates := []string{
 		"app/" + p + "/route", "src/app/" + p + "/route",
 		"pages/api/" + p, "src/pages/api/" + p, "pages/" + p, "src/pages/" + p,
 		"pages/api/" + p + "/index", "pages/" + p + "/index",
-		"src/api/" + p + "/route", // Medusa
+		"src/api/" + p + "/route",
 	}
 	for _, f := range r.Files {
 		ext := path.Ext(f.Path)
@@ -215,9 +190,7 @@ func fileRouteExists(r Repo, routePath string) bool {
 	return false
 }
 
-// portRead reports whether PORT is read from the environment anywhere doctor understands.
 func portRead(r Repo) (bool, string) {
-	// Next.js listens on PORT itself, in next start and in the standalone server.js it builds.
 	if r.Stack.Framework == "next" {
 		return true, "package.json"
 	}
@@ -248,7 +221,6 @@ var loopbackPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`["'](?:127\.0\.0\.1|localhost):\d+["']\s*(?:,|\))`),
 }
 
-// loopbackListens finds code that binds to the loopback interface.
 func loopbackListens(r Repo) []hit {
 	return matchesAll(r.AllCode(), loopbackPatterns, 0)
 }
@@ -261,12 +233,10 @@ var writePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`["'](?:\./)?(?:data|db|tmp|cache)/[^"']*\.(?:db|sqlite3?)["']`),
 }
 
-// writesOutsideTmp finds file writes into relative directories that vanish on redeploy.
 func writesOutsideTmp(r Repo) []hit {
 	return matchesAll(r.AllCode(), writePatterns, 0)
 }
 
-// dockerfiles lists the Dockerfile the build uses, when present.
 func dockerfiles(r Repo) []string {
 	name := "Dockerfile"
 	if r.ManifestErr == nil && r.Manifest.Build.Dockerfile != "" {
@@ -278,8 +248,6 @@ func dockerfiles(r Repo) []string {
 	return nil
 }
 
-// instructions returns a Dockerfile's instructions with continuation lines joined and
-// comments removed, upper-cased keyword first.
 func instructions(src []byte) []string {
 	lines := instructionLines(src)
 	out := make([]string, len(lines))
@@ -289,8 +257,6 @@ func instructions(src []byte) []string {
 	return out
 }
 
-// literalFound reports whether a string literal with exactly this value appears in any code
-// file outside comments.
 func literalFound(r Repo, value string) bool {
 	re := regexp.MustCompile(`["'` + "`" + `]` + regexp.QuoteMeta(value) + `["'` + "`" + `]`)
 	for _, f := range r.AllCode() {
@@ -325,14 +291,12 @@ func matchesAll(files []File, pats []*regexp.Regexp, group int) []hit {
 	return out
 }
 
-// pageExts are the template and markup files a password field can live in, besides code.
 var pageExts = map[string]bool{
 	".html": true, ".htm": true, ".jinja": true, ".jinja2": true, ".j2": true, ".ejs": true,
 	".hbs": true, ".handlebars": true, ".njk": true, ".svelte": true, ".vue": true, ".astro": true,
 	".tmpl": true, ".gohtml": true, ".templ": true, ".erb": true, ".mustache": true,
 }
 
-// pageFiles is the app's own code plus its templates and markup.
 func pageFiles(r Repo) []File {
 	out := r.AllCode()
 	for _, f := range r.Files {
@@ -343,7 +307,6 @@ func pageFiles(r Repo) []File {
 	return out
 }
 
-// passwordFields is the first password field in each file that has one.
 func passwordFields(r Repo) []hit {
 	var out []hit
 	for _, f := range pageFiles(r) {
@@ -362,18 +325,12 @@ func passwordFields(r Repo) []hit {
 	return out
 }
 
-// A route written with parameters or built from a name (app.post(`/hooks/${name}`),
-// router.post("/:name") under app.route("/hooks", router), @router.post("/{name}") with
-// APIRouter(prefix="/hooks"), r.Post("/{name}") inside r.Route("/hooks", …)) registers every
-// path it matches, so a delivery route at one of them is found (W050, W053).
-
-// routeTemplate is one route a file registers, as a pattern of the paths it matches.
 type routeTemplate struct {
 	file    string
-	method  string // GET, POST or "" for any
-	mount   bool   // a prefix other routes hang under: use, route, Mount, Group, prefix=
-	pattern string // regular expression text for the path, unanchored
-	static  bool   // the path has a segment written out, not only parameters
+	method  string
+	mount   bool
+	pattern string
+	static  bool
 }
 
 var routeTemplateCalls = map[stack.Lang]*regexp.Regexp{
@@ -388,8 +345,6 @@ var (
 	reGoMethod = regexp.MustCompile(`^([A-Z]+) (/.*)$`)
 )
 
-// routePattern turns a route's written path into a pattern of the paths it matches, and says
-// whether any segment is written out. tail is a concatenation after the literal.
 func routePattern(written string, tail bool) (string, bool) {
 	var b strings.Builder
 	static := false
@@ -421,7 +376,6 @@ func routePattern(written string, tail bool) (string, bool) {
 	return b.String(), static
 }
 
-// routeTemplates is every route the files register, with the prefixes they mount.
 func routeTemplates(files []File) []routeTemplate {
 	var out []routeTemplate
 	for _, f := range files {
@@ -461,9 +415,6 @@ func routeTemplates(files []File) []routeTemplate {
 	return out
 }
 
-// templateFiles is each file with a route that matches the path for the method, alone or
-// under a prefix some file mounts. A route with no segment written out counts only under a
-// prefix that has one, so a catch-all does not stand for every route.
 func templateFiles(templates []routeTemplate, routePath, method string) []string {
 	var out []string
 	matchesPath := func(pattern string) bool {
@@ -491,8 +442,6 @@ func templateFiles(templates []routeTemplate, routePath, method string) []string
 	return out
 }
 
-// Names built at runtime: a template literal (`send-orders-${id}`), a Python f-string
-// (f"send-orders-{id}") or a Go format string (fmt.Sprintf("send-orders-%d", id)).
 var (
 	reBuiltJS = regexp.MustCompile("`([^`]*\\$\\{[^`]*)`")
 	reBuiltPY = regexp.MustCompile(`\bf"([^"\n]*\{[^"\n]*)"|\bf'([^'\n]*\{[^'\n]*)'`)
@@ -505,7 +454,6 @@ var (
 	}
 )
 
-// builtNames is each name a file builds at runtime, as its text.
 func builtNames(f File) []string {
 	lang := stack.LangOf(f.Path)
 	re := map[stack.Lang]*regexp.Regexp{stack.JS: reBuiltJS, stack.PY: reBuiltPY, stack.GO: reBuiltGO}[lang]
@@ -519,9 +467,6 @@ func builtNames(f File) []string {
 	return out
 }
 
-// builtNameCovers reports whether a name built at runtime stands for an id: the id is what the
-// name is with each hole filled, or what is written before the first hole, without the
-// separator that joins the hole on (send-orders for `send-orders-${id}`).
 func builtNameCovers(lang stack.Lang, built, id string) bool {
 	holes := builtHoles[lang]
 	if holes == nil {
@@ -542,7 +487,6 @@ func builtNameCovers(lang stack.Lang, built, id string) bool {
 	return err == nil && strings.Join(parts, "") != "" && re.MatchString(id)
 }
 
-// builtNameFound reports whether any code file builds a name at runtime that stands for the id.
 func builtNameFound(r Repo, id string) bool {
 	for _, f := range r.AllCode() {
 		for _, b := range builtNames(f) {

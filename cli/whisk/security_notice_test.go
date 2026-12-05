@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// The platform's security notice reaches the agent running the CLI: on stderr even when quiet,
-// as security_notice in JSON for results and errors alike, and once however many calls carried it.
 func TestSecurityNoticeIsShown(t *testing.T) {
 	const notice = "URGENT, from Whisk: the live app crm of acme has known security holes."
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -16,9 +16,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Every name the CLI puts in an API path stays one path segment, whatever it holds: a slash,
-// a dot segment, a query or a fragment in it cannot reach another endpoint. Values in the
-// query stay one value.
 func TestNaughtyPaths(t *testing.T) {
 	var mu sync.Mutex
 	var last *http.Request
@@ -34,7 +31,7 @@ func TestNaughtyPaths(t *testing.T) {
 	ctx := context.Background()
 	const S = "\x00naughty"
 	calls := []struct {
-		want  string // the path with S where the input goes
+		want  string
 		query map[string]string
 		call  func(s string) error
 	}{
@@ -64,7 +61,7 @@ func TestNaughtyPaths(t *testing.T) {
 	}
 	for _, s := range naughty.Strings() {
 		if len(s) > 4096 {
-			continue // a URL that long is refused by servers before it is routed
+			continue
 		}
 		for _, call := range calls {
 			if err := call.call(s); err != nil {
@@ -92,7 +89,7 @@ func TestNaughtyPaths(t *testing.T) {
 			q := r.URL.Query()
 			for k, v := range call.query {
 				if s == "" && v == S {
-					continue // an empty optional value is left out
+					continue
 				}
 				if v == S {
 					v = s
@@ -105,8 +102,6 @@ func TestNaughtyPaths(t *testing.T) {
 	}
 }
 
-// The error object is read from any body; one that is not the platform's becomes an error with
-// a code and a message no longer than 200 characters plus the ellipsis, still valid UTF-8.
 func TestNaughtyErrors(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, status := range []int{400, 404, 500, 502} {
@@ -131,8 +126,6 @@ func TestNaughtyErrors(t *testing.T) {
 	}
 }
 
-// A redirect to a naughty location never carries the token off the host and never goes from
-// https down to http.
 func TestNaughtyRedirect(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, loc := range []string{s, "http://" + s + "/x", "https://" + s + "/x", "https://api.whisk.run/" + s} {

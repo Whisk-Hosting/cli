@@ -127,7 +127,6 @@ unless --no-create. Safe to run again: existing files are kept.`,
 			if !noCreate && !bound {
 				created, err := createApp(s, slug)
 				if err != nil {
-					// One object under --json: the error, carrying what was written beside its own details.
 					if !s.printer.JSON {
 						fmt.Fprintf(s.env.Stdout, "Wrote %s for %s.\n", strings.Join(wrote, ", "), slug)
 					}
@@ -193,8 +192,6 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// withInitResult carries what init wrote into the error that stopped it, as details.init, so
-// --json still prints one object and the agent knows the files are there.
 func withInitResult(err error, result map[string]any) error {
 	e, ok := errors.AsType[*output.Error](err)
 	if !ok {
@@ -229,7 +226,6 @@ steps:
 	return safefile.Write(dir, fn.Graph, []byte(src), 0o644)
 }
 
-// createdApp is an app with its org slug, which the API's app object carries only as an id.
 type createdApp struct {
 	api.App
 	OrgSlug string
@@ -251,8 +247,6 @@ func createApp(s *session, slug string) (createdApp, error) {
 	return createdApp{App: app, OrgSlug: org}, nil
 }
 
-// printPublishWarnings says, under a new app, what its first production deploy would be refused
-// for (FREE_APP_TAKEN, PLAN_LIMIT_APPS), so nobody builds it before finding out.
 func printPublishWarnings(w io.Writer, warnings []api.Warning) {
 	for _, x := range warnings {
 		fmt.Fprintf(w, "%s: %s\n  %s\n", x.Code, x.Message, x.Fix)
@@ -323,8 +317,6 @@ func appsCmd(s *session) *cobra.Command {
 			}
 			var linked []api.App
 			if !s.printer.JSON && a.Managed != nil && len(a.Managed.Links) > 0 {
-				// The links name apps by id; the list gives a person their slugs, and the ids
-				// stand when it cannot be read.
 				linked, _ = api.All(s.ctx, client, endpoints.ListApps, org)
 			}
 			s.printer.Result(map[string]any{"org": org, "app": a}, func(w io.Writer) {
@@ -369,7 +361,6 @@ for 7 days with whisk apps restore <id>.`,
 			return needsHumanDelete(s.dashboard(), uniqueTargets(found))
 		},
 	}
-	// --yes is kept so older scripts still run; the delete is always a person's, at the link.
 	del.Flags().BoolVar(&yes, "yes", false, "kept for older scripts; the link is printed either way")
 	_ = del.Flags().MarkHidden("yes")
 	deleted := &cobra.Command{
@@ -426,9 +417,6 @@ for 7 days with whisk apps restore <id>.`,
 	return apps
 }
 
-// memoryLines is the memory part of whisk apps info: the limit, now and peak, a warning when the
-// peak is near the limit, and the last time the app was killed for going over it. /tmp is
-// memory, so it is named where it matters.
 func memoryLines(m *api.AppMemory, now time.Time) []string {
 	if m == nil || m.LimitBytes <= 0 {
 		return nil
@@ -444,8 +432,6 @@ func memoryLines(m *api.AppMemory, now time.Time) []string {
 	return out
 }
 
-// templateFix is the fix for a template that could not be written: a file of the template
-// already exists (a .gitignore, a README.md), or the template name is unknown.
 func templateFix(err error) string {
 	if strings.Contains(err.Error(), " exists;") {
 		return "Move that file aside (the template writes its own), run whisk init --template again, then merge anything you need back."
@@ -453,11 +439,8 @@ func templateFix(err error) string {
 	return "Use --template ts, py, go, next, astro, shop or site."
 }
 
-// templateFetch bounds one template download: a few megabytes on a slow link.
 const templateFetch = 2 * time.Minute
 
-// writeTemplate writes a template into dir: one carried in the binary, or the shop or the
-// website, downloaded from its own repository (templates.Remote) at this CLI's release.
 func (s *session) writeTemplate(dir, name, slug string) ([]string, error) {
 	repo, remote := templates.Remote[templates.Names[name]]
 	if !remote {
@@ -497,7 +480,6 @@ func (s *session) writeTemplate(dir, name, slug string) ([]string, error) {
 	return templates.WriteFiles(dir, tf, slug)
 }
 
-// namesList is up to five names, then how many more.
 func namesList(names []string) string {
 	if len(names) <= 5 {
 		return strings.Join(names, ", ")

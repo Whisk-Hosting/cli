@@ -37,7 +37,7 @@ func TestBlocked(t *testing.T) {
 	ga := trackers[0]
 	cases := []struct {
 		name, policy string
-		want         []string // each must appear; none when empty
+		want         []string
 	}{
 		{"no policy blocks nothing", "", nil},
 		{"self only", "default-src 'self'", []string{"https://www.googletagmanager.com to script-src", "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com to connect-src"}},
@@ -58,7 +58,6 @@ func TestBlocked(t *testing.T) {
 	}
 }
 
-// W178: a policy that blocks the analytics the app loads names what to add.
 func TestW178PolicyBlocksAnalytics(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	gtag := `<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXX"></script>`

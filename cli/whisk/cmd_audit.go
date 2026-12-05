@@ -12,8 +12,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// auditCmd reads the org's audit log, newest first (CLI.md §5): who did what to which thing,
-// and when. Owners and admins; the platform refuses anyone else.
 func auditCmd(s *session) *cobra.Command {
 	var since, actor, action, cursor string
 	var limit int

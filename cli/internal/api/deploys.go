@@ -11,19 +11,16 @@ import (
 	"github.com/whisk-run/contract/status"
 )
 
-// Terminal reports whether a deploy status is final.
 func Terminal(s status.Deploy) bool { return s.Finished() }
 
 func appPath(org, app string) string {
 	return "/orgs/" + pathSeg(org) + "/apps/" + pathSeg(app)
 }
 
-// ListDeploys returns one page of the app's deploys, newest first.
 func (c *Client) ListDeploys(ctx context.Context, org, app string, limit int) ([]Deploy, error) {
 	return c.ListEnvDeploys(ctx, org, app, "", limit)
 }
 
-// ListEnvDeploys is ListDeploys of one environment by its name, or of all when env is empty.
 func (c *Client) ListEnvDeploys(ctx context.Context, org, app, env string, limit int) ([]Deploy, error) {
 	out, err := Send(ctx, c, endpoints.ListDeploys, endpoints.ListDeploysQuery{Env: env, Limit: max(limit, 0)}, org, app)
 	if out.Items == nil {
@@ -32,17 +29,11 @@ func (c *Client) ListEnvDeploys(ctx context.Context, org, app, env string, limit
 	return out.Items, err
 }
 
-// RestartApp starts the app's live production build again in a new container; the old one
-// stops once the new one is healthy. The deploy it queued is the newest production deploy.
 func (c *Client) RestartApp(ctx context.Context, org, app string) error {
 	_, err := Call(ctx, c, endpoints.RestartOwnApp, org, app)
 	return err
 }
 
-// DeployEvents streams the deploy's events, calling fn for each until the stream ends. done is
-// true when the last event carried Done. A stream that ends early returns done false and no
-// error; one that sends nothing, not even a keepalive, for 45 s is dropped as *Unavailable.
-// The caller decides whether to reconnect.
 func (c *Client) DeployEvents(ctx context.Context, org, app, id string, fn func(DeployEvent) error) (done bool, err error) {
 	err = c.stream(ctx, appPath(org, app)+"/deploys/"+pathSeg(id)+"/events", func(r io.Reader) error {
 		var rerr error
@@ -52,7 +43,6 @@ func (c *Client) DeployEvents(ctx context.Context, org, app, id string, fn func(
 	return done, err
 }
 
-// readSSE parses server-sent events: data: lines joined by newlines, an empty line ends one.
 func readSSE(r io.Reader, fn func(DeployEvent) error) (bool, error) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64<<10), 4<<20)
@@ -92,8 +82,6 @@ func readSSE(r io.Reader, fn func(DeployEvent) error) (bool, error) {
 	return false, nil
 }
 
-// BuildLog fetches a build's log as text. While the build runs the server keeps the
-// connection open and follows the log; the context bounds the wait.
 func (c *Client) BuildLog(ctx context.Context, org, app, buildID string) (string, error) {
 	resp, err := c.open(ctx, appPath(org, app)+"/builds/"+pathSeg(buildID)+"/log", "text/plain")
 	if err != nil {
@@ -107,8 +95,6 @@ func (c *Client) BuildLog(ctx context.Context, org, app, buildID string) (string
 	return string(raw), nil
 }
 
-// StreamBuildLog copies a build's log to w as it arrives, following it while the build runs, so a
-// person watching sees each line when the builder writes it. The context bounds the wait.
 func (c *Client) StreamBuildLog(ctx context.Context, org, app, buildID string, w io.Writer) error {
 	resp, err := c.open(ctx, appPath(org, app)+"/builds/"+pathSeg(buildID)+"/log", "text/plain")
 	if err != nil {

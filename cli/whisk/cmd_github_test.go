@@ -10,15 +10,13 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// githubState is what the fake GitHub routes remember between calls.
 type githubState struct {
 	linked   bool
 	linkBody map[string]any
 	synced   int
 	unlinked int
 	install  map[string]any
-	// agent makes PUT answer NEEDS_HUMAN, as the platform answers an agent's credential.
-	agent bool
+	agent    bool
 }
 
 var githubLinkJSON = map[string]any{
@@ -31,7 +29,6 @@ var githubLinkJSON = map[string]any{
 	},
 }
 
-// githubAPI answers the GitHub routes of CONTROL-PLANE.md §6.26 for acme/crm.
 func githubAPI(t *testing.T, st *githubState) *httptest.Server {
 	mux := http.NewServeMux()
 	auth := func(h http.HandlerFunc) http.HandlerFunc {

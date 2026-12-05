@@ -62,8 +62,6 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// An app's extensions are made locally as Whisk makes them: by the superuser, before the app's
-// migrations, on Postgres with pgvector when the app names vector (SKILL.md §5).
 func TestComposeExtensions(t *testing.T) {
 	ports := Ports{Postgres: 50001, PgBouncer: 50002, Inngest: 50003}
 	for _, tc := range []struct {

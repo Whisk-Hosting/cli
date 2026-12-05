@@ -7,7 +7,6 @@ import (
 	"github.com/whisk-run/cli/doctor"
 )
 
-// A deploy names what the app does not send yet, from doctor's W140 and W141.
 func TestObserveLine(t *testing.T) {
 	cases := []struct {
 		rules []string

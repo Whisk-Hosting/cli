@@ -13,8 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// pushCmd is the app's push notifications (CLI.md §5.8, CONTROL-PLANE.md §6.42): the devices its
-// people turned them on for, a test send, and what became of a send.
 func pushCmd(s *session) *cobra.Command {
 	push := &cobra.Command{Use: "push", Short: "The push notifications the app sends"}
 

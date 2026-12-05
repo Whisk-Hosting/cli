@@ -14,20 +14,14 @@ import (
 	werrors "github.com/whisk-run/contract/errors"
 )
 
-// errorsArg is what the one argument of whisk errors names.
 type errorsArg int
 
 const (
-	// errorsArgCode is a platform error code, in any case.
 	errorsArgCode errorsArg = iota
-	// errorsArgGroup is the id of one of the app's error groups, as the list shows it.
 	errorsArgGroup
-	// errorsArgUnknown is neither, explained as an unknown code.
 	errorsArgUnknown
 )
 
-// errorsArgOf reads the argument of whisk errors: a code from errors.md, a group id (32 hex, as
-// Whisk's error store names them), or neither.
 func errorsArgOf(arg string) errorsArg {
 	if _, ok := werrors.Lookup(strings.ToUpper(arg)); ok {
 		return errorsArgCode
@@ -38,7 +32,6 @@ func errorsArgOf(arg string) errorsArg {
 	return errorsArgUnknown
 }
 
-// notAnErrorCode is whisk errors given a group's id where it explains a code.
 func notAnErrorCode(arg string) error {
 	show := "whisk errors show " + arg
 	return output.New("NOT_AN_ERROR_CODE", arg+" is an error group's id, not a platform error code.",
@@ -46,7 +39,6 @@ func notAnErrorCode(arg string) error {
 		map[string]any{"argument": arg, "show": show})
 }
 
-// errorShowCmd opens one of the app's error groups by the id whisk errors lists (CLI.md §5.5).
 func errorShowCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <id>",
@@ -75,8 +67,6 @@ often it happened, its newest occurrence with the stack that threw, the request 
 	}
 }
 
-// errorShowJSON is whisk errors show --json: the group, its newest occurrence with the stack,
-// the request it was in, and its recent occurrences, never null.
 func errorShowJSON(org, app, id string, s api.ErrorSample) map[string]any {
 	group := any(map[string]any{"id": id})
 	if s.Group != nil {
@@ -94,8 +84,6 @@ func errorShowJSON(org, app, id string, s api.ErrorSample) map[string]any {
 	return map[string]any{"org": org, "app": app, "id": id, "group": group, "latest": latest, "request_id": s.RequestID, "recent": recent}
 }
 
-// errorShowLines is whisk errors show for a person: what the group is, the newest occurrence's
-// request and stack, the recent occurrences, and what to do with the group.
 func errorShowLines(id string, s api.ErrorSample, now time.Time) []string {
 	title, status := s.Message, ""
 	var out []string
@@ -154,7 +142,6 @@ func errorShowLines(id string, s api.ErrorSample, now time.Time) []string {
 	return out
 }
 
-// frameText is one frame as a stack trace reads: the function and where it is.
 func frameText(f api.ErrorFrame) string {
 	where := f.File
 	if where != "" && f.Line > 0 {
@@ -171,7 +158,6 @@ func frameText(f api.ErrorFrame) string {
 	return "(a frame with no name)"
 }
 
-// stamp is a time in UTC to the second, or - when there is none.
 func stamp(t time.Time) string {
 	if t.IsZero() {
 		return "-"
@@ -179,7 +165,6 @@ func stamp(t time.Time) string {
 	return t.UTC().Format("2006-01-02 15:04:05Z")
 }
 
-// orWord is s, or the word for nothing when it is empty.
 func orWord(s, none string) string {
 	if s == "" {
 		return none

@@ -1,6 +1,3 @@
-// Package scaffold is what whisk init writes into an existing project: a commented manifest
-// for the detected stack and the .gitignore entries the conventions need. The templates
-// package covers the empty-directory case.
 package scaffold
 
 import (
@@ -18,21 +15,15 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// An app slug is 3 to 40 lowercase letters, digits and single hyphens, starting and ending with
-// a letter or digit, so it is one DNS label in <app>.<org>.whisk.page and the double hyphen in a
-// preview's <app>--<branch> stays unambiguous (DESIGN.md §5).
 var (
 	reSlug    = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 	reNotSlug = regexp.MustCompile(`[^a-z0-9]+`)
 )
 
-// MaxSlug is the longest app slug, the same as the platform's and the schema's (CONTRACT.md §3).
 const MaxSlug = 40
 
 func validSlug(s string) bool { return len(s) >= 3 && len(s) <= MaxSlug && reSlug.MatchString(s) }
 
-// Slug turns a directory name into an app slug, or reports why a chosen one is invalid. Every
-// run of other characters, hyphens included, becomes one hyphen.
 func Slug(name string) (string, error) {
 	s := strings.ToLower(strings.TrimSpace(name))
 	s = reNotSlug.ReplaceAllString(s, "-")
@@ -46,7 +37,6 @@ func Slug(name string) (string, error) {
 	return s, nil
 }
 
-// CheckSlug validates a slug the user chose.
 func CheckSlug(s string) error {
 	if !validSlug(s) {
 		return fmt.Errorf("%q is not a valid app slug: 3 to 40 characters of a-z, 0-9 and single hyphens, starting and ending with a letter or digit", s)
@@ -54,8 +44,6 @@ func CheckSlug(s string) error {
 	return nil
 }
 
-// ManifestName is a slug as the value of name: in whisk.yaml: plain, or quoted when YAML would
-// read the plain word as something other than text (null, true, 123, 1e2).
 func ManifestName(slug string) string {
 	var v any
 	if err := yaml.Unmarshal([]byte(slug), &v); err == nil && v == slug {
@@ -64,9 +52,6 @@ func ManifestName(slug string) string {
 	return strconv.Quote(slug)
 }
 
-// Manifest returns a commented whisk.yaml for a slug and stack, carrying across what the app's
-// previous host's files said (hostfiles.Read): its migrate step, health path, Dockerfile, secret
-// names, settings, Redis and workers, with what is left to do by hand as comments at the top.
 func Manifest(slug string, s stack.Stack, h hostfiles.Found) string {
 	var b strings.Builder
 	w := func(lines ...string) {
@@ -169,7 +154,6 @@ func Manifest(slug string, s stack.Stack, h hostfiles.Found) string {
 	return b.String()
 }
 
-// comment wraps text into YAML comment lines of at most 100 characters, continuing with indent.
 func comment(text, indent string) []string {
 	var out []string
 	line := "#"
@@ -192,11 +176,8 @@ func sortedKeys(m map[string]string) []string {
 	return out
 }
 
-// GitignoreLines are the entries every app repository needs.
 var GitignoreLines = []string{".whisk/dev/", ".env", ".env.*", "!.env.example"}
 
-// MergeGitignore returns the .gitignore content with the needed entries present, and which
-// were added.
 func MergeGitignore(existing string) (string, []string) {
 	have := map[string]bool{}
 	for _, l := range strings.Split(existing, "\n") {
@@ -221,15 +202,11 @@ func MergeGitignore(existing string) (string, []string) {
 	return out + strings.Join(added, "\n") + "\n", added
 }
 
-// IsEmptyDir reports whether a directory holds no code: nothing, or only what an agent or an
-// editor keeps beside it (Ignorable). A template is written into such a directory.
 func IsEmptyDir(dir string) (bool, error) {
 	others, err := CodeFiles(dir)
 	return len(others) == 0, err
 }
 
-// CodeFiles is the top-level names in dir that are not Ignorable, sorted; none when dir does
-// not exist.
 func CodeFiles(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -247,14 +224,10 @@ func CodeFiles(dir string) ([]string, error) {
 	return out, nil
 }
 
-// agentFiles are the instruction files coding agents keep at a project's root.
 var agentFiles = map[string]bool{"CLAUDE.md": true, "AGENTS.md": true, "GEMINI.md": true, "CLAUDE.local.md": true}
 
-// Ignorable reports whether a top-level name is not the app's code: a dot-file or folder (.git,
-// .claude, .cursor, .vscode, .gitignore) or an agent's instruction file.
 func Ignorable(name string) bool { return strings.HasPrefix(name, ".") || agentFiles[name] }
 
-// ListFiles returns the top-level and one-level-deep file names, for stack detection.
 func ListFiles(dir string) []string {
 	var out []string
 	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {

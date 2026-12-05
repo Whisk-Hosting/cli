@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// A keychain that never answers costs a command KeyringTimeout, never the command.
 func TestBoundedKeychainCall(t *testing.T) {
 	was := KeyringTimeout
 	t.Cleanup(func() { KeyringTimeout = was })

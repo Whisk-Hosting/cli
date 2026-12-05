@@ -25,33 +25,27 @@ import (
 	"github.com/whisk-run/contract/stub"
 )
 
-// Dir is where the generated files live, relative to the app.
 const Dir = ".whisk/dev"
 
-// Options for one `whisk dev` run.
 type Options struct {
 	AppDir   string
 	Manifest manifest.Manifest
-	Port     int // the edge; api is Port+1, internal Port+2
+	Port     int
 	Identity struct {
 		As, Name, Audience string
 		Groups, Roles      []string
 	}
-	// Flags are the feature flags on for every request (CONTRACT.md §3.3).
 	Flags []string
-	// Env is more environment for the app, such as WHISK_COMMERCE_ENGINE for a shop.
-	Env []string
-	Log io.Writer
+	Env   []string
+	Log   io.Writer
 }
 
-// Stack is a running local stack.
 type Stack struct {
 	Plan  Plan
 	Ports Ports
 	File  string
 }
 
-// FreePort asks the kernel for an unused TCP port on the loopback interface.
 func FreePort() (int, error) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -80,22 +74,17 @@ func freePorts(n int) ([]int, error) {
 	return out, nil
 }
 
-// How long docker may take: a question to the daemon, starting the stack (which pulls its
-// images on first use), and stopping it.
 const (
 	dockerQuick = time.Minute
 	composeUp   = 30 * time.Minute
 	composeDown = 5 * time.Minute
 )
 
-// DockerDesktop reports whether the daemon is Docker Desktop, where host.docker.internal
-// reaches the host's loopback listeners.
 func DockerDesktop(ctx context.Context) bool {
 	out, err := run.Command(ctx, dockerQuick, "docker", "info", "--format", "{{.OperatingSystem}}").Output()
 	return err == nil && strings.Contains(string(out), "Docker Desktop")
 }
 
-// CheckDocker makes sure docker and the compose plugin answer.
 func CheckDocker(ctx context.Context) error {
 	if _, err := exec.LookPath("docker"); err != nil {
 		return errors.New("docker is not installed or not on PATH; whisk dev needs Docker with the compose plugin")
@@ -106,12 +95,7 @@ func CheckDocker(ctx context.Context) error {
 	return nil
 }
 
-// Up writes the compose file (reusing the running stack's only when it is exactly the file
-// the CLI would write), makes sure .gitignore keeps .whisk/dev/ out of commits, and starts the
-// services, waiting for health.
 func Up(ctx context.Context, o Options, log io.Writer) (Stack, error) {
-	// The app directory may be a cloned repository: .whisk or .whisk/dev committed as a link
-	// must not send the generated files somewhere else.
 	dir, err := safefile.Inside(o.AppDir, Dir)
 	if err != nil {
 		return Stack{}, err
@@ -138,8 +122,6 @@ func Up(ctx context.Context, o Options, log io.Writer) (Stack, error) {
 			return Stack{}, err
 		}
 	}
-	// secrets.env holds values: the directory must be ignored before the file exists, also
-	// in a repository bound with whisk use or whisk clone, which write no .gitignore.
 	added, err := EnsureIgnored(o.AppDir)
 	if err != nil {
 		return Stack{}, err
@@ -176,8 +158,6 @@ func when(cond bool, s string) string {
 	return ""
 }
 
-// runningPorts reads the ports of an already running stack whose compose file is the CLI's
-// own, so restarts keep their addresses.
 func runningPorts(ctx context.Context, file, project string, m manifest.Manifest, internal int, hostNet bool) (Ports, bool) {
 	src, err := os.ReadFile(file)
 	if err != nil {
@@ -194,10 +174,6 @@ func runningPorts(ctx context.Context, file, project string, m manifest.Manifest
 	return ports, true
 }
 
-// reusable reports whether an on-disk compose file may be run as it is: only when it is,
-// byte for byte, the file the CLI would write now for the ports it names. A file that differs
-// in any way (an edited service, a mount, a forged inputs line committed to the repository) is
-// regenerated, never run.
 func reusable(src string, m manifest.Manifest, internal int, hostNet bool) (Ports, bool) {
 	ports, ok := portsFromCompose(src)
 	if !ok || BuildPlan(m, ports, internal, hostNet).Compose != src {
@@ -206,8 +182,6 @@ func reusable(src string, m manifest.Manifest, internal int, hostNet bool) (Port
 	return ports, true
 }
 
-// usedPorts keeps only the ports of services the manifest runs, so the file written from them
-// reads back to the same ports and a restart can recognise it.
 func usedPorts(m manifest.Manifest, p Ports) Ports {
 	if !m.KV {
 		p.Valkey = 0
@@ -266,10 +240,6 @@ func waitTCP(ctx context.Context, port int, timeout time.Duration) error {
 	return errors.New("timeout")
 }
 
-// Down stops the stack; volumes go too when wipe is set. The compose file on disk is not run:
-// it may have come with the repository. Down runs a file it generates itself for the project,
-// declaring every service and volume whisk dev can create, so --remove-orphans and --volumes
-// reach all of them.
 func Down(ctx context.Context, appDir string, m manifest.Manifest, wipe bool, log io.Writer) error {
 	file := filepath.Join(appDir, filepath.FromSlash(Dir), "compose.yaml")
 	if _, err := os.Lstat(file); errors.Is(err, os.ErrNotExist) {
@@ -295,17 +265,11 @@ func Down(ctx context.Context, appDir string, m manifest.Manifest, wipe bool, lo
 	return cmd.Run()
 }
 
-// DownPlan is the stack Down names: the manifest's project with every optional service on, so
-// a stack started before kv or storage was taken out of whisk.yaml is stopped whole. Ports do
-// not matter to down.
 func DownPlan(m manifest.Manifest) Plan {
 	m.KV, m.Storage = true, true
 	return BuildPlan(m, Ports{Postgres: 1, PgBouncer: 2, Inngest: 3, Valkey: 4, Storage: 5, Console: 6}, 7, false)
 }
 
-// EnsureIgnored adds the entries every app repository needs (scaffold.GitignoreLines,
-// .whisk/dev/ among them) to the app's .gitignore when they are missing, and returns what it
-// added. A .gitignore that is a symbolic link is refused rather than followed.
 func EnsureIgnored(appDir string) ([]string, error) {
 	path, err := safefile.Inside(appDir, ".gitignore")
 	if err != nil {
@@ -322,7 +286,6 @@ func EnsureIgnored(appDir string) ([]string, error) {
 	return added, safefile.WriteFile(path, []byte(merged), 0o644)
 }
 
-// Status describes the stack for `whisk dev --status` and the banner.
 func (s Stack) Status() map[string]any {
 	out := map[string]any{
 		"project":      s.Plan.Project,
@@ -338,7 +301,6 @@ func (s Stack) Status() map[string]any {
 	return out
 }
 
-// RunStub starts the stub against the stack and blocks until ctx ends.
 func RunStub(ctx context.Context, o Options, s Stack, appCmd []string) error {
 	opts := stub.Options{
 		ManifestPath: filepath.Join(o.AppDir, "whisk.yaml"),
@@ -362,7 +324,6 @@ func RunStub(ctx context.Context, o Options, s Stack, appCmd []string) error {
 	return stub.Run(ctx, opts, appCmd)
 }
 
-// JSON renders a status map.
 func JSON(v any) string {
 	out, _ := json.MarshalIndent(v, "", "  ")
 	return string(out)

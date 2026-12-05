@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// One triggering fixture and one near miss per rule in habits.go, on the passing fixture.
 func TestHabitRules(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	cases := []struct {

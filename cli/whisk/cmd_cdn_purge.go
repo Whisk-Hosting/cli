@@ -11,7 +11,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// cdnPurgeText says what a purge dropped, in plain words.
 func cdnPurgeText(app string, p api.CDNPurge) string {
 	switch {
 	case !p.On:

@@ -8,8 +8,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// W120 and W121 read call consent from the platform's validate answer, and say why they were
-// skipped when they could not know it.
 func TestCallConsentRules(t *testing.T) {
 	yaml := func(extra string) map[string]string {
 		return with(passing, map[string]string{"whisk.yaml": strings.Replace(passing["whisk.yaml"], "database: app\n", "database: app\n"+extra, 1)})

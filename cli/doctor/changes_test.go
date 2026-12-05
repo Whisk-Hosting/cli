@@ -14,7 +14,6 @@ import (
 
 const warehouseRecord = "asked: When a deal is won, tell the warehouse.\ntouches:\n  - custom/server/warehouse.ts\n  - custom/server/test/\nchecks:\n  - custom/server/test/warehouse.test.ts\n"
 
-// The rules of a fork's changes, from a checkout as Load reads it.
 func TestForkRules(t *testing.T) {
 	fork := func(changed []string, added ...string) *Fork {
 		return &Fork{Release: "CRM release 7", Base: "0123456789abcdef0123", Changed: changed, Added: added}
@@ -92,7 +91,6 @@ func TestForkRules(t *testing.T) {
 	}
 }
 
-// gitRepo is a repository in a new directory, and git run there as a user with no configuration.
 func gitRepo(t *testing.T, files map[string]string) (string, func(args ...string) string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -115,8 +113,6 @@ func gitRepo(t *testing.T, files map[string]string) (string, func(args ...string
 	return dir, git
 }
 
-// A checkout of a fork, as whisk clone leaves one: the release line on the remote whisk's branch
-// upstream, and the business's branch holding a release of it.
 func TestReadFork(t *testing.T) {
 	dir, git := gitRepo(t, with(passing, map[string]string{"migrations/0001_init.sql": "create table deals (id int);\n", "src/old.ts": "export {};\n"}))
 	ctx := context.Background()
@@ -149,7 +145,6 @@ func TestReadFork(t *testing.T) {
 		t.Fatalf("a release as Whisk made it: %+v, %v", f, err)
 	}
 
-	// The business's own changes, committed and not, and what git ignores.
 	writeFile(t, dir, "custom/server/warehouse.ts", "export default {};\n")
 	writeFile(t, dir, "src/index.ts", passing["src/index.ts"]+"// changed\n")
 	git("add", "--all")
@@ -170,30 +165,24 @@ func TestReadFork(t *testing.T) {
 		t.Errorf("added = %q, want %q", f.Added, want)
 	}
 
-	// A newer release on the line that the branch has not merged leaves the one it holds.
 	two := git("commit-tree", release+"^{tree}", "-p", release, "-m", "CRM release 2")
 	git("update-ref", "refs/remotes/whisk/upstream", two)
 	if f, err = ReadFork(ctx, dir); err != nil || f.Release != "CRM release 1" {
 		t.Fatalf("a release not taken yet: %+v, %v", f, err)
 	}
 
-	// A release the branch merged is the one it holds, though the remote-tracking upstream is still
-	// where the last fetch left it, as git pull leaves it.
 	git("merge", "--quiet", "--no-edit", two)
 	git("update-ref", "refs/remotes/whisk/upstream", release)
 	if f, err = ReadFork(ctx, dir); err != nil || f.Release != "CRM release 2" || f.Base != two {
 		t.Fatalf("a release merged ahead of the remote-tracking branch: %+v, %v", f, err)
 	}
 
-	// A branch that shares nothing with the line holds none of its releases.
 	git("update-ref", "refs/remotes/whisk/upstream", git("commit-tree", release+"^{tree}", "-m", "CRM release 3"))
 	if f, err = ReadFork(ctx, dir); err != nil || f == nil || f.Base != "" {
 		t.Fatalf("a branch apart from the line: %+v, %v", f, err)
 	}
 }
 
-// The release a branch holds is the commit Whisk made with the highest number its history has,
-// whatever order git printed them in and whatever the product was called then.
 func TestNewestRelease(t *testing.T) {
 	for _, c := range []struct {
 		log, base, subject string
@@ -210,8 +199,6 @@ func TestNewestRelease(t *testing.T) {
 	}
 }
 
-// A file of custom/changes that Load kept only the text of stands in as Whisk reads it: too big,
-// or not UTF-8 text.
 func TestRecordContent(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -234,8 +221,6 @@ func TestRecordContent(t *testing.T) {
 	}
 }
 
-// Through Run, as whisk deploy's gate does: a change with no record stops it until the record is
-// there.
 func TestForkRulesRun(t *testing.T) {
 	dir, git := gitRepo(t, passing)
 	git("add", "--all")

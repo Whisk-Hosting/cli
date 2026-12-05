@@ -14,9 +14,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// feedbackCmd tells Whisk what got in the way (CLI.md §5.12, CONTROL-PLANE.md §6.23). Sending is
-// the command itself and `send`, so an agent can type `whisk feedback "..."` and an MCP client
-// sees a feedback_send tool; `list` and `show` let a sender see where its feedback stands.
 func feedbackCmd(s *session) *cobra.Command {
 	var f feedbackFlags
 	root := &cobra.Command{
@@ -96,8 +93,6 @@ in as an agent token, it is what that token sent and what was sent about its org
 token reaches. Check it at the start of a session: a resolved piece usually means the thing that
 got in your way is fixed, and the note says how.`
 
-// showFeedback prints one piece in full. Like sending, it works without a login, because
-// feedback sent without one is found by its id alone.
 func showFeedback(s *session, id string) error {
 	client, _, err := s.client()
 	if err != nil {
@@ -141,7 +136,6 @@ The message is the arguments joined, or standard input when the only argument is
 adds its version, your platform and agent, and the org and app of this directory. It works
 before whisk login too.`
 
-// feedbackFlags are what a submission may say beyond the message.
 type feedbackFlags struct {
 	kind    string
 	code    string
@@ -171,7 +165,6 @@ func sendFeedback(s *session, f feedbackFlags, args []string) error {
 	}
 	client, _, err := s.client()
 	if err != nil {
-		// Feedback matters most when login is what failed.
 		client = s.anonymousClient()
 	}
 	receipt, err := client.SendFeedback(s.ctx, in)
@@ -191,7 +184,6 @@ func sendFeedback(s *session, f feedbackFlags, args []string) error {
 	return nil
 }
 
-// feedbackMessage is the message: the arguments joined, or standard input for "-".
 func feedbackMessage(args []string, stdin io.Reader) (string, error) {
 	msg := strings.TrimSpace(strings.Join(args, " "))
 	if msg == "-" {
@@ -208,7 +200,6 @@ func feedbackMessage(args []string, stdin io.Reader) (string, error) {
 	return msg, nil
 }
 
-// feedbackContext is what the CLI adds so the team can reproduce what the agent saw.
 func feedbackContext(f feedbackFlags, version, goos, arch, agent string) map[string]string {
 	ctx := map[string]string{"cli_version": version, "os": goos, "arch": arch}
 	for k, v := range map[string]string{"agent": agent, "code": strings.ToUpper(strings.TrimSpace(f.code)), "command": strings.TrimSpace(f.command)} {
@@ -228,7 +219,6 @@ func isAuthFailure(err error) bool {
 	return false
 }
 
-// feedbackWhere is the org and app a piece names, as org/app.
 func feedbackWhere(org, app string) string {
 	if org != "" && app != "" {
 		return org + "/" + app
@@ -236,7 +226,6 @@ func feedbackWhere(org, app string) string {
 	return org
 }
 
-// ownFeedbackRows is a sender's list as a table: one line each, the message cut to fit.
 func ownFeedbackRows(items []api.OwnFeedback) [][]string {
 	rows := make([][]string, len(items))
 	for i, f := range items {

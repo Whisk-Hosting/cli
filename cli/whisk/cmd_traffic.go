@@ -11,8 +11,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// trafficFilters are the flags that narrow a reading of the traffic, each to one value, and the
-// query value each sends.
 var trafficFilters = []struct{ flag, param, usage string }{
 	{"path", "path", "only requests for this page, such as /pricing"},
 	{"query", "query", "only requests with exactly this query, without its ?, such as page=2"},
@@ -30,7 +28,6 @@ var trafficFilters = []struct{ flag, param, usage string }{
 	{"edge-cache", "edge_cache", "hit for what the edge's own cache answered, miss for what it was asked and passed on"},
 }
 
-// trafficCmd is every request to the app, one by one or grouped (CLI.md §5).
 func trafficCmd(s *session) *cobra.Command {
 	var q api.TrafficQuery
 	var list bool
@@ -123,7 +120,6 @@ days, and the newest come in a few minutes late.`,
 	return c
 }
 
-// printTraffic is a reading of the traffic as a table, then its total.
 func printTraffic(s *session, w io.Writer, t api.AppTraffic) {
 	if t.Requests == 0 {
 		fmt.Fprintln(w, "No requests in that period match.")
@@ -136,8 +132,6 @@ func printTraffic(s *session, w io.Writer, t api.AppTraffic) {
 	fmt.Fprintf(w, "%d requests in all, from %d addresses.\n", t.Requests, t.Addresses)
 }
 
-// trafficTable is a reading's header and rows, a column for each group, then the requests and
-// addresses.
 func trafficTable(by []string, rows []api.TrafficRow) ([]string, [][]string) {
 	head := make([]string, 0, len(by)+2)
 	for _, b := range by {
@@ -155,7 +149,6 @@ func trafficTable(by []string, rows []api.TrafficRow) ([]string, [][]string) {
 	return head, out
 }
 
-// trafficValue is a group's value as a person reads it.
 func trafficValue(by, v string) string {
 	switch {
 	case by == "cached" && v == "true":
@@ -170,7 +163,6 @@ func trafficValue(by, v string) string {
 	return v
 }
 
-// printTrafficRequests is the latest requests as a table, latest first.
 func printTrafficRequests(s *session, w io.Writer, t api.AppTrafficRequests) {
 	if len(t.Requests) == 0 {
 		fmt.Fprintln(w, "No requests in that period match.")
@@ -179,7 +171,6 @@ func printTrafficRequests(s *session, w io.Writer, t api.AppTrafficRequests) {
 	s.printer.Table(w, []string{"AT (UTC)", "METHOD", "PATH", "STATUS", "MS", "FROM", "AGENT", "ADDRESS", "COUNTRY", "NETWORK"}, requestRows(t.Requests))
 }
 
-// requestRows are requests as table rows.
 func requestRows(reqs []api.TrafficRequest) [][]string {
 	out := make([][]string, len(reqs))
 	for i, r := range reqs {

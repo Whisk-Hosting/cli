@@ -13,14 +13,12 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// connectionsWithCall is whisk connections with its call command.
 func connectionsWithCall(s *session) *cobra.Command {
 	connections := connectionsCmd(s)
 	connections.AddCommand(connectionsCallCmd(s))
 	return connections
 }
 
-// connectionsCallCmd is whisk connections call with its flags.
 func connectionsCallCmd(s *session) *cobra.Command {
 	var query, data string
 	var headers []string

@@ -8,19 +8,12 @@ import (
 	"strconv"
 )
 
-// Go code is read from its syntax tree, by the parser the Go compiler uses, so an import is an
-// import and a call is a call: neither a comment nor a string that only looks like one counts.
-// TypeScript and Python are read by patterns over the file with its comments blanked
-// (comments.go), because no parser for them runs inside this program without C.
-
-// goTree is the file's syntax tree, as much of it as parses, and where its lines are.
 func goTree(f File) (*token.FileSet, *ast.File) {
 	fset := token.NewFileSet()
 	tree, _ := parser.ParseFile(fset, f.Path, f.Content, parser.SkipObjectResolution)
 	return fset, tree
 }
 
-// goImports is each package the file imports whose whole path matches re, named by its path.
 func goImports(f File, re *regexp.Regexp) []hit {
 	fset, tree := goTree(f)
 	if tree == nil {
@@ -35,7 +28,6 @@ func goImports(f File, re *regexp.Regexp) []hit {
 	return out
 }
 
-// goText is the text of a string literal, and whether the expression is one.
 func goText(e ast.Expr) (string, bool) {
 	lit, ok := e.(*ast.BasicLit)
 	if !ok || lit.Kind != token.STRING {
@@ -45,7 +37,6 @@ func goText(e ast.Expr) (string, bool) {
 	return s, err == nil
 }
 
-// goJoined is the operands of a chain of +, left to right.
 func goJoined(e ast.Expr) []ast.Expr {
 	if b, ok := e.(*ast.BinaryExpr); ok && b.Op == token.ADD {
 		return append(goJoined(b.X), b.Y)
@@ -58,8 +49,6 @@ var (
 	valueVerb      = regexp.MustCompile(`%[svdq]`)
 )
 
-// goConstants is every name the files declare with const. A constant is text the program holds,
-// never a value a person typed.
 func goConstants(files []File) map[string]bool {
 	out := map[string]bool{}
 	for _, f := range files {
@@ -81,9 +70,6 @@ func goConstants(files []File) map[string]bool {
 	return out
 }
 
-// goBuildsSQL reports whether the expression makes a statement out of values: fmt.Sprintf with
-// a statement for its format and a verb in it, or a statement joined with + to something that
-// is neither a literal nor one of the constants.
 func goBuildsSQL(e ast.Expr, constants map[string]bool) bool {
 	switch n := e.(type) {
 	case *ast.CallExpr:
@@ -114,7 +100,6 @@ func goBuildsSQL(e ast.Expr, constants map[string]bool) bool {
 	return false
 }
 
-// goSQLFromStrings is each place a Go file builds SQL by joining text (W096).
 func goSQLFromStrings(f File, constants map[string]bool) []hit {
 	fset, tree := goTree(f)
 	if tree == nil {

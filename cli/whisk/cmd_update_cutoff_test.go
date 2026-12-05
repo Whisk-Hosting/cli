@@ -10,7 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/release"
 )
 
-// A download cut off half way is the platform's side, not a CLI fault, and installs nothing.
 func TestUpdateCutOffDownloadIsPlatformUnavailable(t *testing.T) {
 	withoutReleaseKey(t)
 	name := release.AssetName(runtime.GOOS, runtime.GOARCH)

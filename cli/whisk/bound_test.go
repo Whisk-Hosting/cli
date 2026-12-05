@@ -18,18 +18,13 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// boundAPI is the control plane's half of device-bound tokens: it keeps the public key whisk
-// login sends, binds the token to it, and answers every request with that token only when the
-// request is signed by the matching key, as authenticate does (CONTROL-PLANE.md §4.4).
 type boundAPI struct {
 	mu        sync.Mutex
 	publicKey string
 	device    map[string]string
-	// allOrgs approves logins for the whole account, which come back with no org; orgs are
-	// the slugs whoami lists.
-	allOrgs bool
-	orgs    []string
-	listed  []string
+	allOrgs   bool
+	orgs      []string
+	listed    []string
 }
 
 const boundToken = "whsk_agent_bound"
@@ -96,9 +91,6 @@ func (b *boundAPI) server(t *testing.T) *httptest.Server {
 	return httptest.NewServer(mux)
 }
 
-// whisk login makes a key pair, sends the public key with the computer's name and system, and
-// keeps the private key with the token. Requests are signed with it; the same token without the
-// key, from WHISK_TOKEN or with another computer's key, is refused.
 func TestLoginBindsTheTokenToThisComputer(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -143,8 +135,6 @@ func TestLoginBindsTheTokenToThisComputer(t *testing.T) {
 	}
 }
 
-// git cannot sign, so whisk git-credential trades the bound token for a short git password
-// through a signed request and hands git that, never the token.
 func TestGitCredentialTradesABoundToken(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -171,7 +161,6 @@ func TestGitCredentialTradesABoundToken(t *testing.T) {
 	}
 }
 
-// --resume collects a token only on the computer that kept the key for that code.
 func TestResumeNeedsTheKeptKey(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -200,9 +189,6 @@ func TestResumeNeedsTheKeptKey(t *testing.T) {
 	}
 }
 
-// Off a terminal (an agent's shell, whisk mcp) plain login does not wait: it answers at once
-// with the URL, the code and the device code in its one JSON object, keeps the key and the
-// code's expiry, and --resume collects the token afterwards.
 func TestLoginOffATerminalHandsBackTheCode(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -228,7 +214,6 @@ func TestLoginOffATerminalHandsBackTheCode(t *testing.T) {
 	}
 }
 
-// --wait waits off a terminal, and says what it waits for on stderr even with --json.
 func TestLoginWaitSaysWhatItWaitsFor(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -243,8 +228,6 @@ func TestLoginWaitSaysWhatItWaitsFor(t *testing.T) {
 	}
 }
 
-// The coding agent names itself with --agent, or WHISK_AGENT, and the name goes with the code
-// request so the approval page shows it.
 func TestLoginSendsTheAgentsName(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -300,8 +283,6 @@ func TestLoginWaits(t *testing.T) {
 	}
 }
 
-// A login approved for all the person's businesses stores no org: a command that names none
-// acts on their only org, and with several asks for --org, naming them.
 func TestLoginForTheWholeAccount(t *testing.T) {
 	b := &boundAPI{allOrgs: true, orgs: []string{"acme"}}
 	srv := b.server(t)

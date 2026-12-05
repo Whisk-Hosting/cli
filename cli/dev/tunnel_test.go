@@ -79,7 +79,6 @@ func ids(list []Delivery) []string {
 	return out
 }
 
-// A tunnel forwards what arrives while it is open, and nothing that was already there.
 func TestTunnelForwardsOnlyWhatArrivesWhileItIsOpen(t *testing.T) {
 	base := time.Now()
 	history := []Delivery{delivery("old", base.Add(-time.Hour), true)}
@@ -87,7 +86,6 @@ func TestTunnelForwardsOnlyWhatArrivesWhileItIsOpen(t *testing.T) {
 
 	calls := 0
 	var forwarded []string
-	// The lifetime is a hundred rounds, so a loaded machine still polls once before it ends.
 	n, err := Tunnel(context.Background(), TunnelOptions{
 		Source: "stripe", Handler: "/hooks/stripe", Lifetime: 200 * time.Millisecond, Every: 2 * time.Millisecond,
 		Deliveries: func(context.Context) ([]Delivery, error) {
@@ -114,8 +112,6 @@ func TestTunnelForwardsOnlyWhatArrivesWhileItIsOpen(t *testing.T) {
 	}
 }
 
-// A tunnel that cannot read the stored history does not open: every old delivery would
-// otherwise look new and be replayed.
 func TestTunnelFailsWhenTheHistoryCannotBeRead(t *testing.T) {
 	posted := 0
 	_, err := Tunnel(context.Background(), TunnelOptions{
@@ -137,8 +133,6 @@ func TestTunnelFailsWhenTheHistoryCannotBeRead(t *testing.T) {
 	}
 }
 
-// The local gate sees what the deployed app would: the provider's headers, the platform's
-// webhook id, and the body untouched.
 func TestPostDelivery(t *testing.T) {
 	var got *http.Request
 	var body string

@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// A transfer StallArgs ended is a lost connection, as git reports it with and without a hang-up.
 func TestStalledTransferIsNetwork(t *testing.T) {
 	for _, stderr := range []string{
 		"error: RPC failed; curl 28 Operation too slow. Less than 1000 bytes/sec transferred the last 60 seconds\nfatal: the remote end hung up unexpectedly",

@@ -38,8 +38,6 @@ Exit 3 when any error remains.
 				org, app = s.orgFlag, s.appFlag
 			}
 			if client, _, err := s.client(); err == nil {
-				// Every app the person can deploy is asked about, bound or not, so an agent in any
-				// of them hears what wants upgrading in the others.
 				opts.Org, opts.App = org, app
 				opts.OtherApps = func(ctx context.Context) ([]doctor.OtherApp, error) {
 					orgs, err := packagesEverywhere(ctx, client)
@@ -61,7 +59,6 @@ Exit 3 when any error remains.
 						return c, doctorPlatformErr(err)
 					}
 					if ok {
-						// W006 checks the binding itself, whatever --org and --app say.
 						opts.BoundGitURL = func(ctx context.Context) (string, error) {
 							a, err := api.Call(ctx, client, endpoints.GetApp, b.Org, b.App)
 							return a.GitURL, doctorPlatformErr(err)
@@ -84,7 +81,6 @@ Exit 3 when any error remains.
 				s.printer.Result(result, func(w io.Writer) { printReport(s.printer, w, rep) })
 				return nil
 			}
-			// --json prints one object: the error, with the whole report as its details.
 			if !s.printer.JSON {
 				printReport(s.printer, s.env.Stdout, rep)
 			}
@@ -98,9 +94,6 @@ Exit 3 when any error remains.
 	return c
 }
 
-// doctorPlatformErr spells out a refused certificate in the report's skipped lines, with its
-// code and fix, so doctor says why the platform could not be asked instead of only that it
-// could not. Any other error is kept as it is.
 func doctorPlatformErr(err error) error {
 	var u *api.Unavailable
 	if errors.As(err, &u) {

@@ -11,8 +11,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// After Clean, text from elsewhere can only print: no control byte but tab and newline, no
-// escape sequence but colour and style, no C1 control, and cleaning again changes nothing.
 func TestNaughtyClean(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, in := range []string{s, "\x1b[31m" + s + "\x1b[0m", "\x1b]52;c;" + s + "\x07", "\x1b[" + s + "m", "\u009b" + s} {
@@ -44,8 +42,6 @@ func TestNaughtyClean(t *testing.T) {
 	}
 }
 
-// Results and errors made of naughty text are one valid JSON object with the text intact, and
-// the human forms neither panic nor lose a row.
 func TestNaughtyPrinter(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		var out, errb bytes.Buffer

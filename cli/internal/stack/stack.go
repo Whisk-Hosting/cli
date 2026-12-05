@@ -1,5 +1,3 @@
-// Package stack detects what kind of app a directory holds, from its manifest files, the way
-// whisk init and whisk doctor both need to.
 package stack
 
 import (
@@ -13,29 +11,24 @@ import (
 	"golang.org/x/mod/module"
 )
 
-// Lang is a language doctor understands.
 type Lang string
 
 const (
-	JS Lang = "js" // TypeScript and JavaScript
+	JS Lang = "js"
 	PY Lang = "py"
 	GO Lang = "go"
 )
 
-// Stack is what was detected. Langs is every language present, Primary the one whisk init
-// scaffolds for.
 type Stack struct {
 	Langs         []Lang
 	Primary       Lang
-	Manager       string // npm | pnpm | bun | yarn | uv | poetry | pdm | pip | gomod
-	Lockfile      string // the lockfile that exists, if any
+	Manager       string
+	Lockfile      string
 	HasDockerfile bool
-	Framework     string // hono | express | fastify | next | fastapi | flask | django | chi | net/http | ""
-	Migrate       string // a migrate command guessed from the dependencies, or ""
+	Framework     string
+	Migrate       string
 }
 
-// Detect looks at the file list (paths relative to the root, slash separated) and the content
-// of package.json and pyproject.toml when given.
 func Detect(files []string, read func(string) []byte) Stack {
 	set := map[string]bool{}
 	for _, f := range files {
@@ -91,7 +84,6 @@ func jsFramework(pkg []byte) (framework, migrate string) {
 		_, b := p.DevDependencies[name]
 		return a || b
 	}
-	// Next.js is the server whenever it is there, even beside a router used inside it.
 	switch {
 	case has("next"):
 		framework = "next"
@@ -132,10 +124,6 @@ func pyFramework(set map[string]bool, pyproject, requirements []byte) (framework
 	return framework, migrate
 }
 
-// pyDependencies is the packages a Python app says it depends on, by their normalised names
-// (PEP 503: lower case, runs of -, _ and . as one -): pyproject.toml's project.dependencies,
-// its optional and group dependencies and Poetry's table, and each line of requirements.txt.
-// A package only named in a comment, a description or another package's name is not one.
 func pyDependencies(pyproject, requirements []byte) map[string]bool {
 	out := map[string]bool{}
 	add := func(spec string) {
@@ -184,8 +172,6 @@ func pyDependencies(pyproject, requirements []byte) map[string]bool {
 	return out
 }
 
-// pyName is the normalised name a requirement starts with ("Django>=5" is django,
-// "uvicorn[standard]" is uvicorn), "" when it starts with none.
 func pyName(spec string) string {
 	spec = strings.TrimSpace(spec)
 	end := strings.IndexFunc(spec, func(r rune) bool {
@@ -198,8 +184,6 @@ func pyName(spec string) string {
 	return name
 }
 
-// goFramework is the router a Go app requires itself: a module go.mod requires directly, at any
-// major version. One a dependency brought in (// indirect) is not the app's router.
 func goFramework(gomod []byte) string {
 	f, err := modfile.ParseLax("go.mod", gomod, nil)
 	if err != nil {
@@ -225,7 +209,6 @@ func goFramework(gomod []byte) string {
 	return "net/http"
 }
 
-// LangOf classifies a file by extension; "" when it is not code doctor reads.
 func LangOf(p string) Lang {
 	switch strings.ToLower(path.Ext(p)) {
 	case ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts":
@@ -238,7 +221,6 @@ func LangOf(p string) Lang {
 	return ""
 }
 
-// IsTest reports files that hold tests, which doctor leaves out of code reads.
 func IsTest(p string) bool {
 	base := path.Base(p)
 	switch {
@@ -254,7 +236,6 @@ func IsTest(p string) bool {
 	return false
 }
 
-// IsVendored reports directories doctor never reads as the app's own code.
 func IsVendored(p string) bool {
 	for _, seg := range strings.Split(path.Dir(p), "/") {
 		switch seg {
@@ -265,7 +246,6 @@ func IsVendored(p string) bool {
 	return false
 }
 
-// Names returns the language names for messages.
 func Names(langs []Lang) string {
 	out := make([]string, 0, len(langs))
 	for _, l := range langs {

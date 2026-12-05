@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// A folder where an agent works (CLAUDE.md, .claude/) takes a template; one with code is
-// refused, naming the files, and the fix offers whisk init without --template.
 func TestInitTemplateBesideAgentFiles(t *testing.T) {
 	store := &memStore{m: map[string]config.Credential{}}
 	dir := filepath.Join(t.TempDir(), "my-crm")

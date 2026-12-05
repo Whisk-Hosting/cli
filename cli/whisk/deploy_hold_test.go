@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// A held update says how long the app's requests waited, or what the version that was live
-// answers on when the update did not go live (CONTROL-PLANE.md §6.5).
 func TestHoldLines(t *testing.T) {
 	start := time.Date(2026, 11, 11, 9, 0, 0, 0, time.UTC)
 	ended := start.Add(4 * time.Second)
@@ -41,8 +39,6 @@ func TestHoldLines(t *testing.T) {
 	}
 }
 
-// A failed deploy is followed while it puts back what it changed, a rollback's data or a held
-// update's, and passes at once otherwise.
 func TestUnsettled(t *testing.T) {
 	ended := time.Date(2026, 11, 11, 9, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {

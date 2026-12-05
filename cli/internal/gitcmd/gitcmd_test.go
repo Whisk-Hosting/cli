@@ -77,7 +77,6 @@ func TestCredentialNeverCarriesTheToken(t *testing.T) {
 	}
 }
 
-// The token is only ever offered to the platform's git host, over https.
 func TestCredentialOrigin(t *testing.T) {
 	cases := []struct {
 		url, want string
@@ -88,7 +87,6 @@ func TestCredentialOrigin(t *testing.T) {
 		{"http://127.0.0.1:3000/a.git", "http://127.0.0.1:3000", true},
 		{"http://localhost/a.git", "http://localhost", true},
 		{"http://git.whisk.run/a.git", "", false},
-		// http only to the machine itself: never to another address, private or not.
 		{"http://[::1]:3000/a.git", "http://[::1]:3000", true},
 		{"http://10.0.0.1/a.git", "", false},
 		{"http://192.168.1.10:3000/a.git", "", false},

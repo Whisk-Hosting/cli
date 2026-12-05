@@ -39,7 +39,6 @@ func message(code uint32, body []byte) []byte {
 	return append(b, body...)
 }
 
-// selfSigned is a certificate for name and a pool that trusts it.
 func selfSigned(t *testing.T, name string) (tls.Certificate, *x509.CertPool) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	tmpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: name}, DNSNames: []string{name},
@@ -55,8 +54,6 @@ func selfSigned(t *testing.T, name string) (tls.Certificate, *x509.CertPool) {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, pool
 }
 
-// A tool asking for TLS is told no, goes on in the clear, and its startup message reaches the
-// proxy over TLS that checked the proxy's name; the proxy's answer comes back.
 func TestTunnelCarriesAConnection(t *testing.T) {
 	cert, pool := selfSigned(t, "db.test")
 	proxy, _ := net.Listen("tcp", "127.0.0.1:0")
@@ -110,7 +107,6 @@ func TestTunnelCarriesAConnection(t *testing.T) {
 	}
 }
 
-// A tunnel closes when the login stops working.
 func TestTunnelEndsWithItsLogin(t *testing.T) {
 	lis, _ := net.Listen("tcp", "127.0.0.1:0")
 	done := make(chan error, 1)

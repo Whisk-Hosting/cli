@@ -30,21 +30,12 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// whisk call sends one request to the app's own address as the person the agent acts for
-// (CLI.md §5.9, CONTROL-PLANE.md §4.4 "An agent in an app"). The CLI adds the credential, so an
-// agent never writes its token into a request of its own, and it goes only to the app's address.
-
-// callAnswerLimit is the most of an answer the CLI reads.
 const callAnswerLimit = 10 << 20
 
-// agentCredentialPrefix starts the credentials the app's address accepts.
 const agentCredentialPrefix = "whsk_agent_"
 
-// callMethods are the methods whisk call sends.
 var callMethods = map[string]bool{"GET": true, "HEAD": true, "OPTIONS": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true}
 
-// callTarget joins the app's address and a path, refusing anything that would leave the
-// address: a full URL, a scheme-relative path or a host of its own.
 func callTarget(base, path string) (*url.URL, error) {
 	invalid := func(why string) error {
 		return output.New("INVALID_REQUEST", why, "Pass a path on the app that starts with /, such as /cms/api/pages?limit=5.", map[string]any{"path": path})
@@ -74,7 +65,6 @@ func callTarget(base, path string) (*url.URL, error) {
 	return u, nil
 }
 
-// callHeaders reads --header values, refusing ones the CLI sets itself.
 func callHeaders(raw []string) (http.Header, error) {
 	h := http.Header{}
 	for _, line := range raw {
@@ -92,13 +82,11 @@ func callHeaders(raw []string) (http.Header, error) {
 	return h, nil
 }
 
-// isJSONType reports whether a Content-Type is JSON.
 func isJSONType(ct string) bool {
 	ct = strings.ToLower(strings.TrimSpace(strings.SplitN(ct, ";", 2)[0]))
 	return ct == "application/json" || strings.HasSuffix(ct, "+json")
 }
 
-// callAnswer is the app's answer as the CLI reports it.
 type callAnswer struct {
 	Status      int
 	ContentType string
@@ -108,7 +96,6 @@ type callAnswer struct {
 	Truncated   bool
 }
 
-// bodyValue is the answer's body for JSON output: the JSON itself when it is JSON, else text.
 func (a callAnswer) bodyValue() any {
 	if len(a.Body) == 0 {
 		return nil
@@ -119,9 +106,6 @@ func (a callAnswer) bodyValue() any {
 	return string(a.Body)
 }
 
-// platformRefusal reads a Whisk error the edge answered in front of the app (an agent not let
-// in, an app that cannot wake): the standard body with a catalogued code and its docs link.
-// nil for anything the app itself answered.
 func platformRefusal(a callAnswer) *output.Error {
 	if a.Status < 400 || !isJSONType(a.ContentType) {
 		return nil
@@ -136,8 +120,6 @@ func platformRefusal(a callAnswer) *output.Error {
 	return &output.Error{Code: b.Error.Code, Message: b.Error.Message, Fix: b.Error.Fix, Docs: b.Error.Docs, Details: b.Error.Details, Status: a.Status}
 }
 
-// callOutcome is what an answer means for the command: nil for a 2xx, the edge's refusal as
-// itself, and CALL_FAILED with the app's answer for anything else.
 func callOutcome(method string, u *url.URL, a callAnswer) error {
 	if a.Status >= 200 && a.Status < 300 {
 		return nil
@@ -160,10 +142,6 @@ func callOutcome(method string, u *url.URL, a callAnswer) error {
 		Fix: fix, Docs: werrors.DocsBase + "CALL_FAILED", Details: details, Status: a.Status}
 }
 
-// callCredential is the token whisk call sends, and for a whisk login the key of this computer
-// that signs each request, refusing a token the app's address would not accept so the agent
-// learns why before anything is sent. A login reaches the app only for an owner of its
-// business; the edge decides that.
 func (s *session) callCredential() (string, ed25519.PrivateKey, error) {
 	cred, ok, err := s.credential()
 	if err != nil {
@@ -187,7 +165,6 @@ func (s *session) callCredential() (string, ed25519.PrivateKey, error) {
 	return cred.Token, key, nil
 }
 
-// appAddress is the address of the app's environment: production unless --env names another.
 func (s *session) appAddress(client *api.Client, org, app, env string) (string, string, error) {
 	if env == "" || env == "production" {
 		a, err := api.Call(s.ctx, client, endpoints.GetApp, org, app)
@@ -293,7 +270,6 @@ edge's own refusals keep their code (AGENT_CATEGORY, TOKEN_SCOPE, TOKEN_SIGNATUR
 	}
 	c.Flags().StringVar(&data, "data", "", "the body: JSON text, @file to read a file, or - for stdin (or --body)")
 	c.Flags().StringVarP(&outFile, "output", "o", "", "save the answer's body to this file instead of printing it")
-	// --body is --data by another name, the word other HTTP tools use.
 	c.Flags().SetNormalizeFunc(bodyIsData)
 	c.Flags().StringArrayVar(&headers, "header", nil, `a header to send, "Name: value"; repeatable`)
 	c.Flags().StringVar(&environment, "env", "", "the environment; production when omitted")
@@ -303,7 +279,6 @@ edge's own refusals keep their code (AGENT_CATEGORY, TOKEN_SCOPE, TOKEN_SIGNATUR
 	return c
 }
 
-// callBody reads --data and sets its Content-Type, checking JSON before anything is sent.
 func (s *session) callBody(data string, header http.Header) ([]byte, error) {
 	if data == "" {
 		return nil, nil
@@ -328,8 +303,6 @@ func (s *session) callBody(data string, header http.Header) ([]byte, error) {
 	return body, nil
 }
 
-// sendCall sends the request with the credential, signed with key for a whisk login, and reads
-// the answer, within the deadline.
 func (s *session) sendCall(hc *http.Client, method string, u *url.URL, header http.Header, body []byte, token string, key ed25519.PrivateKey, timeout time.Duration) (callAnswer, bool, error) {
 	ctx, cancel := context.WithTimeout(s.ctx, timeout)
 	defer cancel()
@@ -367,16 +340,12 @@ func (s *session) sendCall(hc *http.Client, method string, u *url.URL, header ht
 	return a, false, nil
 }
 
-// callHTTPClient is the client every request of one run goes through, so a batch keeps one
-// connection to the app (two requests at once share it over HTTP/2). Redirects are not followed.
 func callHTTPClient(timeout time.Duration) *http.Client {
 	hc := runhttp.Client(timeout)
 	hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return hc
 }
 
-// unreached reports whether a request failed before anything reached the address: its name did
-// not resolve, nothing accepted the connection, or the certificate was for another name.
 func unreached(err error) bool {
 	var dns *net.DNSError
 	var op *net.OpError
@@ -387,9 +356,6 @@ func unreached(err error) bool {
 		errors.As(err, &host) || errors.As(err, &unknown) || errors.As(err, &verify)
 }
 
-// callOnce sends one request to the app's address, remembered or asked for. When a remembered
-// address seems stale (callAddressStale) it asks the platform again and, only if the address
-// has changed, sends the request there.
 func (s *session) callOnce(res *callAddressResolver, hc *http.Client, method, path string, header http.Header, body []byte, token string, key ed25519.PrivateKey, timeout time.Duration) (*url.URL, string, callAnswer, error) {
 	base, envName, cached, err := res.address()
 	if err != nil {
@@ -414,7 +380,6 @@ func (s *session) callOnce(res *callAddressResolver, hc *http.Client, method, pa
 	return u, freshEnv, a, err
 }
 
-// printCallBody prints the answer for a person: JSON indented, anything else as it came.
 func printCallBody(w io.Writer, a callAnswer) {
 	if len(a.Body) == 0 {
 		return
@@ -433,9 +398,6 @@ func printCallBody(w io.Writer, a callAnswer) {
 	}
 }
 
-// saveCallAnswer writes the answer's body to path (relative to the working directory), readable by
-// this user alone since it is the business's data, and prints where it went. An answer past
-// callAnswerLimit is saved cut and fails, so a partial file is never taken for the whole.
 func (s *session) saveCallAnswer(path, org, app, envName, method, url string, a callAnswer) error {
 	full := path
 	if !filepath.IsAbs(full) {
@@ -460,7 +422,6 @@ func (s *session) saveCallAnswer(path, org, app, envName, method, url string, a 
 	return nil
 }
 
-// bodyIsData reads --body as --data.
 func bodyIsData(_ *pflag.FlagSet, name string) pflag.NormalizedName {
 	if name == "body" {
 		name = "data"
@@ -468,7 +429,6 @@ func bodyIsData(_ *pflag.FlagSet, name string) pflag.NormalizedName {
 	return pflag.NormalizedName(name)
 }
 
-// callAnswered prints a 2xx answer, or saves its body to outFile when one is given.
 func (s *session) callAnswered(outFile, org, app, envName, method, url string, a callAnswer) error {
 	if outFile != "" {
 		return s.saveCallAnswer(outFile, org, app, envName, method, url, a)

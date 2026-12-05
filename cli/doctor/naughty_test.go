@@ -15,7 +15,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// memRepo is what Load would read from these files, without git or a disk.
 func memRepo(files map[string]string) Repo {
 	r := Repo{Dir: "/nonexistent"}
 	paths := make([]string, 0, len(files))
@@ -38,8 +37,6 @@ func memRepo(files map[string]string) Repo {
 	return r
 }
 
-// checkWithout is Check without W010, whose secret scan builds a gitleaks detector (tens of
-// milliseconds) each time; TestNaughtyDoctor runs the full Check once over every string.
 func checkWithout(r Repo, skip string) Report {
 	saved := ruleTable
 	defer func() { ruleTable = saved }()
@@ -52,8 +49,6 @@ func checkWithout(r Repo, skip string) Report {
 	return Check(r, Context{})
 }
 
-// checkReport asserts every finding names a rule of the table with that rule's level and fix,
-// and that the fixes planned for them leave whisk.yaml readable.
 func checkReport(t *testing.T, s string, rep Report, r Repo) {
 	t.Helper()
 	for _, f := range rep.Findings {
@@ -74,9 +69,6 @@ func checkReport(t *testing.T, s string, rep Report, r Repo) {
 	}
 }
 
-// Doctor reads a repository written by anyone: naughty strings in the manifest, in file names
-// and in code give findings from the rule table and never a panic. Tests in this package do not
-// run in parallel, so swapping the rule table is safe.
 // slow: runs the whole rule table over a repository for each naughty string
 func TestNaughtyDoctor(t *testing.T) {
 	for _, s := range naughty.Strings() {
@@ -120,7 +112,6 @@ func TestNaughtyDoctor(t *testing.T) {
 	checkReport(t, "every string", Check(r, Context{}), r)
 }
 
-// The manifest edits --fix makes keep the file YAML and do exactly what they say for any name.
 func TestNaughtyManifestEdits(t *testing.T) {
 	src := []byte(passing["whisk.yaml"])
 	for _, s := range naughty.Strings() {

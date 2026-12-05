@@ -2,8 +2,6 @@ package doctor
 
 import "testing"
 
-// W175: a job queue on a cache that evicts loses jobs, so doctor asks for kv_evict: false
-// (SKILL.md §9).
 func TestW175QueueOnAnEvictingCache(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	medusa := `module.exports = defineConfig({ modules: [{ key: Modules.EVENT_BUS, resolve: "@medusajs/medusa/event-bus-redis", options: { redisUrl: kv } }] })` + "\n"

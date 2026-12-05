@@ -11,8 +11,6 @@ import (
 	"testing"
 )
 
-// The edges of the stream readers, the log query and the calls a person may approve.
-
 var errStop = errors.New("stop")
 
 func TestReadSSEStopsOnTheCallersError(t *testing.T) {
@@ -28,7 +26,6 @@ func TestReadSSEStopsOnTheCallersError(t *testing.T) {
 	if !errors.Is(err, errStop) || done || !reflect.DeepEqual(seen, []string{"queued", "building"}) {
 		t.Fatalf("done %v err %v seen %q", done, err, seen)
 	}
-	// The last event needs no blank line after it, and its error still stops the reader.
 	seen = nil
 	done, err = readSSE(strings.NewReader("data: {\"status\":\"queued\"}\n\ndata: {\"status\":\"building\"}"), fn)
 	if !errors.Is(err, errStop) || done || len(seen) != 2 {
@@ -65,7 +62,6 @@ func TestReadLineEventsBatches(t *testing.T) {
 	}
 }
 
-// chunks hands out its parts one Read at a time, an empty one included.
 type chunks struct{ parts []string }
 
 func (c *chunks) Read(p []byte) (int, error) {

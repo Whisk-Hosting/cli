@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract"
 )
 
-// rootCommand is whisk itself, before its flags and commands. whisk --version answers what whisk
-// version does, since agents reach for the flag first.
 func rootCommand(preRun func(*cobra.Command, []string) error) *cobra.Command {
 	return &cobra.Command{
 		Use:               "whisk",
@@ -23,19 +21,14 @@ func rootCommand(preRun func(*cobra.Command, []string) error) *cobra.Command {
 	}
 }
 
-// versionTemplate is what whisk --version prints.
 func versionTemplate() string {
 	return fmt.Sprintf("whisk %s (api %s, conventions %d)\n", Version, output.APIVersion, contract.Version)
 }
 
-// terminalStreams is whether a command's output goes to a person's terminal: not JSON, and not a
-// protocol for another program.
 func terminalStreams(json bool, name string) bool {
 	return !json && !machineProtocol[name]
 }
 
-// terminalEnv is env with its streams made ready for a person's terminal; every other field is
-// kept (TestTerminalEnvKeepsEveryField).
 func terminalEnv(env Env) Env {
 	return Env{
 		Stdin: env.Stdin, Stdout: output.Terminal(env.Stdout), Stderr: output.Terminal(env.Stderr),

@@ -52,8 +52,6 @@ func TestAPITLSUntrusted(t *testing.T) {
 	}
 }
 
-// A platform behind a certificate the CLI does not trust answers TLS_UNTRUSTED, never the
-// "retry with backoff" of PLATFORM_UNAVAILABLE.
 func TestUntrustedPlatformCertificateIsTLSUntrusted(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	defer srv.Close()

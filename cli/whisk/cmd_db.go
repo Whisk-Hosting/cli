@@ -15,9 +15,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// queryCmd runs SQL on the app's database through the API (CLI.md §5.9). Reads and additions
-// run at once; SQL that would change or remove existing data comes back as a preview and a
-// code (CONFIRM_REQUIRED), which --confirm runs.
 func queryCmd(s *session) *cobra.Command {
 	var environment, database, file, confirm string
 	var limit int
@@ -69,7 +66,6 @@ every call is audited.`,
 	return c
 }
 
-// querySQL is the SQL from the argument, --file, or stdin when the argument is -.
 func querySQL(s *session, args []string, file string) (string, error) {
 	if file != "" && len(args) > 0 {
 		return "", output.New("INVALID_REQUEST", "Give the SQL as the argument or with --file, not both.", "Drop one of them.", nil)
@@ -106,7 +102,6 @@ func printQuery(s *session, org, app string, res api.QueryResult) {
 	s.printer.Result(v, func(w io.Writer) { printRows(s, w, res) })
 }
 
-// printRows prints a result as a table with a closing line, or the command tag alone.
 func printRows(s *session, w io.Writer, res api.QueryResult) {
 	if len(res.Columns) == 0 {
 		fmt.Fprintln(w, res.Command)
@@ -135,7 +130,6 @@ func printRows(s *session, w io.Writer, res api.QueryResult) {
 	}
 }
 
-// dbSchemaCmd prints the tables, columns and keys in one call (CLI.md §5.9).
 func dbSchemaCmd(s *session) *cobra.Command {
 	var environment, database string
 	c := &cobra.Command{
@@ -194,9 +188,6 @@ func dbSchemaCmd(s *session) *cobra.Command {
 	return c
 }
 
-// shellCmd is an interactive SQL prompt over db query, needing nothing but the CLI: each
-// statement ending in a semicolon runs, and one that would change or remove existing data
-// shows its effect and runs only when yes is typed.
 func shellCmd(s *session) *cobra.Command {
 	var environment, database string
 	c := &cobra.Command{
@@ -245,7 +236,6 @@ func shellCmd(s *session) *cobra.Command {
 	return c
 }
 
-// shellRun runs one statement at the prompt, asking before a destructive one.
 func (s *session) shellRun(client *api.Client, org, app string, req api.QueryRequest, in *bufio.Scanner) {
 	res, err := client.QueryDatabase(s.ctx, org, app, req)
 	var ae *api.Error

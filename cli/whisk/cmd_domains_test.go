@@ -8,8 +8,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// The records printed are the API's own list when it sends one, so a bare domain shows its A and
-// AAAA records rather than a CNAME it cannot have; nothing for a verified or platform name.
 func TestDNSRecords(t *testing.T) {
 	bare := api.Domain{Hostname: "lab.example", Kind: apitypes.DomainCustom, TXTRecord: "_whisk-verify.lab.example", TXTValue: "whisk-verify-1", CNAMETarget: "results--acme.whisk.page",
 		Records: []apitypes.DNSRecord{{Type: "TXT", Name: "_whisk-verify.lab.example", Value: "whisk-verify-1", Host: "_whisk-verify"}, {Type: "A", Name: "lab.example", Value: "95.217.38.236", Host: "@"}}}
@@ -40,9 +38,6 @@ func TestDNSRecords(t *testing.T) {
 	}
 }
 
-// Under the records, a bare domain is told that an ALIAS, ANAME or flattened CNAME to the
-// domain's apex target is better where its DNS host offers one; an API that sends no apex
-// target gets the A and AAAA advice alone.
 func TestApexAdvice(t *testing.T) {
 	byAddress := []map[string]string{{"type": "TXT"}, {"type": "A", "value": "95.217.38.236"}}
 	byCNAME := []map[string]string{{"type": "TXT"}, {"type": "CNAME"}}

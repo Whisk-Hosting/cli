@@ -15,15 +15,8 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// Changes an agent asks a person to approve (CLI.md §5.11, CONTROL-PLANE.md §4.9): an invite,
-// a removal or who can open an app, run with an agent token, is kept by the API until a person
-// approves it on its page. A change the person's own role cannot make is kept for the business's
-// owners instead, who are emailed (§4.10).
-
-// requestPoll is how often a wait reads a request again.
 var requestPoll = 3 * time.Second
 
-// askedPerson is the answer while a person has not decided: the page to show them, exit 2.
 func askedPerson(p api.PersonRequest) *output.Error {
 	if p.AskedOf == apitypes.AskedOfOwners {
 		return &output.Error{
@@ -45,9 +38,6 @@ func askedPerson(p api.PersonRequest) *output.Error {
 	}
 }
 
-// requestOutcome is what a decided request means for the command: nil once approved, the
-// change's own refusal once failed, REQUEST_CLOSED once declined or expired, and NEEDS_HUMAN
-// while pending.
 func requestOutcome(p api.PersonRequest) error {
 	switch p.Status {
 	case apitypes.PersonRequestApproved:
@@ -68,12 +58,10 @@ func requestOutcome(p api.PersonRequest) error {
 		return output.New("REQUEST_CLOSED", "This request "+why+", so nothing changed.",
 			"If the change is still wanted, run the command again for a new request and show the person its link.", map[string]any{"request_id": p.ID, "status": p.Status})
 	case apitypes.PersonRequestPending:
-		// Nothing to do for these.
 	}
 	return askedPerson(p)
 }
 
-// waitRequest reads a request until a person has decided it, or it expires.
 func (s *session) waitRequest(client *api.Client, org, id string) (api.PersonRequest, error) {
 	for {
 		p, err := api.Call(s.ctx, client, endpoints.GetPersonRequest, org, id)
@@ -91,9 +79,6 @@ func (s *session) waitRequest(client *api.Client, org, id string) (api.PersonReq
 	}
 }
 
-// awaitPerson follows a change the API kept for a person: off a terminal it answers
-// NEEDS_HUMAN with the page, exit 2; on one it says so and waits for the person, answering
-// the approved request, whose result is the change's own answer.
 func (s *session) awaitPerson(client *api.Client, org string, p *api.PersonRequest) (api.PersonRequest, error) {
 	if !s.env.IsTerminal || p.AskedOf == apitypes.AskedOfOwners {
 		return *p, askedPerson(*p)
@@ -103,7 +88,6 @@ func (s *session) awaitPerson(client *api.Client, org string, p *api.PersonReque
 	return s.waitRequest(client, org, p.ID)
 }
 
-// resultInto reads an approved request's result as the change's own answer.
 func resultInto(p api.PersonRequest, out any) error {
 	if len(p.Result) == 0 {
 		return nil

@@ -12,8 +12,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// W011 covers whisk dev's folder: a tracked file under .whisk/dev/ is an error, an ignored
-// one is not, and --fix adds the ignore line and reports the git rm.
 func TestW011WhiskDev(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -55,8 +53,6 @@ func TestW011WhiskDev(t *testing.T) {
 	}
 }
 
-// End to end without a repository: whisk dev's folder, not ignored, fails doctor; --fix
-// ignores it and the finding goes away.
 func TestW011WhiskDevFix(t *testing.T) {
 	files := with(passing, map[string]string{".whisk/dev/secrets.env": "API_KEY=value\n"})
 	if rep := runDoctor(t, files, false); !has(rep, "W011") {
@@ -112,8 +108,6 @@ func TestW006BindingAgainstRemote(t *testing.T) {
 	}
 }
 
-// Through Run with a real repository: the remote is read from git and the platform is asked
-// only when the committed binding and a remote both exist.
 func TestW006Run(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")

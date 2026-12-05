@@ -51,8 +51,6 @@ func write(t *testing.T, root, rel, content string) {
 
 const elf = "\x7fELF\x02\x01\x01\x00\x00\x00binary"
 
-// A binary the template builds in place is output, not source: its own .gitignore says so, and
-// the embedded copy is what a fresh clone holds.
 func TestReadLeavesOutWhatTheTemplateIgnores(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, ".gitignore", "/whisk-go\n.whisk/dev/\n")
@@ -74,8 +72,6 @@ func TestReadLeavesOutWhatTheTemplateIgnores(t *testing.T) {
 	}
 }
 
-// A binary nobody ignored would be embedded in every whisk binary, so reading refuses it and
-// names it rather than carrying it silently.
 func TestReadRefusesABinaryNobodyIgnored(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "main.go", "package main\n")

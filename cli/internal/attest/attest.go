@@ -1,7 +1,3 @@
-// Package attest writes what a CLI release says about itself beside its programs (CLI.md §2):
-// a CycloneDX software bill of materials of the Go modules in every program, and SLSA build
-// provenance naming every file of the release, signed with the CLI release key as a DSSE
-// envelope. Both are listed in the signed SHA256SUMS too.
 package attest
 
 import (
@@ -19,17 +15,13 @@ import (
 	"time"
 )
 
-// The names the release gives the two files.
 const (
 	SBOMName       = "sbom.cdx.json"
 	ProvenanceName = "provenance.intoto.jsonl"
 )
 
-// SourceRepo is the public repository a CLI release is published from, which holds a tag of
-// each version.
 const SourceRepo = "https://github.com/Whisk-Hosting/cli"
 
-// component is one CycloneDX component.
 type component struct {
 	Type       string     `json:"type"`
 	BOMRef     string     `json:"bom-ref,omitempty"`
@@ -44,9 +36,6 @@ type property struct {
 	Value string `json:"value"`
 }
 
-// SBOM is the CycloneDX 1.6 document of a release: the whisk CLI at version, and every module
-// any of its programs links, by the build information Go embeds in each, with the Go toolchain
-// that built them. The same release always gives the same bytes.
 func SBOM(version string, released int64, infos []*debug.BuildInfo) ([]byte, error) {
 	if len(infos) == 0 {
 		return nil, errors.New("no program's build information to list")
@@ -93,7 +82,6 @@ func SBOM(version string, released int64, infos []*debug.BuildInfo) ([]byte, err
 	return json.MarshalIndent(doc, "", "  ")
 }
 
-// uuidOf formats 16 bytes as a version 5 style UUID.
 func uuidOf(b []byte) string {
 	u := slices.Clone(b)
 	u[6] = u[6]&0x0f | 0x50
@@ -102,9 +90,6 @@ func uuidOf(b []byte) string {
 	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
 }
 
-// Statement is the in-toto statement of a release's SLSA v1 provenance: each file (name to its
-// SHA-256, hex) as a subject, built from the public repository's tag of version with goVersion
-// on Whisk's own builder, finished at released.
 func Statement(version string, released int64, goVersion string, files map[string]string) ([]byte, error) {
 	if len(files) == 0 {
 		return nil, errors.New("no file to attest")
@@ -147,10 +132,8 @@ func Statement(version string, released int64, goVersion string, files map[strin
 	return json.Marshal(st)
 }
 
-// PayloadType is the DSSE payload type of an in-toto statement.
 const PayloadType = "application/vnd.in-toto+json"
 
-// pae is DSSE's pre-authentication encoding, the bytes a signature covers.
 func pae(payloadType string, payload []byte) []byte {
 	return []byte("DSSEv1 " + strconv.Itoa(len(payloadType)) + " " + payloadType + " " + strconv.Itoa(len(payload)) + " " + string(payload))
 }
@@ -166,16 +149,12 @@ type signature struct {
 	Sig   string `json:"sig"`
 }
 
-// KeyID names a release public key (base64, as release_pubkey.go holds it) in an envelope: the
-// SHA-256 of its raw bytes, hex.
 func KeyID(publicB64 string) string {
 	raw, _ := base64.StdEncoding.DecodeString(strings.TrimSpace(publicB64))
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
 }
 
-// Envelope signs statement with the release key (base64 of the Ed25519 private key, as
-// WHISK_RELEASE_KEY holds it) as one line of DSSE JSON.
 func Envelope(statement []byte, privateB64 string) ([]byte, error) {
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(privateB64))
 	if err != nil || len(raw) != ed25519.PrivateKeySize {
@@ -190,7 +169,6 @@ func Envelope(statement []byte, privateB64 string) ([]byte, error) {
 	return append(out, '\n'), err
 }
 
-// Open checks an envelope's signature by the release public key and answers its statement.
 func Open(env []byte, publicB64 string) ([]byte, error) {
 	var e envelope
 	if err := json.Unmarshal(env, &e); err != nil {

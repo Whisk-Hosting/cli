@@ -7,8 +7,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Detection reads file names and manifests from the repository; with naughty ones it answers
-// only the values it documents.
 func TestNaughtyDetect(t *testing.T) {
 	migrates := map[string]bool{"": true, "npm run migrate": true, "npx prisma migrate deploy": true, "npx drizzle-kit migrate": true, "alembic upgrade head": true, "python manage.py migrate": true}
 	langs := map[Lang]bool{JS: true, PY: true, GO: true}

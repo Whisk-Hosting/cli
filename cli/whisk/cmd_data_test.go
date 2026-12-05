@@ -12,9 +12,8 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// dataAPI is the control plane for the data, customer, token and run commands.
 type dataState struct {
-	bodies  map[string][]map[string]any // "METHOD path" → bodies received
+	bodies  map[string][]map[string]any
 	deleted []string
 }
 
@@ -285,7 +284,6 @@ func TestDBAndRestore(t *testing.T) {
 		t.Fatalf("restore on a plan without it: %+v", r)
 	}
 
-	// --before names a deploy instead of a moment, and is never sent with one.
 	sent := len(st.bodies["POST /v1/orgs/acme/apps/crm/restore"])
 	r = runRemote(t, dir, srv.URL, nil, "restore", "--at", "2026-09-07T14:13:00Z", "--before", "d1", "--json")
 	if r.Code != 1 || errCode(r) != "INVALID_REQUEST" || len(st.bodies["POST /v1/orgs/acme/apps/crm/restore"]) != sent {
@@ -376,7 +374,6 @@ func TestTokensRuns(t *testing.T) {
 	if r.Code != 0 || len(r.JSON["runs"].([]any)) != 1 {
 		t.Fatalf("runs list: %+v", r)
 	}
-	// The function may be named as the one argument, the shape "the last runs of X" takes.
 	r = runRemote(t, dir, srv.URL, nil, "runs", "list", "nightly", "--status", "parked", "--since", "6h", "--json")
 	if r.Code != 0 || len(r.JSON["runs"].([]any)) != 1 {
 		t.Fatalf("runs list <function>: %+v", r)
@@ -396,8 +393,6 @@ func TestTokensRuns(t *testing.T) {
 
 }
 
-// whisk cron run starts one run of a cron function now and says how to follow it; the API's
-// refusals reach the agent as they are (CLI.md §5.8).
 func TestCronRun(t *testing.T) {
 	st := &dataState{}
 	srv := dataAPI(t, st)
@@ -440,7 +435,6 @@ func TestCronRun(t *testing.T) {
 	}
 }
 
-// A run says what started it, and a listing marks one started by hand.
 func TestRunTriggerAndWhy(t *testing.T) {
 	for _, tc := range []struct {
 		run     api.Run

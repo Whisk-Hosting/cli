@@ -17,7 +17,6 @@ import (
 	"github.com/whisk-run/cli/internal/safefile"
 )
 
-// exportFileName is where an export lands by default: named for the day, in UTC, it was made.
 func exportFileName(exportedAt time.Time) string {
 	if exportedAt.IsZero() {
 		return "whisk-account-export.json"
@@ -25,9 +24,6 @@ func exportFileName(exportedAt time.Time) string {
 	return "whisk-account-" + exportedAt.UTC().Format(time.DateOnly) + ".json"
 }
 
-// accountCmd is the person's own account (CLI.md §5.1): a copy of their data, and deleting it.
-// Both need the token whisk login made on this computer; the platform refuses a CI token, an
-// agent identity and a read-only token.
 func accountCmd(s *session) *cobra.Command {
 	account := &cobra.Command{Use: "account", Short: "Your own account: download your data, or delete it"}
 
@@ -57,7 +53,6 @@ func accountCmd(s *session) *cobra.Command {
 				return err
 			}
 			pretty.WriteByte('\n')
-			// The file holds where you signed in from, so only you may read it.
 			if err := safefile.WriteFile(path, pretty.Bytes(), 0o600); err != nil {
 				return output.New("INVALID_REQUEST", "Could not write "+path+": "+err.Error()+".", "Pass --out with a file in a folder you can write to.", nil)
 			}

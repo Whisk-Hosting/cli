@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 )
 
-// recorder answers every request with status and body and keeps what it was sent.
 type recorder struct {
 	status int
 	body   string
@@ -28,14 +27,10 @@ func (r *recorder) serve(t *testing.T) *Client {
 	}))
 	t.Cleanup(srv.Close)
 	c := New(srv.URL, "whsk_agent_x", "claude", "test")
-	// A retried answer (502, 503, 504) is tried again at once: retryWait's table test holds the
-	// waits.
 	c.Sleep = func(context.Context, time.Duration) error { return nil }
 	return c
 }
 
-// A mutating call carries an Idempotency-Key so a retry is not done twice; a read and a poll
-// (whose first answer must not be replayed) carry none.
 func TestIdempotencyKeyOnlyOnMutations(t *testing.T) {
 	cases := []struct {
 		method, path string
@@ -71,8 +66,6 @@ func TestIdempotencyKeyOnlyOnMutations(t *testing.T) {
 	}
 }
 
-// Every status from 300 up is an error with a stable code: the platform's own error object when
-// it sent one, else INVALID_REQUEST below 500 and PLATFORM_UNAVAILABLE from 500.
 func TestStatusesAndErrorCodes(t *testing.T) {
 	cases := []struct {
 		status int
@@ -100,8 +93,6 @@ func TestStatusesAndErrorCodes(t *testing.T) {
 	}
 }
 
-// A body without the error object is quoted in the message, cut at 200 bytes on a character
-// boundary.
 func TestErrorMessageIsCut(t *testing.T) {
 	cases := map[string]string{
 		strings.Repeat("a", 200):        "HTTP 500: " + strings.Repeat("a", 200),
@@ -116,7 +107,6 @@ func TestErrorMessageIsCut(t *testing.T) {
 	}
 }
 
-// A page asks for its limit and cursor, joined to a path that may already carry a query.
 func TestGetPageQuery(t *testing.T) {
 	cases := []struct {
 		path, cursor string
@@ -140,7 +130,6 @@ func TestGetPageQuery(t *testing.T) {
 	}
 }
 
-// A stream that answers 300 or more is an error, not a body to read.
 func TestStreamStatus(t *testing.T) {
 	for status, ok := range map[int]bool{200: true, 299: true, 300: false, 404: false} {
 		rec := &recorder{status: status, body: "x"}

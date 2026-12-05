@@ -4,11 +4,6 @@ import (
 	"fmt"
 )
 
-// The app's listing (doctor-rules.md W160, W161, CONTRACT.md §3.4): the business's home lists the
-// app by its title, description and category. The platform knows the business's categories and
-// what an owner set, so both rules need the directory bound and the platform asked.
-
-// listingSkipped is why a listing rule could not run, or "".
 func listingSkipped(r Repo, c Context) string {
 	switch {
 	case c.Validation != nil && c.Validation.Listing != nil:
@@ -21,8 +16,6 @@ func listingSkipped(r Repo, c Context) string {
 	return "the platform was not asked, so the business's categories are unknown"
 }
 
-// w160: whisk.yaml leaves out the title, the description or the category. The message names the
-// business's categories, so the agent reuses one.
 func w160(r Repo, c Context) outcome {
 	if why := listingSkipped(r, c); why != "" {
 		return skip("W160", why)
@@ -47,7 +40,6 @@ func w160(r Repo, c Context) outcome {
 	return one("W160", manifestFile, yamlLine(r.ManifestNode, "/name"), msg)
 }
 
-// w161: an owner changed the listing on the home, so whisk.yaml no longer says what people see.
 func w161(r Repo, c Context) outcome {
 	if why := listingSkipped(r, c); why != "" {
 		return skip("W161", why)
@@ -79,7 +71,6 @@ func owned(list []string, name string) bool {
 	return false
 }
 
-// quoted joins names in quotes as a sentence does: "a", "a" and "b".
 func quoted(names []string) string {
 	q := make([]string, len(names))
 	for i, n := range names {

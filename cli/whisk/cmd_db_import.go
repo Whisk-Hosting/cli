@@ -11,12 +11,8 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// dumpMagic is how every pg_dump custom-format archive starts.
 const dumpMagic = "PGDMP"
 
-// dbImportCmd loads a dump of the database an app is moving from (CLI.md §5.9, CONTROL-PLANE.md
-// §6.18 "db import"): the file is uploaded over HTTPS with this token and loaded by a restore,
-// beside the live database or swapped in.
 func dbImportCmd(s *session) *cobra.Command {
 	var swap, wait bool
 	c := &cobra.Command{
@@ -81,8 +77,6 @@ failed; whisk restore show <id> reads it later.`,
 	return c
 }
 
-// openDump opens the file and checks it is a pg_dump custom-format archive, before anything is
-// uploaded.
 func openDump(path string) (*os.File, int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -110,7 +104,6 @@ func openDump(path string) (*os.File, int64, error) {
 	return f, info.Size(), nil
 }
 
-// uploadProgress prints how much of the dump has gone, every tenth of it, on log.
 func uploadProgress(log io.Writer, size int64, quiet bool) func(int64) {
 	next := int64(0)
 	return func(sent int64) {

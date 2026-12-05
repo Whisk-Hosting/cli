@@ -7,9 +7,6 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// whisk dev's Valkey makes room the way the app's cache on Whisk does (kv_evict, SKILL.md §9),
-// so a queue library that warns about eviction warns here first, and changing it makes a new
-// compose file.
 func TestDevCacheHasTheAppsEvictionPolicy(t *testing.T) {
 	ports := Ports{Postgres: 1, PgBouncer: 2, Inngest: 3, Valkey: 4, Storage: 5, Console: 6}
 	cases := []struct {

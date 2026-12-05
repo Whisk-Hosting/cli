@@ -14,11 +14,8 @@ import (
 
 var reNaughtyInterpolation = regexp.MustCompile(`\$[^$]|\$$`)
 
-// composeUnescape reads a value as Compose does after YAML: "$$" is a literal "$".
 func composeUnescape(s string) string { return strings.ReplaceAll(s, "$$", "$") }
 
-// A queue endpoint the manifest accepts reaches the dev server's command exactly: YAML keeps it
-// one argument and Compose interpolates nothing in it.
 func TestNaughtyCompose(t *testing.T) {
 	ports := Ports{Postgres: 1, PgBouncer: 2, Inngest: 3, Valkey: 4, Storage: 5, Console: 6}
 	for _, s := range naughty.Strings() {
@@ -50,7 +47,6 @@ func TestNaughtyCompose(t *testing.T) {
 	}
 }
 
-// Only verified deliveries not yet seen are forwarded, each once, oldest first.
 func TestNaughtyDeliveries(t *testing.T) {
 	var list []Delivery
 	seen := map[string]bool{}

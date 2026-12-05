@@ -7,8 +7,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// SHA256SUMS and its stamp come from the download server; whatever they hold, parsing answers
-// names and digests of the documented shape, and a stamp renders and parses back.
 func TestNaughtySums(t *testing.T) {
 	kp, err := GenerateKey()
 	if err != nil {

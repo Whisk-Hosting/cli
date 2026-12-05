@@ -23,7 +23,6 @@ type stringError string
 
 func (e stringError) Error() string { return string(e) }
 
-// missFor runs args through the real command tree, as Run does, and answers the report.
 func missFor(t *testing.T, args ...string) (apitypes.CLIMiss, bool) {
 	t.Helper()
 	s := &session{ctx: context.Background(), env: Env{Getenv: func(string) string { return "" }, Stdout: io.Discard, Stderr: io.Discard, Stdin: strings.NewReader("")}}
@@ -32,8 +31,6 @@ func missFor(t *testing.T, args ...string) (apitypes.CLIMiss, bool) {
 	root.SetArgs(args)
 	root.SetOut(io.Discard)
 	root.SetErr(io.Discard)
-	// prepare must not run: these all fail before it, and anything that got that far is
-	// a command's own error.
 	root.PersistentPreRunE = func(*cobra.Command, []string) error { return errStopHere }
 	var helped []string
 	help := root.HelpFunc()
@@ -82,7 +79,6 @@ func TestMissOf(t *testing.T) {
 	}
 }
 
-// Asking a grouping command for its help, or naming none, is not a miss.
 func TestHelpIsNotAMiss(t *testing.T) {
 	root := newRoot(&session{})
 	for _, args := range [][]string{nil, {"secrets"}, {"secrets", "--help"}, {"secrets", "-h"}, {"secrets", "--org", "acme"}} {
@@ -92,14 +88,12 @@ func TestHelpIsNotAMiss(t *testing.T) {
 	}
 }
 
-// A command's own error is not a miss.
 func TestCommandErrorsAreNotMisses(t *testing.T) {
 	if _, ok := missOf(errStopHere, newRoot(&session{}), []string{"status"}); ok {
 		t.Error("a command's error was reported")
 	}
 }
 
-// Arguments a command's Args refuses are a miss of kind args, counted and never sent.
 func TestWrongArgumentsAreAMiss(t *testing.T) {
 	s := &session{ctx: context.Background()}
 	root := newRoot(s)
@@ -169,8 +163,6 @@ func TestReportsOff(t *testing.T) {
 	}
 }
 
-// The binary sends one report per failed command line to the API it is pointed at, with no
-// value from it, and sends none when turned off or when driven as a library.
 func TestRunReportsAMiss(t *testing.T) {
 	var mu sync.Mutex
 	var got []apitypes.CLIMiss

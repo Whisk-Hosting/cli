@@ -17,17 +17,13 @@ import (
 	"github.com/whisk-run/contract/run"
 )
 
-// transcodeWindow bounds one ffmpeg or ffprobe run on this computer: a long video at 1080p on
-// a slow one.
 const transcodeWindow = 6 * time.Hour
 
-// isMediaType is whether a file of this type is video or sound, which --transcode-locally makes copies of.
 func isMediaType(contentType string) bool {
 	ct := strings.ToLower(strings.TrimSpace(contentType))
 	return strings.HasPrefix(ct, "video/") || strings.HasPrefix(ct, "audio/")
 }
 
-// copyNames are the names of a file's copies in mediaplan.Files' order.
 func copyNames(copies map[string]string) []string {
 	var out []string
 	for _, n := range mediaplan.Files() {
@@ -38,10 +34,6 @@ func copyNames(copies map[string]string) []string {
 	return out
 }
 
-// transcodeHere makes the copies Whisk would make of a video or sound file, on this computer,
-// with the FFmpeg installed here and the same plan Whisk's servers run (contract/mediaplan), into
-// a new folder under tmp. It answers each copy's path by name and the folder, for the caller to
-// remove once the copies are sent.
 func transcodeHere(ctx context.Context, f uploadFile, tmp string, log io.Writer) (map[string]string, string, error) {
 	ffmpeg, ffprobe, err := ffmpegHere()
 	if err != nil {
@@ -87,7 +79,6 @@ func transcodeHere(ctx context.Context, f uploadFile, tmp string, log io.Writer)
 	return copies, dir, nil
 }
 
-// ffmpegHere finds ffmpeg and ffprobe on this computer's PATH.
 func ffmpegHere() (string, string, error) {
 	var found []string
 	for _, name := range []string{"ffmpeg", "ffprobe"} {
@@ -101,7 +92,6 @@ func ffmpegHere() (string, string, error) {
 	return found[0], found[1], nil
 }
 
-// ffmpegSaid is the last line FFmpeg wrote, or the error when it wrote nothing.
 func ffmpegSaid(out []byte, err error) string {
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {
@@ -110,8 +100,6 @@ func ffmpegSaid(out []byte, err error) string {
 	return err.Error()
 }
 
-// sendCopies posts each copy the authorisation has a form for, before the file itself, so the
-// copies are there when Whisk checks them.
 func sendCopies(s *session, client *api.Client, auth api.UploadAuthorisation, f uploadFile, log io.Writer) error {
 	for _, name := range copyNames(f.copies) {
 		form, ok := auth.Copies[name]

@@ -15,7 +15,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// githubStatusText is a link's status in plain words.
 func githubStatusText(l api.GitHubLink) string {
 	if l.Status == "broken" {
 		if l.Problem == "" {
@@ -26,7 +25,6 @@ func githubStatusText(l api.GitHubLink) string {
 	return "copying both ways"
 }
 
-// githubBranchText is a branch's state in plain words.
 func githubBranchText(state string) string {
 	switch state {
 	case "in_sync":
@@ -39,14 +37,11 @@ func githubBranchText(state string) string {
 	return orDash(state)
 }
 
-// GitHub's own rules for the two words: an account is letters, digits and hyphens, a
-// repository letters, digits, '.', '_' and '-'.
 var (
 	reGitHubOwner = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}$`)
 	reGitHubName  = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}$`)
 )
 
-// normalizeRepo accepts owner/name, a GitHub URL or a clone URL, and answers owner/name.
 func normalizeRepo(v string) (string, bool) {
 	r := strings.TrimSpace(v)
 	r = strings.TrimSuffix(strings.TrimSuffix(r, "/"), ".git")
@@ -60,13 +55,11 @@ func normalizeRepo(v string) (string, bool) {
 	return owner + "/" + name, true
 }
 
-// isNotFound reports whether the platform answered NOT_FOUND.
 func isNotFound(err error) bool {
 	var e *api.Error
 	return errors.As(err, &e) && e.Code == "NOT_FOUND"
 }
 
-// printGitHubLink is the human view of a link: where it is, whether it works, each branch.
 func printGitHubLink(p output.Printer, w io.Writer, app string, l api.GitHubLink) {
 	fmt.Fprintf(w, "%s is copied to GitHub at %s (%s).\n", app, l.Repo, l.HTMLURL)
 	fmt.Fprintf(w, "Status: %s\n", githubStatusText(l))
@@ -90,7 +83,6 @@ func printGitHubLink(p output.Printer, w io.Writer, app string, l api.GitHubLink
 	}
 }
 
-// githubCmd is the app's optional copy on GitHub (CLI.md §5.7, CONTROL-PLANE.md §6.26).
 func githubCmd(s *session) *cobra.Command {
 	statusRun := func(cmd *cobra.Command, args []string) error {
 		client, org, app, err := s.appClient()

@@ -266,7 +266,6 @@ func manyWorkers(n int) string {
 	return b.String()
 }
 
-// Clean leaves nothing a YAML comment line cannot hold, and nothing that would end it early.
 func TestClean(t *testing.T) {
 	cases := map[string]string{
 		"plain words":            "plain words",

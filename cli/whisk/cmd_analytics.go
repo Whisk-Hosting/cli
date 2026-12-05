@@ -12,8 +12,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// readingFlags are the flags that choose a reading of the analytics: the period, or from and to,
-// and the zone days start in.
 func readingFlags(c *cobra.Command, q *api.AnalyticsQuery) {
 	c.Flags().StringVar(&q.Period, "period", "", "the period: 24h, 7d, 30d or 90d (default 7d)")
 	c.Flags().StringVar(&q.From, "from", "", "start at a date, 2026-11-01, or a time, 2026-11-01T09:00:00Z, in place of --period")
@@ -21,15 +19,12 @@ func readingFlags(c *cobra.Command, q *api.AnalyticsQuery) {
 	c.Flags().StringVar(&q.TZ, "tz", "", "the time zone dates and days are in, such as America/New_York (default UTC)")
 }
 
-// filterFlags are the flags that narrow a reading to some of its visits.
 func filterFlags(c *cobra.Command, q *api.AnalyticsQuery) {
 	c.Flags().StringVar(&q.Source, "source", "", "only visits from this site, such as google.com (a comma means any of)")
 	c.Flags().StringVar(&q.Page, "page", "", "only visits that viewed this page, such as /pricing")
 	c.Flags().StringVar(&q.Event, "event", "", "only visits that sent this event, such as signup")
 }
 
-// analyticsCmd is the app's visits (CLI.md §5): the numbers over a period and the top pages,
-// sources and events, from the pages that load /.whisk/analytics.js.
 func analyticsCmd(s *session) *cobra.Command {
 	var q api.AnalyticsQuery
 	c := &cobra.Command{
@@ -91,8 +86,6 @@ of them did. whisk open analytics opens the full analytics in the dashboard.`,
 	return c
 }
 
-// printAnalytics is a reading's tables: the numbers, then a breakdown or the top pages, sources
-// and events and the crawlers.
 func printAnalytics(s *session, w io.Writer, a api.AppAnalytics) {
 	if a.By == "" {
 		defer printCrawlers(s, w, a.Crawlers)
@@ -137,11 +130,8 @@ func printAnalytics(s *session, w io.Writer, a api.AppAnalytics) {
 	}
 }
 
-// unreferred names the source row of the visitors no other site sent: typed in, bookmarked, or,
-// under --page, reaching that page from the app's own pages.
 const unreferred = "(direct or own pages)"
 
-// noVisits is what an empty reading says: why it may be empty.
 func noVisits(f api.AnalyticsFilters) string {
 	if f.Source != "" || f.Page != "" || f.Event != "" {
 		return "No visits in that period match the filters."
@@ -149,8 +139,6 @@ func noVisits(f api.AnalyticsFilters) string {
 	return "No visits in that period. Pages are counted once they load <script defer src=\"/.whisk/analytics.js\"></script>."
 }
 
-// breakdownTable is a breakdown's header and rows: views and visitors for a breakdown by time, a
-// count for the rest.
 func breakdownTable(by string, rows []api.AnalyticsRow) ([]string, [][]string) {
 	out := make([][]string, len(rows))
 	if by == "hour" || by == "day" || by == "month" {
@@ -172,7 +160,6 @@ func breakdownTable(by string, rows []api.AnalyticsRow) ([]string, [][]string) {
 	return []string{strings.ToUpper(strings.ReplaceAll(by, "-", " ")), "COUNT"}, out
 }
 
-// visitorsCmd is the app's visitors one by one (CLI.md §5).
 func visitorsCmd(s *session) *cobra.Command {
 	var q api.AnalyticsQuery
 	var cursor string
@@ -222,7 +209,6 @@ as they do for whisk analytics. whisk analytics visitor <id> shows what one of t
 	return c
 }
 
-// place is a visitor's country and city as one.
 func place(country, city string) string {
 	if city == "" {
 		return country
@@ -233,7 +219,6 @@ func place(country, city string) string {
 	return city + ", " + country
 }
 
-// visitorCmd is what one visitor did (CLI.md §5).
 func visitorCmd(s *session) *cobra.Command {
 	var q api.AnalyticsQuery
 	c := &cobra.Command{
@@ -269,7 +254,6 @@ from whisk analytics visitors. At most the latest 500 steps are listed.`,
 	return c
 }
 
-// stepRows are a visitor's steps as a table, each visit numbered from 1 in order.
 func stepRows(steps []api.AnalyticsStep) [][]string {
 	visits := map[string]int{}
 	rows := make([][]string, len(steps))
@@ -290,13 +274,11 @@ func stepRows(steps []api.AnalyticsStep) [][]string {
 	return rows
 }
 
-// crawlerKinds are the API's crawler kinds as the table shows them.
 var crawlerKinds = map[string]string{
 	"search": "search engine", "ai_assistant": "AI assistant", "ai_crawler": "AI crawler",
 	"preview": "link preview", "seo": "SEO tool", "other": "other",
 }
 
-// printCrawlers is the robots that asked for the app's pages, which no visit count includes.
 func printCrawlers(s *session, w io.Writer, crawlers []api.AnalyticsCrawler) {
 	if len(crawlers) == 0 {
 		return
@@ -309,7 +291,6 @@ func printCrawlers(s *session, w io.Writer, crawlers []api.AnalyticsCrawler) {
 	s.printer.Table(w, []string{"CRAWLER", "KIND", "REQUESTS"}, rows)
 }
 
-// visitLength is an average visit's length: 42s, 2m, 1m 35s.
 func visitLength(seconds int) string {
 	if seconds < 60 {
 		return strconv.Itoa(max(seconds, 0)) + "s"

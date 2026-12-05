@@ -88,13 +88,11 @@ func TestAnalyticsCrawlers(t *testing.T) {
 		t.Fatalf("none: %+v", r)
 	}
 
-	// One crawler's view is its own row, not the whole table.
 	r = runRemote(t, dir, srv.URL, nil, "analytics", "crawlers", "--crawler", "Googlebot")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "Googlebot") || strings.Contains(r.Stdout, "GPTBot") || !strings.Contains(r.Stdout, "Pages, answers and journeys of Googlebot:") {
 		t.Fatalf("one crawler:\n%s", r.Stdout)
 	}
 
-	// The pages that got the 5xx answers.
 	r = runRemote(t, dir, srv.URL, nil, "analytics", "crawlers", "--status", "5xx")
 	for _, want := range []string{"Crawler requests answered 5xx:", "/software/submit", "502", "500"} {
 		if r.Code != 0 || !strings.Contains(r.Stdout, want) {

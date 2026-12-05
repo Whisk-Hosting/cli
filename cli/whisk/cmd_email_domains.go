@@ -14,8 +14,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// emailDomainName is a sending domain as a person typed it: trimmed, lower case, without a
-// leading @ or a trailing dot.
 func emailDomainName(raw string) string {
 	name := strings.TrimSpace(raw)
 	name = strings.TrimPrefix(name, "@")
@@ -23,8 +21,6 @@ func emailDomainName(raw string) string {
 	return strings.ToLower(strings.TrimSpace(name))
 }
 
-// findEmailDomain is the business's sending domain with exactly the name given, never a near
-// match: a business holds a name once, so the name alone picks the id to act on.
 func findEmailDomain(all []api.EmailDomain, name string) (api.EmailDomain, bool) {
 	want := emailDomainName(name)
 	for _, d := range all {
@@ -35,8 +31,6 @@ func findEmailDomain(all []api.EmailDomain, name string) (api.EmailDomain, bool)
 	return api.EmailDomain{}, false
 }
 
-// emailDomainRecords is the JSON form of the records a sending domain still needs: the API's
-// own list while the domain is pending, nothing once it is verified or paused.
 func emailDomainRecords(d api.EmailDomain) []map[string]string {
 	if d.Status != apitypes.EmailDomainPending {
 		return []map[string]string{}
@@ -51,8 +45,6 @@ func emailDomainRecords(d api.EmailDomain) []map[string]string {
 	return out
 }
 
-// emailDomainSays is the sentence a person reads for a sending domain that needs no records
-// published.
 func emailDomainSays(d api.EmailDomain) string {
 	who := "the business's apps send"
 	if d.App != "" {
@@ -88,13 +80,10 @@ func printEmailDomain(p output.Printer, w io.Writer, d api.EmailDomain) {
 	p.Table(w, []string{"TYPE", "HOST", "NAME", "VALUE"}, rows)
 }
 
-// emailDomainNotFound is the refusal for a name the business does not send from.
 func emailDomainNotFound(org, name, fix string) error {
 	return output.New("NOT_FOUND", fmt.Sprintf("%s is not a sending domain of %s.", name, org), fix, map[string]any{"domain": name})
 }
 
-// emailDomainsCmd is whisk email domains: the business's own sending domains, the same ones its
-// dashboard shows under Settings, Email (CONTROL-PLANE.md §6.12).
 func emailDomainsCmd(s *session) *cobra.Command {
 	domains := &cobra.Command{
 		Use:   "domains",
@@ -108,8 +97,6 @@ from address at it. Adding, verifying and removing need an owner or admin.`,
 	return domains
 }
 
-// emailDomainNamed is the business's sending domain with exactly the name given, read from the
-// list, or NOT_FOUND with fix.
 func (s *session) emailDomainNamed(client *api.Client, org, name, fix string) (api.EmailDomain, error) {
 	all, err := client.EmailDomains(s.ctx, org)
 	if err != nil {

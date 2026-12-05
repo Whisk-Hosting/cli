@@ -1,7 +1,3 @@
-// Package dbtunnel is whisk db connect's local end (CLI.md §5.9): a listener on 127.0.0.1 that
-// any Postgres tool reaches without TLS, each of whose connections it carries to the platform's
-// database proxy over TLS that checks the proxy's name. The tool's own sign-in, with the
-// read-only login's password, then crosses the tunnel unread.
 package dbtunnel
 
 import (
@@ -19,17 +15,13 @@ import (
 	"github.com/whisk-run/contract/run"
 )
 
-// Postgres's request codes a client may send before its startup message.
 const (
 	sslRequest = 80877103
 	gssRequest = 80877104
 )
 
-// maxStartup bounds the startup message a local client may send.
 const maxStartup = 10000
 
-// Local is the connection string a tool uses through the tunnel: the remote one's login and
-// database at addr, without TLS, which the tunnel adds.
 func Local(remote, addr string) (string, error) {
 	u, err := url.Parse(remote)
 	if err != nil {
@@ -40,7 +32,6 @@ func Local(remote, addr string) (string, error) {
 	return u.String(), nil
 }
 
-// Remote is the proxy's address and name in a connection string.
 func Remote(remote string) (addr, name string, err error) {
 	u, err := url.Parse(remote)
 	if err != nil {
@@ -56,8 +47,6 @@ func Remote(remote string) (addr, name string, err error) {
 	return net.JoinHostPort(u.Hostname(), port), u.Hostname(), nil
 }
 
-// Startup reads a local client's startup message, answering "no" to any request for TLS or
-// GSSAPI first, so the client goes on in the clear to the tunnel. It returns the message as sent.
 func Startup(conn io.ReadWriter) ([]byte, error) {
 	for range 3 {
 		head := make([]byte, 8)
@@ -84,21 +73,14 @@ func Startup(conn io.ReadWriter) ([]byte, error) {
 	return nil, errors.New("the client asked for encryption three times")
 }
 
-// Options are a tunnel's.
 type Options struct {
-	Listener net.Listener
-	// Proxy is the proxy's address, Name the name its certificate must carry.
+	Listener    net.Listener
 	Proxy, Name string
-	// Roots verifies the proxy's certificate; nil is the system's.
-	TLS *tls.Config
-	// Until closes the tunnel when the login stops working.
-	Until time.Time
-	// Opened is told of each connection carried, for the log.
-	Opened func(from string)
+	TLS         *tls.Config
+	Until       time.Time
+	Opened      func(from string)
 }
 
-// Serve carries the listener's connections until ctx ends or Until passes, and answers how many
-// it carried.
 func Serve(ctx context.Context, o Options) (int, error) {
 	ctx, cancel := context.WithDeadline(ctx, o.Until)
 	defer cancel()
@@ -135,7 +117,6 @@ func Serve(ctx context.Context, o Options) (int, error) {
 	}
 }
 
-// carry takes one local connection to the proxy.
 func carry(ctx context.Context, local net.Conn, o Options) error {
 	_ = local.SetDeadline(time.Now().Add(30 * time.Second))
 	startup, err := Startup(local)

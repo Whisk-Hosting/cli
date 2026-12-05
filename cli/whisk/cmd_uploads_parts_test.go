@@ -19,9 +19,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// partsAPI is the control plane and the store for an upload in parts, with parts of 4 bytes:
-// the store keeps each whole part a part URL is sent, fails the parts named in failing (once, or for
-// good when the count is negative), and joins the parts on complete.
 type partsAPI struct {
 	t         *testing.T
 	srv       *httptest.Server
@@ -29,8 +26,8 @@ type partsAPI struct {
 	stored    map[int][]byte
 	failing   map[int]int
 	puts      []int
-	active    int // store requests being handled
-	round     int // the run whose part URLs the store takes; a part sent to another run's URL is refused uncounted
+	active    int
+	round     int
 	authorise int
 	listed    int
 	joined    []byte
@@ -85,8 +82,6 @@ func newPartsAPI(t *testing.T) *partsAPI {
 		n, _ := strconv.Atoi(r.PathValue("n"))
 		b, err := io.ReadAll(r.Body)
 		if err != nil || int64(len(b)) != r.ContentLength {
-			// A part cut off mid-send, as when a run stops on another part, is not stored: the
-			// store keeps only whole parts.
 			http.Error(w, "<Error><Code>IncompleteBody</Code></Error>", 400)
 			return
 		}
@@ -123,8 +118,6 @@ func newPartsAPI(t *testing.T) *partsAPI {
 	return p
 }
 
-// settle waits until the store has handled every part a stopped run still had on the wire, so
-// a count taken next is not overtaken by a late part.
 func (p *partsAPI) settle() {
 	last := -1
 	for range 100 {
@@ -142,7 +135,6 @@ func (p *partsAPI) settle() {
 
 func (p *partsAPI) count() int { return int((p.size + 3) / 4) }
 
-// state is the parts answer: stored parts with their ETag, the rest with a URL.
 func (p *partsAPI) state() map[string]any {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -167,8 +159,6 @@ func smallParts(t *testing.T) {
 	t.Cleanup(func() { partsFrom, partRetry = oldFrom, oldRetry })
 }
 
-// TestUploadsAddInParts: a file larger than one part goes up in parts, a dropped part is sent
-// again, and the store joins them in order.
 func TestUploadsAddInParts(t *testing.T) {
 	smallParts(t)
 	p := newPartsAPI(t)
@@ -189,8 +179,6 @@ func TestUploadsAddInParts(t *testing.T) {
 	}
 }
 
-// TestUploadsAddCarriesOn: a run that stops on a part leaves the upload to carry on, and the
-// next run of the same command sends only the parts the store does not hold.
 func TestUploadsAddCarriesOn(t *testing.T) {
 	smallParts(t)
 	p := newPartsAPI(t)
@@ -206,8 +194,6 @@ func TestUploadsAddCarriesOn(t *testing.T) {
 	}
 	p.settle()
 	p.mu.Lock()
-	// A part of the stopped run can still reach the store after settling; the next run's URLs
-	// are new, so such a late part is refused and does not change the counts taken here.
 	p.round++
 	delete(p.failing, 3)
 	before := len(p.puts)
@@ -228,7 +214,6 @@ func TestUploadsAddCarriesOn(t *testing.T) {
 		t.Errorf("stderr: %q", r.Stderr)
 	}
 
-	// Done, the upload is forgotten: the same file again is a new upload.
 	runWithConfig(t, cfg, dir, p.srv.URL, "uploads", "add", "hero.mp4")
 	if p.authorise != 2 {
 		t.Errorf("a finished upload was carried on: authorised %d times", p.authorise)
@@ -252,7 +237,6 @@ func TestPartsStatePath(t *testing.T) {
 	}
 }
 
-// runWithConfig is runRemote keeping the CLI's configuration folder from one run to the next.
 func runWithConfig(t *testing.T, cfg, dir, apiURL string, args ...string) result {
 	t.Helper()
 	var out, errb bytes.Buffer

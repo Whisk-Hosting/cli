@@ -7,9 +7,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// missingKey reports whether a request the CLI sent should have carried an Idempotency-Key and
-// did not: every write does, except one to a no-replay route, which the platform would run again
-// whatever its key (api.NoReplay).
 func missingKey(r *http.Request) bool {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
 		return false

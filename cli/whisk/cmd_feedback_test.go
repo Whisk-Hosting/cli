@@ -14,8 +14,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// feedbackAPI answers POST /v1/feedback, refusing a stale token as the platform would, and the
-// sender's own reads. It records what was sent.
 func feedbackAPI(t *testing.T) (*httptest.Server, func() []recordedFeedback) {
 	var mu sync.Mutex
 	var got []recordedFeedback
@@ -100,15 +98,12 @@ func TestFeedbackSendsWithContext(t *testing.T) {
 		t.Errorf("context %v", in.Context)
 	}
 
-	// The send subcommand is the same thing, which is what an MCP client calls.
 	r = runCLI(t, dir, env, &memStore{m: map[string]config.Credential{}}, "feedback", "send", "doctor explained the port rule well", "--kind", "praise")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "Thank you") || !strings.Contains(r.Stdout, "01FB") || !strings.Contains(r.Stdout, "1 value that looked like credentials was masked") {
 		t.Fatalf("feedback send: %+v", r)
 	}
 }
 
-// Feedback matters most when login is what failed: with no token, or a token the platform
-// refuses, it is sent anonymously.
 func TestFeedbackWithoutAWorkingLogin(t *testing.T) {
 	srv, sent := feedbackAPI(t)
 	defer srv.Close()
@@ -136,7 +131,6 @@ func TestFeedbackNeedsAMessage(t *testing.T) {
 	}
 }
 
-// An agent lists its own feedback and its org's, with where each stands and the team's note.
 func TestFeedbackListOwn(t *testing.T) {
 	srv, _ := feedbackAPI(t)
 	defer srv.Close()
@@ -156,8 +150,6 @@ func TestFeedbackListOwn(t *testing.T) {
 	}
 }
 
-// show reads one piece; one sent without signing in is found by its id without a token, and an
-// expired token falls back to that.
 func TestFeedbackShow(t *testing.T) {
 	srv, _ := feedbackAPI(t)
 	defer srv.Close()

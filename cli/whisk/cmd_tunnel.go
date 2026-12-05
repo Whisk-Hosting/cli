@@ -18,7 +18,6 @@ import (
 	"github.com/whisk-run/contract/run/runhttp"
 )
 
-// tunnelCmd forwards a provider's webhooks to the app running on this machine (CLI.md §5.10).
 func tunnelCmd(s *session) *cobra.Command {
 	var port int
 	var minutes int
@@ -88,7 +87,6 @@ changes.`,
 	return c
 }
 
-// deliveries is the stored events as the tunnel reads them.
 func deliveries(events []api.WebhookEvent) []dev.Delivery {
 	out := make([]dev.Delivery, 0, len(events))
 	for _, e := range events {

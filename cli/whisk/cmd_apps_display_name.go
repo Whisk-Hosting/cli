@@ -11,11 +11,8 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// MaxDisplayName is the longest display name the platform keeps (CONTROL-PLANE.md §4.6).
 const MaxDisplayName = 60
 
-// displayNameCmd sets the name an app is shown by: in the dashboard, and on its customers'
-// sign-in pages and emails (CLI.md §5.2, CONTROL-PLANE.md §4.6). Its address stays as it is.
 func displayNameCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "display-name <name>",
@@ -46,7 +43,6 @@ func displayNameCmd(s *session) *cobra.Command {
 	}
 }
 
-// displayNameProblem says what is wrong with a display name, "" when nothing is.
 func displayNameProblem(name string) string {
 	switch {
 	case name == "":

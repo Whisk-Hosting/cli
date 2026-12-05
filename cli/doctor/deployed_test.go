@@ -8,8 +8,6 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// What the deployed app runs: folders the build never ships, and folders for working on the app
-// that nothing the deploy runs names or imports, are left out of the code the rules read.
 func TestUndeployedFolders(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -59,8 +57,6 @@ func TestUndeployedFolders(t *testing.T) {
 	}
 }
 
-// The findings that came from code the deployed app never runs are gone, and the same code in
-// the app still warns.
 func TestUndeployedCodeIsNotRead(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -83,8 +79,6 @@ func TestUndeployedCodeIsNotRead(t *testing.T) {
 	}
 }
 
-// A timer in code that runs in the browser refreshes the page someone is looking at; only a
-// timer in server code is W023's.
 func TestBrowserTimers(t *testing.T) {
 	vite := map[string]string{
 		"ui/index.html":     "<!doctype html><div id=root></div><script type=\"module\" src=\"/src/main.tsx\"></script>\n",
@@ -111,7 +105,6 @@ func TestBrowserTimers(t *testing.T) {
 	}
 }
 
-// Schema changes in modules a migration imports run in the migrate step as the owner (W105).
 func TestMigrationImports(t *testing.T) {
 	restricted := passing["whisk.yaml"] + "database_role: restricted\nmigrate: \"node dist/migrate.js\"\n"
 	setup := passing["whisk.yaml"] + "database_role: restricted\nmigrate: \"node dist/setup.js\"\n"
@@ -157,8 +150,6 @@ func TestMigrationImports(t *testing.T) {
 	}
 }
 
-// A webhook route registered with a parameter, a built path or under a mounted prefix is found
-// (W050), and its file is the one W053 reads.
 func TestDynamicWebhookRoutes(t *testing.T) {
 	yaml := strings.Replace(passing["whisk.yaml"], "    handler: /hooks/stripe\n", "    handler: /hooks/stripe\n  - name: dialpad\n    preset: stripe\n    secret: STRIPE_WEBHOOK_SECRET\n    handler: /hooks/dialpad\n", 1)
 	cases := []struct {
@@ -187,7 +178,6 @@ func TestDynamicWebhookRoutes(t *testing.T) {
 	}
 }
 
-// A graph step named in code by a name built at runtime is found (W041).
 func TestBuiltStepNames(t *testing.T) {
 	cases := []struct {
 		lang  stack.Lang

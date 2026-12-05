@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/contract/supply"
 )
 
-// packagesCmd is whisk packages: the wait on new package versions that every deploy runs
-// (CONTROL-PLANE.md §6.28), run locally before a commit or in a repository's own checks.
 func packagesCmd(s *session) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "packages",

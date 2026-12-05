@@ -8,7 +8,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// A listing says why a run or deploy failed and whether it was Whisk's side.
 func TestWhyNamesWhoseSide(t *testing.T) {
 	platform := &werrors.Detail{Code: "PLATFORM_RUN_INTERRUPTED", Details: map[string]any{"fault": "platform"}}
 	app := &werrors.Detail{Code: "RUN_STEP_FAILED", Details: map[string]any{"fault": "app"}}

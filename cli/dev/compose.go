@@ -1,6 +1,3 @@
-// Package dev is `whisk dev`: the stub from the contract with Postgres, PgBouncer, the Inngest
-// dev server and, when the manifest asks, Valkey and object storage managed through Docker
-// Compose in .whisk/dev/. The shell runs docker and the stub.
 package dev
 
 import (
@@ -14,17 +11,15 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// Images pinned for the local stack.
 const (
 	imagePostgres  = "postgres:18-alpine"
-	imagePgvector  = "pgvector/pgvector:0.8.1-pg18" // Postgres with pgvector, for an app that names vector
+	imagePgvector  = "pgvector/pgvector:0.8.1-pg18"
 	imagePgBouncer = "edoburu/pgbouncer:v1.26.0-p0"
 	imageInngest   = "inngest/inngest:v1.46.0"
 	imageValkey    = "valkey/valkey:9.1.2-alpine"
 	imageStorage   = "rustfs/rustfs:1.0.1"
 )
 
-// Ports are the host ports the stack publishes on 127.0.0.1.
 type Ports struct {
 	Postgres  int
 	PgBouncer int
@@ -34,21 +29,17 @@ type Ports struct {
 	Console   int
 }
 
-// Plan is everything derived from the manifest and the chosen ports.
 type Plan struct {
-	Project     string // compose project name
-	Database    string // database name
-	Compose     string // the compose file
-	DatabaseURL string // through PgBouncer, what the app receives
-	DirectURL   string // straight to Postgres, for psql and migrations that need it
+	Project     string
+	Database    string
+	Compose     string
+	DatabaseURL string
+	DirectURL   string
 	InngestURL  string
-	ExtraEnv    []string // WHISK_KV_URL, WHISK_STORAGE_* when declared
+	ExtraEnv    []string
 	HostNetwork bool
 }
 
-// BuildPlan derives the local stack for a manifest. internalPort is the stub's internal
-// listener, which the dev server calls back; hostNetwork is true on Linux without Docker
-// Desktop, where a container reaches the host only through host networking.
 func BuildPlan(m manifest.Manifest, ports Ports, internalPort int, hostNetwork bool) Plan {
 	db := dbName(m.Name)
 	p := Plan{
@@ -78,8 +69,6 @@ func BuildPlan(m manifest.Manifest, ports Ports, internalPort int, hostNetwork b
 
 func dbName(app string) string { return strings.ReplaceAll(app, "-", "_") }
 
-// Hash identifies the inputs a compose file was generated from, so a changed manifest or
-// port set regenerates it and an unchanged one is reused while the stack runs.
 func Hash(m manifest.Manifest, ports Ports, internalPort int) string {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%v|%v|%v|%v|%v|%d", m.Name, m.KV, m.KeepsKVKeys(), m.Storage, m.Extensions, ports, internalPort)))
 	return hex.EncodeToString(sum[:8])
@@ -124,8 +113,6 @@ func composeYAML(m manifest.Manifest, ports Ports, internalPort int, hostNetwork
 		w(`    extra_hosts: ["host.docker.internal:host-gateway"]`)
 	}
 	if len(m.Extensions) > 0 {
-		// The app's extensions, made by the superuser before the app's migrations run, as Whisk
-		// makes them (SKILL.md §5).
 		w("  postgres-init:")
 		w("    image: %s", postgresImage(m))
 		w("    depends_on: {postgres: {condition: service_healthy}}")
@@ -135,8 +122,6 @@ func composeYAML(m manifest.Manifest, ports Ports, internalPort int, hostNetwork
 	if m.KV {
 		w("  valkey:")
 		w("    image: %s", imageValkey)
-		// The eviction policy the app's cache has on Whisk (kv_evict), so a queue library that
-		// warns about it does so here first.
 		w(`    command: ["valkey-server", "--maxmemory-policy", %q]`, kvPolicy(m))
 		w(`    ports: ["127.0.0.1:%d:6379"]`, ports.Valkey)
 		w(`    volumes: ["valkey:/data"]`)
@@ -148,8 +133,6 @@ func composeYAML(m manifest.Manifest, ports Ports, internalPort int, hostNetwork
 		w(`    ports: ["127.0.0.1:%d:9000", "127.0.0.1:%d:9001"]`, ports.Storage, ports.Console)
 		w(`    volumes: ["storage:/data"]`)
 		w(`    healthcheck: {test: ["CMD-SHELL", "curl -sf http://127.0.0.1:9000/health >/dev/null"], interval: 2s, timeout: 3s, retries: 30}`)
-		// The bucket, made with a signed PUT from the store's own image: 200 when made, 409 when
-		// it already exists.
 		w("  storage-init:")
 		w("    image: %s", imageStorage)
 		w("    depends_on: {storage: {condition: service_healthy}}")
@@ -167,8 +150,6 @@ func composeYAML(m manifest.Manifest, ports Ports, internalPort int, hostNetwork
 	return b.String()
 }
 
-// postgresImage is the local Postgres image: pgvector's when the app names vector, since the
-// official image has only contrib.
 func postgresImage(m manifest.Manifest) string {
 	if slices.Contains(m.Extensions, "vector") {
 		return imagePgvector
@@ -176,8 +157,6 @@ func postgresImage(m manifest.Manifest) string {
 	return imagePostgres
 }
 
-// extensionsSQL makes the app's extensions. The manifest allows only the names Whisk makes, so
-// each is a plain identifier.
 func extensionsSQL(names []string) string {
 	stmts := make([]string, len(names))
 	for i, n := range names {
@@ -186,7 +165,6 @@ func extensionsSQL(names []string) string {
 	return strings.Join(stmts, " ")
 }
 
-// kvPolicy is the maxmemory-policy of the app's cache on Whisk (SKILL.md §9).
 func kvPolicy(m manifest.Manifest) string {
 	if m.KeepsKVKeys() {
 		return "noeviction"
@@ -194,10 +172,6 @@ func kvPolicy(m manifest.Manifest) string {
 	return "allkeys-lru"
 }
 
-// yamlString quotes s for a YAML flow sequence: JSON's quoting is valid YAML, so a quote in the
-// manifest's queue.endpoint stays inside the one argument instead of starting another. JSON
-// leaves DEL, the C1 controls and U+FFFE/U+FFFF raw, which YAML refuses, so they are escaped;
-// "$" is doubled because Compose would otherwise interpolate a variable there.
 func yamlString(s string) string {
 	b, _ := json.Marshal(s)
 	var out strings.Builder

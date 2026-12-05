@@ -12,8 +12,6 @@ import (
 	"time"
 )
 
-// importAPI is the control plane and the object store for whisk db import: the form is
-// authorised for the file's size, the store takes the post, and the restore names the import.
 func importAPI(t *testing.T, uploaded *string, restoreBody *map[string]any) *httptest.Server {
 	mux := http.NewServeMux()
 	var srv *httptest.Server
@@ -51,8 +49,6 @@ func importAPI(t *testing.T, uploaded *string, restoreBody *map[string]any) *htt
 	return srv
 }
 
-// TestDBImport: a custom-format dump is uploaded through the form and loaded by a restore
-// naming the import; --wait follows it to done.
 func TestDBImport(t *testing.T) {
 	defer func(old time.Duration) { restorePoll = old }(restorePoll)
 	restorePoll = time.Millisecond
@@ -85,8 +81,6 @@ func TestDBImport(t *testing.T) {
 	}
 }
 
-// TestDBImportRefusesOtherFiles: a plain SQL dump, a missing file and a directory are refused
-// before anything is uploaded, with how to make a dump that loads.
 func TestDBImportRefusesOtherFiles(t *testing.T) {
 	var uploaded string
 	var restoreBody map[string]any

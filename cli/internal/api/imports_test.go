@@ -12,9 +12,6 @@ import (
 	"testing"
 )
 
-// TestUploadDumpPostsTheForm: the dump goes as the form's fields followed by the file, with
-// the body's whole length declared, which an object store needs, and progress reaches the
-// file's size.
 func TestUploadDumpPostsTheForm(t *testing.T) {
 	dump := "PGDMP" + strings.Repeat("x", 70000)
 	var fields map[string]string
@@ -69,7 +66,6 @@ func TestUploadDumpPostsTheForm(t *testing.T) {
 	}
 }
 
-// TestUploadDumpRefused: a store that refuses the post is an error naming its answer.
 func TestUploadDumpRefused(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
@@ -82,8 +78,6 @@ func TestUploadDumpRefused(t *testing.T) {
 	}
 }
 
-// TestRestoreErrorReadsWrapped: a restore record carries its error as the platform stores it,
-// {"error": {…}}, and a bare one reads the same.
 func TestRestoreErrorReadsWrapped(t *testing.T) {
 	for _, raw := range []string{
 		`{"id":"r1","status":"failed","error":{"error":{"code":"RESTORE_FAILED","message":"m","fix":"f","details":{"step":"loading"}}}}`,
@@ -99,8 +93,6 @@ func TestRestoreErrorReadsWrapped(t *testing.T) {
 	}
 }
 
-// TestFormPartsHeader: the file part's header is written as multipart.CreateFormFile writes it,
-// name first and both quoted, which is the only form RustFS accepts.
 func TestFormPartsHeader(t *testing.T) {
 	head, _, _, err := formParts(map[string]string{"key": "k"}, `walk "through".mp4`, "video/mp4")
 	if err != nil {

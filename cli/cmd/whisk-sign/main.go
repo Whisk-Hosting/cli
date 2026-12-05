@@ -1,6 +1,3 @@
-// whisk-sign is the release signing tool `make cli-dist` and `make release-key` run: it makes
-// an Ed25519 and an ML-DSA-65 key pair, signs SHA256SUMS with both, and writes the release's SBOM and signed
-// provenance (CLI.md §2). Not shipped to users.
 package main
 
 import (
@@ -43,8 +40,6 @@ func run(args []string) error {
 	return fmt.Errorf("usage: whisk-sign keygen <key file> | whisk-sign pubkey <key file> | whisk-sign sign <key file> <file to sign> | whisk-sign verify <public key> <file> <signature file> | whisk-sign sbom <dist dir> <version> <released> | whisk-sign provenance <key file> <dist dir> <version> <released> | whisk-sign keygen-mldsa <key file> | whisk-sign pubkey-mldsa <key file> | whisk-sign sign-mldsa <key file> <SHA256SUMS> | whisk-sign verify-mldsa <public key> <SHA256SUMS>")
 }
 
-// keygen writes the private key to path (mode 0600, refusing to overwrite) and prints the
-// public key to paste into cli/whisk/release_pubkey.go.
 func keygen(path string) error {
 	if _, err := os.Stat(path); err == nil {
 		return fmt.Errorf("%s exists; remove it first if you mean to rotate the key", path)
@@ -61,7 +56,6 @@ func keygen(path string) error {
 	return nil
 }
 
-// pubkey prints the public half of the key in the file, the value release_pubkey.go holds.
 func pubkey(keyPath string) error {
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
@@ -75,7 +69,6 @@ func pubkey(keyPath string) error {
 	return nil
 }
 
-// sign prints the detached signature of the file, the content of SHA256SUMS.sig.
 func sign(keyPath, file string) error {
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
@@ -93,8 +86,6 @@ func sign(keyPath, file string) error {
 	return nil
 }
 
-// verify checks a signature file against the public key exactly as whisk update will, so a
-// release whose embedded key or signature is wrong fails at build time instead of on users.
 func verify(publicKey, file, sigFile string) error {
 	data, err := os.ReadFile(file)
 	if err != nil {
@@ -114,8 +105,6 @@ func verify(publicKey, file, sigFile string) error {
 	return nil
 }
 
-// keygenMLDSA writes an ML-DSA-65 seed to path (mode 0600, refusing to overwrite) and prints the
-// public key to pin as ReleasePublicKeyMLDSA.
 func keygenMLDSA(path string) error {
 	if _, err := os.Stat(path); err == nil {
 		return fmt.Errorf("%s exists; remove it first if you mean to rotate the key", path)
@@ -132,7 +121,6 @@ func keygenMLDSA(path string) error {
 	return nil
 }
 
-// pubkeyMLDSA prints the public half of the ML-DSA key in the file.
 func pubkeyMLDSA(keyPath string) error {
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
@@ -146,7 +134,6 @@ func pubkeyMLDSA(keyPath string) error {
 	return nil
 }
 
-// signMLDSA appends the ML-DSA signature line to SHA256SUMS, before its Ed25519 signature is made.
 func signMLDSA(keyPath, file string) error {
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
@@ -163,7 +150,6 @@ func signMLDSA(keyPath, file string) error {
 	return os.WriteFile(file, append(data, line...), 0o644)
 }
 
-// verifyMLDSA checks SHA256SUMS's ML-DSA line exactly as whisk update will.
 func verifyMLDSA(publicKey, file string) error {
 	data, err := os.ReadFile(file)
 	if err != nil {

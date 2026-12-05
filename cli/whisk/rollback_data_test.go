@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// whisk rollback --data posts to its own route, follows the deploy, and says where the data went
-// back to and where the database it replaced is kept (CONTROL-PLANE.md §6.5).
 func TestRollbackWithData(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)

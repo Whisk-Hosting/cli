@@ -9,12 +9,6 @@ import (
 	"github.com/whisk-run/contract/custom"
 )
 
-// The notes on what a product's releases moved (FORKS.md §4): in the source of a product, each
-// table, column, view, function or type its migrations remove or rename is named by a note in
-// moved/ that can be read (W174), so a merge of a release into a business's changed code can
-// hand each change the note on a name it uses. Quiet in any other app, a fork's checkout among
-// them, where the release's notes and migrations came as Whisk made them.
-
 func w174(r Repo, _ Context) outcome {
 	if r.Manifest.Managed == nil || r.Fork != nil || r.ForkErr != "" {
 		return outcome{}
@@ -48,7 +42,6 @@ func w174(r Repo, _ Context) outcome {
 	return out
 }
 
-// movedNotes reads the notes in moved/, and why each file there that is not one cannot be read.
 func movedNotes(r Repo) ([]custom.Moved, map[string][]custom.Problem) {
 	var notes []custom.Moved
 	problems := map[string][]custom.Problem{}

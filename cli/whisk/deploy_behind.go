@@ -10,23 +10,19 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// behind is what whisk deploy knows about a push refused because the branch on Whisk moved on
-// (CLI.md §5.4 step 5, "Catching up with someone else's push").
 type behind struct {
-	Branch    string   // the branch on Whisk
-	Src       string   // the local branch pushed, or HEAD
-	Reason    string   // conflict | shared | not_checked_out | rebase_failed | fetch_failed | raced
-	Remote    string   // the branch's commit on Whisk; "" when it could not be fetched
-	Behind    int      // commits on Whisk this copy lacks
-	Ahead     int      // this copy's own commits
-	Conflicts []string // files the rebase conflicted in
-	Git       []string // git's last lines from the refused push
+	Branch    string
+	Src       string
+	Reason    string
+	Remote    string
+	Behind    int
+	Ahead     int
+	Conflicts []string
+	Git       []string
 }
 
 const neverForce = " Never force-push: it deletes the other person's work."
 
-// pushBehind is PUSH_BEHIND for b: what happened in one or two sentences and the git commands
-// that bring this copy up to date.
 func pushBehind(b behind) *output.Error {
 	msg := fmt.Sprintf("Someone else pushed to %s on Whisk since this copy last pulled", b.Branch)
 	if b.Remote != "" {
@@ -72,7 +68,6 @@ func pushBehind(b behind) *output.Error {
 	return output.New("PUSH_BEHIND", msg, fix+neverForce, details)
 }
 
-// isBehind is the PUSH_BEHIND a push returned, or nil.
 func isBehind(err error) *output.Error {
 	var e *output.Error
 	if errors.As(err, &e) && e.Code == "PUSH_BEHIND" {
@@ -81,8 +76,6 @@ func isBehind(err error) *output.Error {
 	return nil
 }
 
-// parseLeftRight reads git rev-list --left-right --count A...B: the commits only in A, then
-// those only in B.
 func parseLeftRight(out string) (left, right int, ok bool) {
 	f := strings.Fields(out)
 	if len(f) != 2 {
@@ -93,9 +86,6 @@ func parseLeftRight(out string) (left, right int, ok bool) {
 	return l, r, err1 == nil && err2 == nil
 }
 
-// catchUp brings this copy up to date after a push refused as behind: it fetches the branch
-// from Whisk and rebases the pushed branch's commits onto it, and returns the commit to push.
-// Anything it will not or cannot do is PUSH_BEHIND, with this copy left as it was.
 func (s *session) catchUp(secret, gitURL string, plan pushPlan, current string, refused *output.Error) (string, error) {
 	b := behind{Branch: plan.Dst, Src: plan.Src, Reason: "fetch_failed"}
 	if lines, ok := refused.Details["git"].([]string); ok {
@@ -129,7 +119,6 @@ func (s *session) catchUp(secret, gitURL string, plan pushPlan, current string, 
 		b.Reason = "not_checked_out"
 		return "", pushBehind(b)
 	}
-	// Commits another remote already holds are someone's history; rebasing them would fork it.
 	unshared, err := s.gitRun(nil, "rev-list", "--count", plan.Src, "--not", "--remotes")
 	if err != nil {
 		return "", err

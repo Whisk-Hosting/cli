@@ -8,8 +8,6 @@ import (
 	"github.com/whisk-run/contract/signinlook"
 )
 
-// w130 checks the logo sign_in names, as the push does: in the repository, a PNG or JPEG by its
-// first bytes, at most 100 KB.
 func w130(r Repo, _ Context) outcome {
 	in := r.Manifest.SignIn
 	if in == nil || in.Logo == "" {
@@ -34,7 +32,6 @@ func w130(r Repo, _ Context) outcome {
 	return outcome{}
 }
 
-// w131 warns when sign_in's text and background are too close to read.
 func w131(r Repo, _ Context) outcome {
 	in := r.Manifest.SignIn
 	if in == nil || (in.Text == "" && in.Background == "") {
@@ -53,10 +50,8 @@ func w131(r Repo, _ Context) outcome {
 	return one("W131", manifestFile, yamlLine(r.ManifestNode, at), fmt.Sprintf("sign_in's text %s on background %s has a contrast of %.1f:1; customers need at least 4.5:1 to read it.", text, bg, ratio))
 }
 
-// signOutPaths are the addresses that give a customer a way out (CADDY.md §5.1).
 var signOutPaths = [][]byte{[]byte("/.whisk/account"), []byte("/.whisk/logout")}
 
-// w132 warns when an app with customers never links them a way to sign out.
 func w132(r Repo, _ Context) outcome {
 	if r.Manifest.CustomerIdentity != "app" && r.Manifest.CustomerIdentity != "org" {
 		return outcome{}
@@ -74,7 +69,6 @@ func w132(r Repo, _ Context) outcome {
 	return one("W132", manifestFile, yamlLine(r.ManifestNode, "/customer_identity"), fmt.Sprintf("customer_identity is %s, but nothing links /.whisk/account or /.whisk/logout, so a signed-in customer has no way to sign out.", r.Manifest.CustomerIdentity))
 }
 
-// file is the file at p, if the repository has it.
 func (r Repo) file(p string) (File, bool) {
 	for _, f := range r.Files {
 		if f.Path == p {

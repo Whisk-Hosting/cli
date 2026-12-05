@@ -10,10 +10,6 @@ import (
 	"time"
 )
 
-// Retrying (CLI.md §1.4). A call that is safe to repeat (a GET or HEAD, or a mutating call that
-// carries an Idempotency-Key the platform deduplicates on) is tried again when the platform
-// could not be reached or a proxy in front of it answered 502, 503 or 504. Any other answer,
-// 500 included, is the platform's verdict and is returned as it is.
 const (
 	maxRetries     = 3
 	retryBase      = 500 * time.Millisecond
@@ -23,8 +19,6 @@ const (
 	streamMaxWait  = 8 * time.Second
 )
 
-// transientStatus is an answer that says nothing about the request: a gateway or the platform
-// itself was briefly unavailable.
 func transientStatus(status int) bool {
 	switch status {
 	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
@@ -33,11 +27,6 @@ func transientStatus(status int) bool {
 	return false
 }
 
-// retryWait decides whether a failed attempt is made again and after how long. attempt is the
-// number of attempts made so far; status is the answer's status, or 0 when the platform could
-// not be reached or its answer was cut off. jitter, in [0,1), spreads clients that failed
-// together: the wait is 0.5 s, 1 s, 2 s, each ±25 %. A Retry-After the answer carries replaces
-// the backoff, capped at 10 s.
 func retryWait(attempt int, safe bool, status int, retryAfter string, jitter float64, now time.Time) (time.Duration, bool) {
 	if !safe || attempt > maxRetries || (status != 0 && !transientStatus(status)) {
 		return 0, false
@@ -49,7 +38,6 @@ func retryWait(attempt int, safe bool, status int, retryAfter string, jitter flo
 	return time.Duration(float64(base) * (0.75 + 0.5*jitter)), true
 }
 
-// parseRetryAfter reads Retry-After as seconds or an HTTP date.
 func parseRetryAfter(v string, now time.Time) (time.Duration, bool) {
 	v = strings.TrimSpace(v)
 	if v == "" {
@@ -67,12 +55,6 @@ func parseRetryAfter(v string, now time.Time) (time.Duration, bool) {
 	return 0, false
 }
 
-// streamStep decides what follows a stream that ended while the caller still wanted it: whiskd
-// ends every stream when it restarts, and a stream that sent nothing for streamIdle is treated
-// as dropped. failures counts the connections in a row that delivered nothing; one that
-// delivered data starts the count again. A refusal (any error object other than a transient
-// status) ends the follow at once, as does the fifth failure in a row. The wait doubles from
-// 0.5 s up to 8 s, ±25 %.
 func streamStep(failures int, gotData bool, err error, jitter float64) (next int, wait time.Duration, again bool) {
 	var e *Error
 	if errors.As(err, &e) && !transientStatus(e.Status) {
@@ -93,16 +75,10 @@ func streamStep(failures int, gotData bool, err error, jitter float64) (next int
 	return next, time.Duration(float64(base) * (0.75 + 0.5*jitter)), true
 }
 
-// errStreamIdle is why a stream is dropped when nothing, not even a keepalive, arrived.
 var errStreamIdle = errors.New("the stream sent nothing for too long")
 
-// errStreamEnded is what a follow gives up with when every stream ended without an error.
 var errStreamEnded = errors.New("the stream kept ending without sending anything")
 
-// stream opens path as server-sent events and hands the body to read. The connection is
-// abandoned when no byte arrives for the idle deadline (45 s; the platform sends a keepalive
-// every 15 to 20), which covers waiting for the answer's headers too, and that is returned as
-// *Unavailable so the caller reconnects.
 func (c *Client) stream(ctx context.Context, path string, read func(io.Reader) error) error {
 	idle := c.streamIdle
 	if idle <= 0 {
@@ -123,7 +99,6 @@ func (c *Client) stream(ctx context.Context, path string, read func(io.Reader) e
 	return err
 }
 
-// idleReader pushes the idle deadline back whenever bytes arrive.
 type idleReader struct {
 	r     io.Reader
 	timer *time.Timer
@@ -138,7 +113,6 @@ func (i *idleReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// pause waits d or until the context ends.
 func (c *Client) pause(ctx context.Context, d time.Duration) error {
 	if c.Sleep != nil {
 		return c.Sleep(ctx, d)
@@ -153,9 +127,6 @@ func (c *Client) pause(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// tailCursor is where a followed log stream got to: the time of the newest line delivered and
-// the lines delivered at exactly that time. A reconnect asks for lines since that time, which
-// the platform answers inclusively, so the lines at the boundary come again and are dropped.
 type tailCursor struct {
 	at   time.Time
 	seen map[string]bool
@@ -165,7 +136,6 @@ func lineKey(l LogLine) string {
 	return l.At.UTC().Format(time.RFC3339Nano) + "\x00" + l.Stream + "\x00" + l.Host + "\x00" + l.Unit + "\x00" + l.Line
 }
 
-// advance returns the lines of batch not yet delivered and the cursor after them.
 func (c tailCursor) advance(batch []LogLine) ([]LogLine, tailCursor) {
 	at := c.at
 	seen := make(map[string]bool, len(c.seen))
@@ -189,8 +159,6 @@ func (c tailCursor) advance(batch []LogLine) ([]LogLine, tailCursor) {
 	return fresh, tailCursor{at: at, seen: seen}
 }
 
-// since is the query's since for the next connection: the cursor's time once a line arrived,
-// else what the caller asked for.
 func (c tailCursor) since(asked string) string {
 	if c.at.IsZero() {
 		return asked
@@ -198,8 +166,6 @@ func (c tailCursor) since(asked string) string {
 	return c.at.UTC().Format(time.RFC3339Nano)
 }
 
-// followLines follows a log stream until the context ends, reconnecting from where it got to
-// when the stream ends or drops (streamStep). path builds the stream's path for a since.
 func (c *Client) followLines(ctx context.Context, path func(since string) string, since string, fn func([]LogLine) error) error {
 	cur := tailCursor{}
 	failures := 0

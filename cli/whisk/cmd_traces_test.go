@@ -113,7 +113,7 @@ func TestNormalizeTraceID(t *testing.T) {
 		{strings.ToLower(testRequestID), testRequestID},
 		{"nope", ""},
 		{"01923f7a8b9c0d1e2f30415263748zzz", ""},
-		{"01J9F7N2WC1MGJYC54CHS3J8MU", ""}, // U is not in the ULID alphabet
+		{"01J9F7N2WC1MGJYC54CHS3J8MU", ""},
 		{"../../../../etc/passwd/xxxxxxxx", ""},
 	}
 	for _, c := range cases {
@@ -202,7 +202,6 @@ func TestRenderTrace(t *testing.T) {
 		"    +50ms      50ms  [     =====] x   POST api.stripe.com",
 		"                                        exception: CardError: card declined",
 	}
-	// The second line carries a local time; compare the rest exactly.
 	if len(lines) != len(want)+1 || !strings.HasSuffix(lines[1], "100ms  3 spans, 2 errors") {
 		t.Fatalf("lines: %q", lines)
 	}
@@ -224,7 +223,6 @@ func TestRenderTrace(t *testing.T) {
 	}
 }
 
-// tracesAPI answers the trace routes for acme/crm and records the last list query.
 func tracesAPI(items []map[string]any, usage map[string]any, query *string) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/orgs/acme/apps/crm/traces", func(w http.ResponseWriter, r *http.Request) {

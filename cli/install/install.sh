@@ -1,8 +1,4 @@
 #!/bin/sh
-# Installs the whisk CLI from its GitHub releases (CLI.md §2):
-#   curl -fsSL https://github.com/Whisk-Hosting/cli/releases/latest/download/install.sh | sh
-# Linux and macOS, amd64 and arm64; on Windows (Git Bash, MSYS, Cygwin) it hands over to
-# install.ps1. WHISK_INSTALL_DIR sets where it goes (default ~/.local/bin).
 set -eu
 releases="https://github.com/Whisk-Hosting/cli/releases"
 ps1="$releases/latest/download/install.ps1"
@@ -22,7 +18,6 @@ esac
 arch=$(uname -m)
 case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) echo "whisk: unsupported architecture $arch" >&2; exit 1;; esac
 name="whisk_${os}_${arch}"
-# One release's files throughout: the version the latest release names, then that release.
 version=$(curl -fsSL --max-time 60 "$releases/latest/download/VERSION" | tr -d '[:space:]')
 case "$version" in ""|*[!A-Za-z0-9._-]*) echo "whisk: could not read the latest version from $releases" >&2; exit 1;; esac
 base="$releases/download/$version"
@@ -37,8 +32,6 @@ got=$( (sha256sum "$tmp" 2>/dev/null || shasum -a 256 "$tmp") | cut -d' ' -f1)
 [ "$got" = "$want" ] || { echo "whisk: checksum mismatch for $name" >&2; exit 1; }
 install -m 0755 "$tmp" "$dir/whisk"
 echo "whisk $version installed to $dir/whisk"
-# A shell that has not got the folder on its PATH runs whisk by its full path, so the next step
-# names it in full rather than failing with "command not found".
 case ":$PATH:" in
   *":$dir:"*) echo "next: whisk login" ;;
   *) echo "$dir is not on your PATH: run $dir/whisk, or add it, for example: export PATH=\"$dir:\$PATH\""

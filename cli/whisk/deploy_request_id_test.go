@@ -7,8 +7,6 @@ import (
 	"github.com/whisk-run/cli/internal/gitcmd"
 )
 
-// A push the platform refuses without a whisk line names the request it logged, read from
-// git's header trace, so the agent can quote it.
 func TestDeployFailedPushNamesTheRequest(t *testing.T) {
 	st := &remoteState{}
 	srv := remoteAPI(t, st)

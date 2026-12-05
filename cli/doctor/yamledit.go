@@ -8,10 +8,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// YAML edits that keep the human's comments and layout: the manifest is a document people
-// read, so fixes change one node and marshal the tree back.
-
-// yamlLine returns the line of the node at a JSON pointer ("/functions/0/cron"), or 0.
 func yamlLine(root *yaml.Node, pointer string) int {
 	if root == nil {
 		return 0
@@ -63,8 +59,6 @@ func mappingSet(m *yaml.Node, key string, value *yaml.Node) {
 	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
 }
 
-// strNode is a string scalar. The tag makes the encoder quote a value YAML would otherwise read
-// as something else, such as NULL, TRUE, 123 or an empty value.
 func strNode(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v} }
 
 func parseDoc(src []byte) (*yaml.Node, *yaml.Node, error) {
@@ -89,7 +83,6 @@ func marshalDoc(doc *yaml.Node) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// manifestAddSecret appends a name to secrets, creating the list when absent.
 func manifestAddSecret(src []byte, name string) ([]byte, error) {
 	doc, root, err := parseDoc(src)
 	if err != nil {
@@ -109,7 +102,6 @@ func manifestAddSecret(src []byte, name string) ([]byte, error) {
 	return marshalDoc(doc)
 }
 
-// manifestRemovePublic drops exact entries from routes.public.
 func manifestRemovePublic(src []byte, entries []string) ([]byte, error) {
 	doc, root, err := parseDoc(src)
 	if err != nil {
@@ -137,7 +129,6 @@ func manifestRemovePublic(src []byte, entries []string) ([]byte, error) {
 	return marshalDoc(doc)
 }
 
-// manifestSetHealthPath sets health.path, creating the mapping when absent.
 func manifestSetHealthPath(src []byte, path string) ([]byte, error) {
 	doc, root, err := parseDoc(src)
 	if err != nil {

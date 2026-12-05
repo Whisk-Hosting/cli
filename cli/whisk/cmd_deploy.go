@@ -25,8 +25,6 @@ import (
 	"github.com/whisk-run/contract/status"
 )
 
-// deployOptions are whisk deploy's flags. CommitSet says whether --commit was given at all,
-// because its default depends on whether the directory is a repository yet.
 type deployOptions struct {
 	Env       string
 	Branch    string
@@ -35,9 +33,7 @@ type deployOptions struct {
 	Commit    bool
 	CommitSet bool
 	Message   string
-	// Build is a build to deploy as it is, with no push: a security fix Whisk built
-	// (SECURITY_FIX_READY), or any earlier build of the app.
-	Build string
+	Build     string
 }
 
 func deployCmd(s *session) *cobra.Command {
@@ -73,7 +69,6 @@ built when the live code's base image had a fix out (SECURITY_FIX_READY), or any
 	return c
 }
 
-// runDeployBuild deploys an existing build of the app, as it is, and follows it.
 func runDeployBuild(s *session, opts deployOptions) error {
 	client, org, app, err := s.appClient()
 	if err != nil {
@@ -153,7 +148,6 @@ func runDeploy(s *session, opts deployOptions) error {
 	}
 	sb, outcome, err := s.push(secret, plan, a.GitURL)
 	if refused := isBehind(err); refused != nil {
-		// Someone else pushed to the branch meanwhile: catch up, check again, push once more.
 		if sha, err = s.catchUp(secret, a.GitURL, plan, repo.Branch, refused); err != nil {
 			return err
 		}
@@ -170,8 +164,6 @@ func runDeploy(s *session, opts deployOptions) error {
 	}
 	var d api.Deploy
 	if strings.HasPrefix(plan.Environment, "preview:") {
-		// A push only stores a branch; the preview starts on request, or answers the deploy
-		// already following the branch (CONTROL-PLANE.md §6.3).
 		started, err := api.Send(s.ctx, client, endpoints.StartPreview, apitypes.StartPreviewRequest{Branch: plan.Dst}, org, app)
 		if err != nil {
 			return wrap(err)
@@ -200,7 +192,6 @@ func runDeploy(s *session, opts deployOptions) error {
 	return s.waitForDeploy(client, org, app, d)
 }
 
-// doctorGate runs doctor before a push and refuses to continue on errors (exit 3).
 func (s *session) doctorGate(org, app string, client *api.Client) error {
 	rep, err := doctor.Run(s.ctx, doctor.Options{Dir: s.env.Dir, Validate: func(ctx context.Context, m []byte) (api.Validation, error) {
 		return client.Validate(ctx, org, app, m)
@@ -226,9 +217,6 @@ func (s *session) doctorGate(org, app string, client *api.Client) error {
 	return &output.Error{Code: "DOCTOR_FAILED", Message: fmt.Sprintf("%d error(s) must be fixed before deploying.", rep.Errors), Fix: "Fix each finding (whisk doctor shows them; --fix applies the safe ones), or pass --force to push anyway.", Exit: output.ExitValidation, Details: map[string]any{"errors": rep.Errors, "warnings": rep.Warnings, "findings": nonNil(rep.Findings)}}
 }
 
-// observeLine names what the app does not send yet, from doctor's W140 and W141, so a deploy
-// says it outright rather than inside the warning count (SKILL.md §3 "Errors and traces"); ""
-// when it sends both.
 func observeLine(findings []doctor.Finding) string {
 	var missing []string
 	for _, f := range findings {
@@ -245,9 +233,6 @@ func observeLine(findings []doctor.Finding) string {
 	return fmt.Sprintf("Not set up: %s. The app does not send them yet; SKILL.md §3 \"Errors and traces\" shows how for this stack.", strings.Join(missing, " and "))
 }
 
-// staffLine names, at deploy, the routes named for staff that every signed-in customer can open
-// (W180), since a count of warnings hides the one that leaks a business's data; "" when there are
-// none.
 func staffLine(findings []doctor.Finding) string {
 	var where []string
 	for _, f := range findings {
@@ -261,7 +246,6 @@ func staffLine(findings []doctor.Finding) string {
 	return fmt.Sprintf("Open to signed-in customers: routes named for staff in %s never check who the caller is (W180). whisk doctor says how to close them.", strings.Join(where, ", "))
 }
 
-// gitRun runs git in the app directory; a missing binary is a CLI error with a fix.
 func (s *session) gitRun(env []string, args ...string) (gitcmd.Result, error) {
 	res, err := s.git.Run(s.ctx, s.env.Dir, env, args...)
 	if errors.Is(err, gitcmd.ErrNotInstalled) {
@@ -273,7 +257,6 @@ func (s *session) gitRun(env []string, args ...string) (gitcmd.Result, error) {
 	return res, nil
 }
 
-// goos is the operating system deploy behaves as: Env.GOOS in tests, else the real one.
 func (s *session) goos() string {
 	if s.env.GOOS != "" {
 		return s.env.GOOS
@@ -296,16 +279,13 @@ func gitFailed(what string, res gitcmd.Result) error {
 	return fmt.Errorf("%s failed (exit %d): %s", what, res.ExitCode, msg)
 }
 
-// repoState is what prepareRepo found or made.
 type repoState struct {
-	Fresh     bool   // git init ran
-	Committed int    // files committed by this run
-	SHA       string // HEAD
-	Branch    string // "" when HEAD is detached
+	Fresh     bool
+	Committed int
+	SHA       string
+	Branch    string
 }
 
-// prepareRepo makes the directory a repository with a commit to push: git init when needed,
-// and a "whisk deploy" commit of everything not ignored when --commit allows it.
 func (s *session) prepareRepo(opts deployOptions) (repoState, error) {
 	var st repoState
 	top, err := s.gitRun(nil, "rev-parse", "--show-toplevel")
@@ -378,13 +358,8 @@ func (s *session) prepareRepo(opts deployOptions) (repoState, error) {
 	return st, nil
 }
 
-// stagePathspec is what whisk deploy's commit stages: the whole work tree except whisk dev's
-// local files under .whisk/dev/, wherever the app sits in the repository, so secrets.env is
-// never committed even where .gitignore does not cover it and even when it is tracked already.
 var stagePathspec = []string{"--", ":(top)", ":(top,exclude,glob)**/.whisk/dev/**"}
 
-// splitLocal separates git status paths into those whisk deploy may commit and whisk dev's
-// local files under a .whisk/dev/ folder, which it never commits.
 func splitLocal(paths []string) (commit, local []string) {
 	for _, p := range paths {
 		if localOnly(p) {
@@ -396,8 +371,6 @@ func splitLocal(paths []string) (commit, local []string) {
 	return commit, local
 }
 
-// localOnly reports whether a git status path (possibly quoted, possibly "old -> new") lies
-// under a .whisk/dev/ folder at any depth.
 func localOnly(p string) bool {
 	for _, part := range strings.Split(p, " -> ") {
 		part = "/" + strings.Trim(strings.TrimSpace(part), `"`)
@@ -408,8 +381,6 @@ func localOnly(p string) bool {
 	return false
 }
 
-// commitMessage is the message whisk deploy commits with: the one given, trimmed, or
-// "whisk deploy".
 func commitMessage(given string) string {
 	if m := strings.TrimSpace(given); m != "" {
 		return m
@@ -417,8 +388,6 @@ func commitMessage(given string) string {
 	return "whisk deploy"
 }
 
-// identityArgs supplies a committer when the machine has none configured, so a first deploy
-// from a fresh machine does not stop at "please tell me who you are".
 func (s *session) identityArgs() []string {
 	if res, err := s.gitRun(nil, "config", "user.email"); err == nil && res.OK() && res.Out() != "" {
 		return nil
@@ -433,17 +402,12 @@ func listPreview(items []string, n int) string {
 	return strings.Join(items[:n], ", ") + fmt.Sprintf(" and %d more", len(items)-n)
 }
 
-// pushPlan is which local ref goes to which remote branch, and the environment that makes.
 type pushPlan struct {
-	Src         string // local branch, or HEAD when detached
-	Dst         string // remote branch
-	Environment string // production | preview:<branch>
+	Src         string
+	Dst         string
+	Environment string
 }
 
-// planPush decides the push from the flags and the current branch. Only main, master or a
-// detached HEAD deploys production, pushed to main; any other branch is a preview, pushed under
-// its own name, and asking for production from one is PRODUCTION_NEEDS_MAIN. Without --env,
-// main, master and a detached HEAD mean production and any other branch means a preview.
 func planPush(envFlag, branchFlag, current string) (pushPlan, error) {
 	branch := branchFlag
 	if branch == "" {
@@ -482,8 +446,6 @@ func planPush(envFlag, branchFlag, current string) (pushPlan, error) {
 	return pushPlan{}, output.New("INVALID_REQUEST", fmt.Sprintf("--env %q is not an environment.", envFlag), "Pass --env production or --env preview.", nil)
 }
 
-// branchOK is git check-ref-format's rule for a branch name. It keeps a branch one ref of the
-// refspec: never an option of git push such as --receive-pack=<program>, never a second refspec.
 func branchOK(b string) bool {
 	switch {
 	case b == "@", strings.HasPrefix(b, "-"), strings.HasPrefix(b, "/"), strings.HasSuffix(b, "/"),
@@ -500,8 +462,6 @@ func branchOK(b string) bool {
 	return true
 }
 
-// previewNote is what a deploy to a preview says about production, which it leaves alone, and
-// how its changes reach production: through main. It is empty for production.
 func previewNote(environment string) string {
 	branch, ok := strings.CutPrefix(environment, "preview:")
 	if !ok {
@@ -510,12 +470,6 @@ func previewNote(environment string) string {
 	return fmt.Sprintf("This is a preview of branch %s; production is unchanged. To put it live, merge %s into main and run whisk deploy from main.", branch, branch)
 }
 
-// ensureRemote points the remote "whisk" at the app's repository.
-// checkBoundRemote refuses to deploy when the target came from .whisk/app.json and the
-// checkout's remote whisk points at another app's repository. A binding can arrive with the
-// repository; the remote is what this machine last pushed to or cloned from, so a disagreement
-// means the binding was not chosen here. whisk use confirms a binding and points the remote at
-// it; --org and --app name the target explicitly and are not checked.
 func (s *session) checkBoundRemote(org, app, gitURL string) error {
 	if s.orgFlag != "" || s.appFlag != "" {
 		return nil
@@ -557,8 +511,6 @@ func (s *session) ensureRemote(gitURL string) error {
 	return nil
 }
 
-// push runs git push with the token handed over through the environment, and turns a
-// rejection into the error object the server printed on the sideband.
 func (s *session) push(token string, plan pushPlan, gitURL string) (gitcmd.Sideband, gitcmd.PushOutcome, error) {
 	env, cargs, err := gitcmd.Credential(token, gitURL)
 	if err != nil {
@@ -594,8 +546,6 @@ func (s *session) push(token string, plan pushPlan, gitURL string) (gitcmd.Sideb
 	}
 	retried := false
 	if !res.OK() && s.goos() == "windows" && gitcmd.Failure(res.Stderr, gitcmd.PushUnknown) == "tls" {
-		// Git for Windows verifies with its own OpenSSL bundle, which lacks roots that only the
-		// Windows store has. Push once more through schannel before calling it a failure.
 		s.printer.Progress("git's OpenSSL does not trust %s; retrying with the Windows certificate store.", gitHost(gitURL))
 		res, err = s.gitRun(env, append(append([]string{}, gitcmd.SchannelArgs...), args...)...)
 		if err != nil {
@@ -627,8 +577,6 @@ func (s *session) push(token string, plan pushPlan, gitURL string) (gitcmd.Sideb
 	return sb, outcome, withRequestID(pushFailed(res, outcome, summary, tail, details, gitURL, s.goos(), retried, s.now().Sub(started)), readTrace(trace))
 }
 
-// pushFailed is the error for a failed push that carried no whisk error, classified from
-// git's words.
 func pushFailed(res gitcmd.Result, outcome gitcmd.PushOutcome, summary string, tail []string, details map[string]any, gitURL, goos string, retried bool, took time.Duration) error {
 	switch gitcmd.Failure(res.Stderr, outcome) {
 	case "tls":
@@ -643,8 +591,6 @@ func pushFailed(res gitcmd.Result, outcome gitcmd.PushOutcome, summary string, t
 	return fmt.Errorf("git push failed (exit %d): %s", res.ExitCode, lastLine(tail))
 }
 
-// withRequestID names the platform's request in a failed push's error, as the message's last
-// sentence and details.request_id, so whoever reports the failure can quote it.
 func withRequestID(err error, id string) error {
 	if id == "" {
 		return err
@@ -665,8 +611,6 @@ func withRequestID(err error, id string) error {
 	return e
 }
 
-// pushTrace makes the file git writes a push's HTTP headers to, and the function that removes
-// it. The path is "" when no file could be made, and the push goes ahead without one.
 func pushTrace() (string, func()) {
 	f, err := os.CreateTemp("", "whisk-push-*.trace")
 	if err != nil {
@@ -677,7 +621,6 @@ func pushTrace() (string, func()) {
 	return path, func() { os.Remove(path) }
 }
 
-// readTrace is the request ID in a push's header trace, or "" when there is none to read.
 func readTrace(path string) string {
 	if path == "" {
 		return ""
@@ -689,14 +632,8 @@ func readTrace(path string) string {
 	return gitcmd.RequestID(string(b))
 }
 
-// pushRetries are the waits before each new try of a push whose connection failed quickly: a
-// connection refused or reset as the push began is a platform restarting or a link that dropped
-// for a moment, and a push is safe to repeat, since it moves the branch to the same commit.
 var pushRetries = []time.Duration{2 * time.Second, 5 * time.Second}
 
-// pushRetry says whether a failed push is tried again, and after how long: only a network
-// failure, only within slowPush (a long upload that dropped is the upload's to fix), and at most
-// len(pushRetries) times.
 func pushRetry(stderr string, outcome gitcmd.PushOutcome, took time.Duration, attempt int) (time.Duration, bool) {
 	if attempt > len(pushRetries) || took >= slowPush || gitcmd.Failure(stderr, outcome) != "network" {
 		return 0, false
@@ -704,13 +641,8 @@ func pushRetry(stderr string, outcome gitcmd.PushOutcome, took time.Duration, at
 	return pushRetries[attempt-1], true
 }
 
-// slowPush is how long a push runs before a lost connection is put down to the upload's size
-// and the link rather than to the platform being out of reach.
 const slowPush = 2 * time.Minute
 
-// pushUnreachable is PLATFORM_UNAVAILABLE for a push whose connection failed. One that ran for
-// slowPush or longer was a large upload on a slow link, which a dropped connection or a platform
-// release ends part-way, so the fix is about the upload rather than retrying with backoff.
 func pushUnreachable(line string, took time.Duration, details map[string]any) *output.Error {
 	if took < slowPush {
 		return output.New("PLATFORM_UNAVAILABLE", "git push could not reach the platform: "+line, "Retry with backoff. Check WHISK_API if you meant another endpoint.", details)
@@ -720,9 +652,6 @@ func pushUnreachable(line string, took time.Duration, details map[string]any) *o
 		"An upload this long is a large repository on a slow link, and a dropped connection or a platform release ends it part-way. Run whisk deploy again, from a faster connection if you have one, and keep large files such as video out of git (whisk uploads add stores them) so the push is small.", details)
 }
 
-// tlsUntrusted is GIT_TLS_UNTRUSTED: git refused the certificate of the platform's git host.
-// On Windows the usual cause is Git's bundled OpenSSL, fixed by schannel; when schannel was
-// already tried, or elsewhere, something on the machine is presenting its own certificate.
 func tlsUntrusted(host, goos string, triedSchannel bool, details map[string]any) *output.Error {
 	details["host"] = host
 	msg := "git does not trust the certificate of " + host + "."
@@ -739,7 +668,6 @@ func tlsUntrusted(host, goos string, triedSchannel bool, details map[string]any)
 	return output.New("GIT_TLS_UNTRUSTED", msg, fix, details)
 }
 
-// gitHost is the host of a git URL, or the URL itself when it does not parse.
 func gitHost(raw string) string {
 	if u, err := url.Parse(raw); err == nil && u.Host != "" {
 		return u.Host
@@ -754,8 +682,6 @@ func lastLine(lines []string) string {
 	return lines[len(lines)-1]
 }
 
-// hookError turns a pre-receive rejection into the CLI error. Codes the catalogue maps to an
-// exit code keep it; anything else is a validation failure (exit 3).
 func hookError(d *werrors.Detail) *output.Error {
 	e := &output.Error{Code: d.Code, Message: d.Message, Fix: d.Fix, Docs: d.Docs, Details: d.Details}
 	if e.Docs == "" {
@@ -767,11 +693,6 @@ func hookError(d *werrors.Detail) *output.Error {
 	return e
 }
 
-// locateDeploy finds the deploy the push started: from the sideband, else the newest deploy
-// for the pushed commit (up to 30 seconds). A coded error on the sideband with no deploy is
-// the server refusing it, returned at once. When nothing was pushed because the remote already
-// had the commit, the existing deploy is reused if it is live or running, else it is deployed
-// again; one that has sat queued or building past deployStallLimit is DEPLOY_IN_PROGRESS.
 func (s *session) locateDeploy(client *api.Client, org, app string, sb gitcmd.Sideband, outcome gitcmd.PushOutcome, sha, environment string) (api.Deploy, error) {
 	if sb.DeployID != "" {
 		d, err := api.Call(s.ctx, client, endpoints.GetDeploy, org, app, sb.DeployID)
@@ -784,8 +705,6 @@ func (s *session) locateDeploy(client *api.Client, org, app string, sb gitcmd.Si
 		return d, wrap(err)
 	}
 	if sb.Error != nil {
-		// The push was stored but post-receive refused its deploy and said why: waiting for a
-		// deploy that will not come would only end in PLATFORM_UNAVAILABLE.
 		return api.Deploy{}, hookError(sb.Error)
 	}
 	find := func() (api.Deploy, bool, error) {
@@ -806,8 +725,6 @@ func (s *session) locateDeploy(client *api.Client, org, app string, sb gitcmd.Si
 			return d, nil
 		}
 		if ok && !api.Terminal(d.Status) {
-			// The commit's deploy is on its way: follow it, unless it has sat queued or
-			// building so long that waiting on it would never end.
 			if waited, stuck := stalled(d, s.now()); stuck {
 				return d, deployInProgress(d, waited, "", nil)
 			}
@@ -836,8 +753,6 @@ func (s *session) locateDeploy(client *api.Client, org, app string, sb gitcmd.Si
 	}
 }
 
-// latestForCommit picks the newest deploy of a commit in an environment (lists are newest
-// first).
 func latestForCommit(deploys []api.Deploy, sha, environment string) (api.Deploy, bool) {
 	for _, d := range deploys {
 		if d.CommitSHA == sha && (environment == "" || d.Environment == environment) {
@@ -856,8 +771,6 @@ func (s *session) sleep(d time.Duration) error {
 	}
 }
 
-// waitForDeploy follows a deploy to its end and reports the outcome: the URL (and a NEEDS_HUMAN
-// block for unset secrets) when live, exit 2 when blocked on secrets, exit 6 otherwise.
 func (s *session) waitForDeploy(client *api.Client, org, app string, d api.Deploy) error {
 	if api.Terminal(d.Status) {
 		ev, err := s.eventFromDeploy(client, org, app, d)
@@ -874,9 +787,6 @@ func (s *session) waitForDeploy(client *api.Client, org, app string, d api.Deplo
 	return s.finishDeploy(client, org, app, ev, d.Environment)
 }
 
-// followDeploy streams the deploy's events, reconnecting when the stream ends early or drops,
-// until an event says done. Five failed connections in a row, with no event between them, end
-// it with PLATFORM_UNAVAILABLE.
 func (s *session) followDeploy(client *api.Client, org, app, id string) (api.DeployEvent, error) {
 	seen := map[string]bool{}
 	var last api.DeployEvent
@@ -926,9 +836,6 @@ func (s *session) followDeploy(client *api.Client, org, app, id string) (api.Dep
 	}
 }
 
-// eventFromDeploy builds the terminal event from a deploy record, for deploys that were
-// already finished or whose stream dropped: the URL comes from the environment and the unset
-// secrets from the app.
 func (s *session) eventFromDeploy(client *api.Client, org, app string, d api.Deploy) (api.DeployEvent, error) {
 	ev := api.DeployEvent{DeployID: d.ID, Status: d.Status, Error: d.Error, Done: true, Phase: api.Phase{Phase: string(d.Status), At: time.Now()}}
 	if n := len(d.Phases); n > 0 {
@@ -958,7 +865,6 @@ func (s *session) eventFromDeploy(client *api.Client, org, app string, d api.Dep
 	return ev, nil
 }
 
-// printEvent prints one phase: a JSON line for agents, a timestamped line for humans.
 func printEvent(s *session, ev api.DeployEvent) {
 	if s.json {
 		s.printer.Line(ev, "")
@@ -971,9 +877,6 @@ func printEvent(s *session, ev api.DeployEvent) {
 	s.printer.Progress("  %s  %s%s", ev.Phase.At.Local().Format("15:04:05"), ev.Phase.Phase, detail)
 }
 
-// finishDeploy reports the terminal event. A live preview says so, and that production is
-// unchanged, so nobody mistakes it for a release. A deploy a newer one replaced did not fail:
-// the newer one carries the change on (CLI.md §5.4).
 func (s *session) finishDeploy(client *api.Client, org, app string, ev api.DeployEvent, environment string) error {
 	switch ev.Status {
 	case status.DeployLive:
@@ -989,9 +892,6 @@ func (s *session) finishDeploy(client *api.Client, org, app string, ev api.Deplo
 	return s.deployFailure(client, org, app, ev)
 }
 
-// deployLive reports a deploy that went live: its address, how long it took to start, the
-// webhook addresses to paste, its warnings, what the app's setup list says the business still
-// has to do, and the secrets a person still has to set.
 func (s *session) deployLive(client *api.Client, org, app string, ev api.DeployEvent, environment string) error {
 	unset := nonNilStrings(ev.Unset)
 	result := map[string]any{"deploy_id": ev.DeployID, "status": "live", "url": ev.URL, "unset_secrets": unset}
@@ -1022,12 +922,10 @@ func (s *session) deployLive(client *api.Client, org, app string, ev api.DeployE
 		warnings = []api.Warning{}
 	}
 	result["warnings"] = warnings
-	// The addresses to paste into each webhook's provider, when the app declares any.
 	hooks := s.webhookURLs(client, org, app)
 	if len(hooks) > 0 {
 		result["webhooks"] = hooks
 	}
-	// What the app still needs from the business, when it keeps a setup list.
 	setup, setupText := s.setupOf(ev.URL)
 	if setup != nil {
 		result["setup"] = setup
@@ -1057,7 +955,6 @@ func (s *session) deployLive(client *api.Client, org, app string, ev api.DeployE
 	return nil
 }
 
-// deploySuperseded reports a deploy a newer one of its environment replaced.
 func (s *session) deploySuperseded(ev api.DeployEvent, environment string) error {
 	result := map[string]any{"deploy_id": ev.DeployID, "status": ev.Status, "note": "A newer deploy of this environment replaced this one. Follow it with whisk deploys."}
 	if environment != "" {
@@ -1070,8 +967,6 @@ func (s *session) deploySuperseded(ev api.DeployEvent, environment string) error
 	return nil
 }
 
-// deployBlocked is the error for a deploy waiting on a person: a promotion, grants to approve,
-// or secrets to set.
 func (s *session) deployBlocked(client *api.Client, org, app string, ev api.DeployEvent) error {
 	if e := s.blockedOnPromotion(client, org, app, ev); e != nil {
 		return e
@@ -1091,8 +986,6 @@ func (s *session) deployBlocked(client *api.Client, org, app string, ev api.Depl
 		return e
 	}
 	if len(unset) == 0 {
-		// Best effort: the deploy is blocked either way, and that is the error to report,
-		// so a failed lookup only leaves the secret names out of it.
 		if a, err := api.Call(s.ctx, client, endpoints.GetApp, org, app); err == nil {
 			unset = a.UnsetSecrets
 		} else {
@@ -1109,8 +1002,6 @@ func (s *session) deployBlocked(client *api.Client, org, app string, ev api.Depl
 	return e
 }
 
-// blockedOnPromotion is the NEEDS_HUMAN for a production deploy that waits for the app to be
-// made a Promoted app (PROMOTED_APP_REQUIRED), or nil when the deploy waits for something else.
 func (s *session) blockedOnPromotion(client *api.Client, org, app string, ev api.DeployEvent) *output.Error {
 	code, message, fix, details := "", "", "", map[string]any{}
 	if ev.Error != nil {
@@ -1135,9 +1026,6 @@ func (s *session) blockedOnPromotion(client *api.Client, org, app string, ev api
 	}
 }
 
-// grantsNeeded is what a blocked deploy waits on a person to grant, read from the deploy when
-// its event did not carry it. Best effort, as the unset secrets are: a failed read leaves the
-// deploy reported as waiting on secrets.
 func (s *session) grantsNeeded(client *api.Client, org, app, id string) []api.GrantNeeded {
 	d, err := api.Call(s.ctx, client, endpoints.GetDeploy, org, app, id)
 	if err != nil {
@@ -1147,8 +1035,6 @@ func (s *session) grantsNeeded(client *api.Client, org, app, id string) []api.Gr
 	return d.GrantsNeeded
 }
 
-// rehearsalOf is what a blocked deploy's rehearsal found, read from the deploy. Best effort: the
-// deploy waits either way, so a failed read only leaves out where to look first.
 func (s *session) rehearsalOf(client *api.Client, org, app, id string) *apitypes.Rehearsal {
 	d, err := api.Call(s.ctx, client, endpoints.GetDeploy, org, app, id)
 	if err != nil {
@@ -1158,9 +1044,6 @@ func (s *session) rehearsalOf(client *api.Client, org, app, id string) *apitypes
 	return d.Rehearsal
 }
 
-// withRehearsal adds to GRANT_NEEDED for an update what its rehearsal found and, while the node
-// keeps the copy, how to read the data as the update left it before anyone allows it
-// (FORKS.md §4).
 func withRehearsal(e *output.Error, r *apitypes.Rehearsal) {
 	if r == nil {
 		return
@@ -1176,8 +1059,6 @@ func withRehearsal(e *output.Error, r *apitypes.Rehearsal) {
 	e.Fix += "."
 }
 
-// rehearsalLines are a deploy's rehearsal in whisk deploys info: how it ended, the release it
-// rehearsed, what it changed and the copy kept to look at.
 func rehearsalLines(r *apitypes.Rehearsal) []string {
 	if r == nil {
 		return nil
@@ -1199,8 +1080,6 @@ func rehearsalLines(r *apitypes.Rehearsal) []string {
 	return out
 }
 
-// deployFailure is exit 6: the code and fix from the deploy record, with the last 40 lines
-// of the build log when the build is what failed.
 func (s *session) deployFailure(client *api.Client, org, app string, ev api.DeployEvent) error {
 	d, _ := api.Call(s.ctx, client, endpoints.GetDeploy, org, app, ev.DeployID)
 	d = s.dataSettled(client, org, app, d)
@@ -1212,7 +1091,6 @@ func (s *session) deployFailure(client *api.Client, org, app string, ev api.Depl
 	if detail != nil {
 		e.Code, e.Message, e.Fix, e.Docs = detail.Code, detail.Message, detail.Fix, detail.Docs
 		if api.Platform(detail) {
-			// Not the code's to fix: retry or wait, which is what exit 5 means (CLI.md §3).
 			e.Exit = output.ExitUnavailable
 		}
 		for k, v := range detail.Details {
@@ -1247,7 +1125,6 @@ func (s *session) deployFailure(client *api.Client, org, app string, ev api.Depl
 	return e
 }
 
-// deployWhy is a failed deploy's code in a listing.
 func deployWhy(e *werrors.Detail) string {
 	if e == nil {
 		return ""
@@ -1255,8 +1132,6 @@ func deployWhy(e *werrors.Detail) string {
 	return e.Code
 }
 
-// webhookURLs is each declared webhook's name and the address its provider sends to (for the
-// inbox, the email address mail for the app goes to), or none when the app declares none or they cannot be read (the deploy is live either way).
 func (s *session) webhookURLs(client *api.Client, org, app string) []map[string]string {
 	m, err := loadManifest(s.env.Dir)
 	if err != nil || (len(m.Webhooks) == 0 && m.Inbox == nil) {
@@ -1275,8 +1150,6 @@ func (s *session) webhookURLs(client *api.Client, org, app string) []map[string]
 	return out
 }
 
-// logExcerpt is the last 40 lines that explain a failure: the build log for a build failure,
-// else what the error object carries in details.log.
 func (s *session) logExcerpt(client *api.Client, org, app string, d api.Deploy, e *output.Error) []string {
 	if (e.Code == "BUILD_FAILED" || e.Code == "BUILD_TIMEOUT") && d.BuildID != "" {
 		ctx, cancel := context.WithTimeout(s.ctx, 30*time.Second)
@@ -1292,17 +1165,11 @@ func (s *session) logExcerpt(client *api.Client, org, app string, d api.Deploy, 
 	return lines
 }
 
-// ---- deploys, rollback ----------------------------------------------------------------------
-
 func deploysCmd(s *session) *cobra.Command {
-	// Every deploy names the build it runs, and whisk deploys log prints that build's log, so
-	// whisk builds is this group too.
 	deploys := &cobra.Command{Use: "deploys", Aliases: []string{"builds"}, Short: "Deploys of the app, each with its build",
 		Long: `Deploys of the app, each with its build. With no subcommand, whisk deploys lists them as
 whisk deploys list does, and takes its flags (--limit, --env).`}
 	list := deploysListCmd(s)
-	// whisk deploys alone lists, as whisk flags and whisk managed do; it shares list's flags, so
-	// whisk deploys --limit 5 is whisk deploys list --limit 5.
 	deploys.Args, deploys.RunE = groupArgs, list.RunE
 	deploys.Flags().AddFlagSet(list.Flags())
 
@@ -1365,8 +1232,6 @@ migrate, it also prints the lines the deploy's error carries. --json gives {"dep
 				appLog = errorLines(d.Error.Details)
 			}
 			if !s.json {
-				// A person reads the log as the builder writes it, so a running build shows its
-				// lines now rather than all at once when it ends.
 				out := &logTail{w: s.printer.Out}
 				if d.BuildID != "" {
 					if err := client.StreamBuildLog(s.ctx, org, app, d.BuildID, out); err != nil && !api.IsCode(err, "NOT_FOUND") {
@@ -1393,7 +1258,6 @@ migrate, it also prints the lines the deploy's error carries. --json gives {"dep
 	return deploys
 }
 
-// deploysListCmd lists the app's deploys, newest first, of one environment with --env.
 func deploysListCmd(s *session) *cobra.Command {
 	var limit int
 	var envName string
@@ -1523,14 +1387,8 @@ before.`,
 	return c
 }
 
-// dataSettleWait bounds how long a failed rollback with its data, or a failed held update, is
-// followed while it puts back what it changed, which its deploy does as it fails.
 const dataSettleWait = 3 * time.Minute
 
-// dataSettled follows a failed rollback with its data, or a failed held update, until what it
-// changed is settled (unsettled), for at most dataSettleWait, so its report says where the data
-// ended up; every other deploy passes at once. A read that fails ends the wait, and the report
-// says where the data stood at the last one.
 func (s *session) dataSettled(client *api.Client, org, app string, d api.Deploy) api.Deploy {
 	deadline := time.Now().Add(dataSettleWait)
 	for unsettled(d) && time.Now().Before(deadline) {
@@ -1548,15 +1406,11 @@ func (s *session) dataSettled(client *api.Client, org, app string, d api.Deploy)
 	return d
 }
 
-// dataRollbackNamed refuses a deploy named with --data, which always goes back to the version
-// before the live one.
 func dataRollbackNamed(id string) error {
 	return &output.Error{Code: "INVALID_REQUEST", Message: "whisk rollback --data goes back to the version before the live one, so it takes no deploy id (" + id + ").",
 		Fix: "Run whisk rollback --data alone, or whisk rollback " + id + " without --data.", Docs: werrors.DocsBase + "INVALID_REQUEST", Exit: output.ExitValidation}
 }
 
-// dataLines is what a rollback with its data did, for a person: where the data went back to and
-// where the database it replaced is kept.
 func dataLines(r *api.DataRollback) []string {
 	if r == nil {
 		return nil
@@ -1592,7 +1446,6 @@ func dataLines(r *api.DataRollback) []string {
 	return out
 }
 
-// clip shortens s to at most n characters for a table cell, ending a cut one with "…".
 func clip(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
@@ -1601,8 +1454,6 @@ func clip(s string, n int) string {
 	return strings.TrimSpace(string(r[:n-1])) + "…"
 }
 
-// errorLines is the log a deploy error's details carry, under log (or log_tail on a deploy
-// recorded before details.log), as strings.
 func errorLines(details map[string]any) []string {
 	raw, ok := details["log"].([]any)
 	if !ok {
@@ -1617,8 +1468,6 @@ func errorLines(details map[string]any) []string {
 	return out
 }
 
-// logTail writes a streamed build log through to w, remembering whether anything but blank space
-// came and whether the last byte ended a line, so finish can close the log as a whole one would.
 type logTail struct {
 	w       io.Writer
 	printed bool
@@ -1637,7 +1486,6 @@ func (t *logTail) Write(p []byte) (int, error) {
 	return t.w.Write(p)
 }
 
-// finish ends an unfinished last line, or says there is no log when nothing came.
 func (t *logTail) finish() {
 	switch {
 	case !t.printed:
@@ -1647,7 +1495,6 @@ func (t *logTail) finish() {
 	}
 }
 
-// deployToLog is the deploy whisk deploys log reads: the one named, or the app's latest.
 func deployToLog(ctx context.Context, client *api.Client, org, app string, args []string) (api.Deploy, error) {
 	id := ""
 	if len(args) == 1 {
@@ -1665,7 +1512,6 @@ func deployToLog(ctx context.Context, client *api.Client, org, app string, args 
 	return d, wrap(err)
 }
 
-// latestDeployID is the newest of deploys listed newest first.
 func latestDeployID(recent []api.Deploy) (string, error) {
 	if len(recent) == 0 {
 		return "", output.New("NOT_FOUND", "This app has no deploys yet, so there is no log to print.", "Deploy it with whisk deploy, then run whisk deploys log.", nil)
@@ -1673,8 +1519,6 @@ func latestDeployID(recent []api.Deploy) (string, error) {
 	return recent[0].ID, nil
 }
 
-// deploysRebuildCmd builds the environment's live commit again and deploys it (CONTROL-PLANE.md
-// §6.5), so a version already live carries the platform as it is now.
 func deploysRebuildCmd(s *session) *cobra.Command {
 	var rebuildEnv string
 	rebuild := &cobra.Command{

@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-// The public build only: the operator's build adds commands the public reference leaves out.
-// The public CLI reference (reference.json, which /docs/cli draws) is the command tree as it is.
-// After changing a command, write it again: WHISK_UPDATE_REFERENCE=1 go test ./whisk -run TestReferenceIsTheCommandTree
 func TestReferenceIsTheCommandTree(t *testing.T) {
 	ref := Reference(newRoot(&session{env: Env{}}))
 	got, err := json.MarshalIndent(ref, "", " ")

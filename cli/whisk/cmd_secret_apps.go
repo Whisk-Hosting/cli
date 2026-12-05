@@ -13,9 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// secretAppsCmd is `whisk secrets apps NAME`: the apps a business secret is granted to
-// (CONTROL-PLANE.md §6.7 Grants). Only an owner or admin, signed in to the dashboard, adds or
-// removes one, so the CLI reads the list and says where.
 func secretAppsCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "apps NAME",
@@ -53,7 +50,6 @@ without it. This lists the apps and prints where an owner or admin changes the l
 	}
 }
 
-// businessSecret is the business's own secret of the name among all.
 func businessSecret(all []api.Secret, name string) (api.Secret, bool) {
 	for _, sec := range all {
 		if sec.Name == name && sec.Scope == apitypes.ScopeOrg {
@@ -63,7 +59,6 @@ func businessSecret(all []api.Secret, name string) (api.Secret, bool) {
 	return api.Secret{}, false
 }
 
-// appSlugs names the apps by slug, in the order given; an app the list cannot name keeps its id.
 func appSlugs(ids []string, apps []api.App) []string {
 	bySlug := map[string]string{}
 	for _, a := range apps {
@@ -80,7 +75,6 @@ func appSlugs(ids []string, apps []api.App) []string {
 	return out
 }
 
-// secretAppsSentence says which apps a business secret reaches.
 func secretAppsSentence(name string, slugs []string) string {
 	if len(slugs) == 0 {
 		return name + " reaches no app yet."

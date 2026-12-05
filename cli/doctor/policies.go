@@ -10,25 +10,17 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// W095: an app that serves customers keeps each customer's rows apart with row-level security
-// (CONTRACT.md §8, SKILL.md §5), so every table its migrations create is expected to carry a
-// forced policy, or a doctor: allow comment saying why no customer owns it.
-
 var (
 	reCreateTable  = regexp.MustCompile(`(?i)\bcreate\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?((?:"[^"]+"|\w+)(?:\s*\.\s*(?:"[^"]+"|\w+))?)`)
 	reAlembicTable = regexp.MustCompile(`\bop\.create_table\(\s*["'](\w+)["']`)
 	reForceRLS     = regexp.MustCompile(`(?i)\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?((?:"[^"]+"|\w+)(?:\s*\.\s*(?:"[^"]+"|\w+))?)\s+force\s+row\s+level\s+security\b`)
 )
 
-// tableName is a table reference as Postgres resolves it within the app's own schema: the last
-// part of a qualified name, quotes removed, lower case.
 func tableName(ref string) string {
 	parts := strings.Split(ref, ".")
 	return strings.ToLower(strings.Trim(strings.TrimSpace(parts[len(parts)-1]), `"`))
 }
 
-// migrationSources are the files a table can be created or given a policy in: SQL files, and
-// Python code for Alembic and op.execute. Tests and vendored folders are left out.
 func migrationSources(r Repo) []File {
 	out := r.Code(stack.PY)
 	for _, f := range r.Files {
@@ -39,8 +31,6 @@ func migrationSources(r Repo) []File {
 	return out
 }
 
-// unprotectedTables are the tables created in files that no file forces row-level security
-// on, each at its first create.
 func unprotectedTables(files []File) []hit {
 	forced := map[string]bool{}
 	for _, h := range matchesAll(files, []*regexp.Regexp{reForceRLS}, 1) {

@@ -21,10 +21,6 @@ import (
 	"github.com/whisk-run/contract/custom"
 )
 
-// A fork's changes of the business's own (FORKS.md §9): whisk changes lists each with its record in
-// custom/changes and the files that differ from the release the code holds that no record names,
-// and whisk changes draft writes a record naming them.
-
 func changesCmd(s *session) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "changes",
@@ -69,8 +65,6 @@ keeps what it says and gains the files; --asked replaces what it says was asked.
 	return c
 }
 
-// forkChanges reads the checkout as doctor does for command, refusing one that follows no release
-// line or holds none of its releases.
 func (s *session) forkChanges(command string) (doctor.Changes, error) {
 	ch, err := doctor.ReadChanges(s.ctx, s.env.Dir)
 	switch {
@@ -86,7 +80,6 @@ func (s *session) forkChanges(command string) (doctor.Changes, error) {
 	return ch, nil
 }
 
-// unreadable is a file of custom/changes that is not a record that can be read, and why.
 type unreadable struct {
 	File     string           `json:"file"`
 	Problems []custom.Problem `json:"problems"`
@@ -126,7 +119,6 @@ func printChanges(p output.Printer, w io.Writer, ch doctor.Changes) {
 	}
 }
 
-// sentence names up to n items as a sentence does, and how many more there are.
 func sentence(items []string, n int) string {
 	switch {
 	case len(items) > n:
@@ -214,9 +206,6 @@ func runChangesDraft(s *session, name, asked string, checks []string) error {
 	return nil
 }
 
-// drafted is the record c with the files no record names added to what it touches, what was asked
-// when --asked says it, and the checks given; a record with no check yet takes the tests among
-// those files.
 func drafted(c custom.Change, uncovered []string, asked string, checks []string) custom.Change {
 	out := custom.Change{Name: c.Name, Asked: c.Asked, Touches: appendNew(slices.Clone(c.Touches), uncovered), Checks: appendNew(slices.Clone(c.Checks), checks)}
 	if asked != "" {
@@ -237,7 +226,6 @@ func appendNew(list, more []string) []string {
 	return list
 }
 
-// checkProblem is why the test at p cannot be a check, "" when it can.
 func checkProblem(dir, p string) string {
 	if why := custom.PathProblem(p, false); why != "" {
 		return why
@@ -251,7 +239,6 @@ func checkProblem(dir, p string) string {
 	return ""
 }
 
-// recordYAML is a record as its file says it: asked, touches and checks, in that order.
 func recordYAML(c custom.Change) ([]byte, error) {
 	var b bytes.Buffer
 	enc := yaml.NewEncoder(&b)

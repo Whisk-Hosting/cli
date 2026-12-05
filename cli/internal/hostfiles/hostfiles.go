@@ -1,8 +1,3 @@
-// Package hostfiles reads what an app's previous host was told about it (a Procfile, Heroku's
-// app.json, render.yaml, railway.json or railway.toml, fly.toml) so whisk init can write a
-// whisk.yaml that runs the same app the same way: its migrate step, its workers, its health path,
-// its Dockerfile, the names of its secrets and its plain settings. The caller passes the file list
-// and a reader.
 package hostfiles
 
 import (
@@ -19,17 +14,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// MaxWorkers is how many workers one app may declare (CONTRACT.md §3.2).
 const MaxWorkers = manifest.MaxWorkers
 
-// Worker is one long-running process beside the web process.
 type Worker struct {
 	Name     string
 	Command  string
-	Database string // pooled | direct
+	Database string
 }
 
-// Cron is a scheduled command the old host ran, which on Whisk becomes a function.
 type Cron struct {
 	Name     string
 	Schedule string
@@ -37,35 +29,29 @@ type Cron struct {
 	From     string
 }
 
-// Found is what the files said, merged in the order Files lists them.
 type Found struct {
-	Files      []string          // the host files read, in the order they were read
-	Web        string            // the web process's start command, when a file names one
-	Migrate    string            // run before traffic switches
-	Workers    []Worker          // at most MaxWorkers
-	Health     string            // the health check path
-	Dockerfile string            // a Dockerfile path other than the default
-	Secrets    []string          // names whose values a person sets
-	Env        map[string]string // plain values
-	Database   bool              // the old host gave it a Postgres database
-	KV         bool              // the old host gave it Redis, or a worker needs it
+	Files      []string
+	Web        string
+	Migrate    string
+	Workers    []Worker
+	Health     string
+	Dockerfile string
+	Secrets    []string
+	Env        map[string]string
+	Database   bool
+	KV         bool
 	Crons      []Cron
-	Notes      []string // what the agent still has to do by hand, one sentence each
+	Notes      []string
 }
 
-// Empty reports whether no host file was found.
 func (f Found) Empty() bool { return len(f.Files) == 0 }
 
 var (
 	reSecret     = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,63}$`)
 	reWorkerName = regexp.MustCompile(`[^a-z0-9]+`)
-	// The platform sets these itself; an app never declares them.
 	platformVars = map[string]bool{"PORT": true, "DATABASE_URL": true, "REDIS_URL": true, "REDIS_TLS_URL": true, "HOST": true}
 )
 
-// Read reads every host file present among files (paths relative to the app's root) and merges
-// what they say. A later file fills only what an earlier one left empty, except workers, secrets
-// and settings, which are unions.
 func Read(files []string, read func(string) []byte) Found {
 	set := map[string]bool{}
 	for _, f := range files {
@@ -135,8 +121,6 @@ func hasWorker(ws []Worker, w Worker) bool {
 	return false
 }
 
-// finish names and sizes the workers, picks each one's database connection from the queue
-// library it uses, and tidies the names.
 func finish(f Found, d string) Found {
 	seen := map[string]bool{}
 	var ws []Worker
@@ -196,15 +180,12 @@ func finish(f Found, d string) Found {
 	return f
 }
 
-// The longest values whisk.yaml takes (contract/whisk.schema.json).
 const (
 	maxCommand = 500
 	maxEnv     = 4096
 	maxPath    = 200
 )
 
-// fits reports whether a value can go into whisk.yaml as it is: valid UTF-8, no control
-// characters but tab, and no longer than max bytes.
 func fits(v string, max int) bool {
 	if len(v) > max || !utf8.ValidString(v) {
 		return false
@@ -212,9 +193,6 @@ func fits(v string, max int) bool {
 	return strings.IndexFunc(v, func(r rune) bool { return r != '\t' && unicode.IsControl(r) }) < 0
 }
 
-// Clean makes text safe for a YAML comment or a terminal line: valid UTF-8, with every control
-// character, line or paragraph separator (each ends a YAML comment) and character YAML refuses
-// in a stream (U+FFFE, U+FFFF) a space.
 func Clean(text string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || unicode.In(r, unicode.Zl, unicode.Zp) || r == 0xFFFE || r == 0xFFFF {
@@ -224,8 +202,6 @@ func Clean(text string) string {
 	}, strings.ToValidUTF8(text, "?"))
 }
 
-// workerName makes a worker name CONTRACT.md §3.2 allows (^[a-z]([a-z0-9-]{0,28}[a-z0-9])?$),
-// unique among those seen.
 func workerName(raw string, seen map[string]bool) string {
 	n := strings.Trim(reWorkerName.ReplaceAllString(strings.ToLower(raw), "-"), "-")
 	if n == "" || n[0] < 'a' || n[0] > 'z' {
@@ -247,10 +223,6 @@ func workerName(raw string, seen map[string]bool) string {
 	return n
 }
 
-// queueKind says what a worker's job queue keeps its jobs in: "postgres" for the queues that need
-// LISTEN, advisory locks or a session (so a direct connection), "redis" for the ones that need a
-// Redis (so kv), "" for the rest, which run on the pooled connection. The command decides first,
-// then the app's dependencies.
 func queueKind(command, deps string) string {
 	for _, text := range []string{command, deps} {
 		t := strings.ToLower(text)
@@ -264,7 +236,6 @@ func queueKind(command, deps string) string {
 	return ""
 }
 
-// A library's name as a whole word, so "que" never matches "unique".
 var (
 	rePostgresQueue = word("graphile-worker", "graphile_worker", "pg-boss", "good_job", "goodjob", "oban", "procrastinate", "riverqueue", "que", "pgqueuer")
 	reRedisQueue    = word("sidekiq", "celery", "resque", "bullmq", "bull", "rq", "dramatiq", "arq", "huey", "asynq", "machinery")
@@ -278,7 +249,6 @@ func word(names ...string) *regexp.Regexp {
 	return regexp.MustCompile(`(^|[^a-z0-9_-])(` + strings.Join(quoted, "|") + `)($|[^a-z0-9_-])`)
 }
 
-// deps is the app's dependency files' text, for queueKind to read beside each command.
 func deps(set map[string]bool, read func(string) []byte) string {
 	var b strings.Builder
 	for _, name := range []string{"package.json", "requirements.txt", "pyproject.toml", "Gemfile", "Gemfile.lock", "mix.exs", "go.mod"} {
@@ -290,8 +260,6 @@ func deps(set map[string]bool, read func(string) []byte) string {
 	return b.String()
 }
 
-// names is the sorted, unique secret names, without the platform's own and without any name
-// that also has a plain value.
 func names(list []string, env map[string]string) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -305,8 +273,6 @@ func names(list []string, env map[string]string) []string {
 	sort.Strings(out)
 	return out
 }
-
-// ---- Procfile -------------------------------------------------------------------------------
 
 func parseProcfile(src []byte) (Found, error) {
 	f := Found{Env: map[string]string{}}
@@ -331,8 +297,6 @@ func parseProcfile(src []byte) (Found, error) {
 	}
 	return f, nil
 }
-
-// ---- Heroku app.json ------------------------------------------------------------------------
 
 func parseAppJSON(src []byte) (Found, error) {
 	var a struct {
@@ -383,8 +347,6 @@ func parseAppJSON(src []byte) (Found, error) {
 	}
 	return f, nil
 }
-
-// ---- render.yaml ----------------------------------------------------------------------------
 
 type renderEnvVar struct {
 	Key           string  `yaml:"key"`
@@ -460,8 +422,6 @@ func parseRender(src []byte) (Found, error) {
 	return f, nil
 }
 
-// ---- railway.json and railway.toml ----------------------------------------------------------
-
 type railway struct {
 	Build struct {
 		DockerfilePath string `json:"dockerfilePath" toml:"dockerfilePath"`
@@ -511,8 +471,6 @@ func fromRailway(r railway) Found {
 	}
 	return f
 }
-
-// ---- fly.toml -------------------------------------------------------------------------------
 
 func parseFly(src []byte) (Found, error) {
 	var c struct {

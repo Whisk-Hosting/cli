@@ -10,7 +10,6 @@ import (
 	"github.com/whisk-run/contract/tokensig"
 )
 
-// A redirect never downgrades to http and never carries the token to another host.
 func TestSafeRedirect(t *testing.T) {
 	var seen string
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -43,7 +42,6 @@ func TestSafeRedirect(t *testing.T) {
 	}
 }
 
-// The hop limit, the downgrade and the host check, one at a time.
 func TestSafeRedirectRules(t *testing.T) {
 	mk := func(raw string) *http.Request {
 		r, _ := http.NewRequest(http.MethodGet, raw, nil)
@@ -92,8 +90,6 @@ func TestSafeRedirectRules(t *testing.T) {
 	}
 }
 
-// A stream (logs, deploy events, a build log) follows redirects under the same policy as every
-// other request: its credentials never reach another host.
 func TestStreamsKeepTheRedirectPolicy(t *testing.T) {
 	var auth, sig string
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -86,7 +86,6 @@ func TestAppsRename(t *testing.T) {
 		t.Fatalf("whisk.yaml names the new slug: %q", src)
 	}
 
-	// Another directory, not bound to the app, is left as it is.
 	other := t.TempDir()
 	must(t, config.SaveBinding(other, config.Binding{Org: "acme", App: "billing", API: srv.URL}))
 	r = runRemote(t, other, srv.URL, nil, "apps", "rename", "deals", "--app", "crm", "--org", "acme")

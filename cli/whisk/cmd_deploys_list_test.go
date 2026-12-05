@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// whisk deploys list --env asks the API for one environment's deploys, and says so when it has
-// none; without it every environment's are listed.
 func TestDeploysListOfOneEnvironment(t *testing.T) {
 	asked := []string{}
 	mux := http.NewServeMux()
@@ -43,8 +41,6 @@ func TestDeploysListOfOneEnvironment(t *testing.T) {
 	}
 }
 
-// whisk deploys alone lists, as whisk deploys list does, and takes its flags: agents type
-// whisk deploys --limit 5 (the CLI miss of 29 November).
 func TestDeploysAloneLists(t *testing.T) {
 	asked := []string{}
 	mux := http.NewServeMux()
@@ -69,7 +65,6 @@ func TestDeploysAloneLists(t *testing.T) {
 	if r.Code != 0 || !strings.Contains(r.Stdout, `"d_1"`) {
 		t.Fatalf("builds --env: %+v", r)
 	}
-	// A word after it is still a subcommand it lacks, never listed.
 	r = runRemote(t, dir, srv.URL, nil, "deploys", "lst")
 	if r.Code == 0 || !strings.Contains(r.Stderr, `UNKNOWN_COMMAND`) || !strings.Contains(r.Stderr, `"lst"`) {
 		t.Fatalf("deploys lst: %+v", r)
@@ -79,7 +74,6 @@ func TestDeploysAloneLists(t *testing.T) {
 	}
 }
 
-// whisk envs delete never asks, so the --yes agents pass to a delete is taken.
 func TestEnvsDeleteTakesYes(t *testing.T) {
 	deleted := ""
 	mux := http.NewServeMux()

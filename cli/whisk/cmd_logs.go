@@ -18,9 +18,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// logsCmd is what the app printed (CLI.md §5.5). --json is the global one: one object with every
-// line, its time, stream and parsed fields (one object per line under -f); --raw prints a JSON
-// line as the object the app wrote.
 func logsCmd(s *session) *cobra.Command {
 	var follow, raw bool
 	var since, env, grep string
@@ -64,7 +61,6 @@ arrives. --raw is for a person: each JSON line as the object the app wrote.`,
 			}
 			ctx, stop := signal.NotifyContext(s.ctx, os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			// --json follows as one object per line, the shape of an item of lines above.
 			err = client.TailLogs(ctx, org, app, q, func(batch []api.LogLine) error {
 				for _, l := range batch {
 					s.printer.Line(l, formatLine(l, raw))
@@ -88,9 +84,6 @@ arrives. --raw is for a person: each JSON line as the object the app wrote.`,
 	return c
 }
 
-// logForwardingCmd is where the org's logs are also sent: its own log services (CLI.md §5.5).
-// Adding and removing one hands over a credential, so it is for an owner, signed in, in the
-// dashboard; an agent reads how sending is going and asks for a test line.
 func logForwardingCmd(s *session) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "forwarding",
@@ -159,10 +152,6 @@ func printLogDestinations(s *session, w io.Writer, list api.LogDestinations, pag
 	s.printer.Table(w, []string{"ID", "KIND", "WHERE", "STATUS", "LINES SENT", "LAST SENT", "LAST ERROR"}, rows)
 }
 
-// formatLine is one line as a person reads it: the time, then for a JSON line its level, its
-// message, the request it describes and its other fields as key=value; for any other line the
-// stream when it is stderr and the line as printed. --json prints the app's own object instead,
-// so a filter can be piped onto it.
 func formatLine(l api.LogLine, asJSON bool) string {
 	if asJSON && l.JSON != nil {
 		if raw, err := json.Marshal(l.JSON); err == nil {
@@ -183,14 +172,11 @@ func formatLine(l api.LogLine, asJSON bool) string {
 	return fmt.Sprintf("%s %-5s %s", prefix, strings.ToUpper(level), readableJSON(l.JSON))
 }
 
-// numberedLevels are pino's and bunyan's levels, written as numbers.
 var numberedLevels = []struct {
 	at   float64
 	name string
 }{{60, "fatal"}, {50, "error"}, {40, "warn"}, {30, "info"}, {20, "debug"}, {10, "trace"}}
 
-// logLevel is a line's level: the platform's own lines are "platform", a JSON line's level field
-// as a word, and a plain line on stderr an error.
 func logLevel(l api.LogLine) string {
 	if l.Stream == "platform" {
 		return "platform"
@@ -215,14 +201,11 @@ func logLevel(l api.LogLine) string {
 }
 
 var (
-	logQuietKeys   = []string{"level", "severity", "lvl", "time", "timestamp", "ts", "@timestamp", "pid", "hostname", "v", "app", "msg", "message"}
-	logRequestKeys = []string{"method", "path", "url", "status", "statusCode", "status_code", "ms", "duration_ms", "responseTime", "response_time", "user", "req", "res"}
-	// A request logger's own words for a request line; the request says it better.
+	logQuietKeys       = []string{"level", "severity", "lvl", "time", "timestamp", "ts", "@timestamp", "pid", "hostname", "v", "app", "msg", "message"}
+	logRequestKeys     = []string{"method", "path", "url", "status", "statusCode", "status_code", "ms", "duration_ms", "responseTime", "response_time", "user", "req", "res"}
 	logGenericMessages = []string{"request", "request completed", "request finished", "http request", "incoming request", "response", "access"}
 )
 
-// readableJSON is a JSON line's message, request and other fields, in the dashboard's order
-// (DASHBOARD.md §4.8): GET /reports 200 4.63s who, then the message, then key=value sorted by key.
 func readableJSON(j map[string]any) string {
 	str := func(vs ...any) string {
 		for _, v := range vs {
@@ -276,7 +259,6 @@ func readableJSON(j map[string]any) string {
 	return strings.Join(parts, " ")
 }
 
-// roundFor keeps three figures of a duration: 4.63s, 152ms.
 func roundFor(ms float64) time.Duration {
 	switch {
 	case ms < 1:
@@ -290,8 +272,6 @@ func roundFor(ms float64) time.Duration {
 	}
 }
 
-// logValue is one field's value: text and an error's type and message quoted when they have
-// spaces, so the line still splits on them, and anything else as its JSON.
 func logValue(v any) string {
 	var s string
 	switch t := v.(type) {
@@ -318,8 +298,6 @@ func logValue(v any) string {
 	return s
 }
 
-// errorGroupsCmd is the app's error groups, and the explanation of one platform error code.
-// A code is upper case, so the two readings of "errors" never collide.
 func errorGroupsCmd(s *session, explain *cobra.Command) *cobra.Command {
 	var since, query string
 	var limit int
@@ -385,10 +363,8 @@ it was in, and its recent occurrences.`,
 	return c
 }
 
-// ago is a last-seen time in words.
 func ago(t time.Time) string { return agoAt(t, time.Now()) }
 
-// agoAt is how long before now t was, in words.
 func agoAt(t, now time.Time) string {
 	if t.IsZero() {
 		return "never"

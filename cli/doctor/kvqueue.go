@@ -7,12 +7,6 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// A job queue on the app's cache loses jobs when the cache evicts keys to make room, which it
-// does unless whisk.yaml sets kv_evict: false (SKILL.md §9). W175 finds the queue libraries by
-// the import or module name that loads them.
-
-// kvQueues are the job queue libraries that keep their jobs in Redis, by the import that loads
-// them; Medusa's Redis event bus and workflow engine are named as modules in medusa-config.
 var kvQueues = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
 		regexp.MustCompile(`(?:from\s+|require\(\s*|import\s+)["'](bullmq|bull|bee-queue)["']`),

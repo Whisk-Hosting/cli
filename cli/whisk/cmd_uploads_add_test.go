@@ -16,9 +16,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// uploadsAPI is the control plane and the object store for whisk uploads add: the form is
-// authorised for the file's size and type, the store takes the post, and the record moves from
-// authorised to scanned and converted as it is read.
 func uploadsAPI(t *testing.T, authorised *map[string]any, stored *string, storedType *string, status string) *httptest.Server {
 	mux := http.NewServeMux()
 	var srv *httptest.Server
@@ -79,8 +76,6 @@ func uploadsAPI(t *testing.T, authorised *map[string]any, stored *string, stored
 	return srv
 }
 
-// TestUploadsAdd: a video is authorised as video/mp4 for its exact size, posted straight to the
-// store with the form's fields, and --wait follows it until it plays.
 func TestUploadsAdd(t *testing.T) {
 	defer func(old time.Duration) { uploadPoll = old }(uploadPoll)
 	uploadPoll = time.Millisecond
@@ -110,15 +105,12 @@ func TestUploadsAdd(t *testing.T) {
 		t.Errorf("--json printed the stages: %q", r.Stderr)
 	}
 
-	// Without --json, the person reads that the file was stored without a scan.
 	r = runRemote(t, dir, srv.URL, nil, "uploads", "add", "hero.mp4", "--public", "--wait")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "stored without a virus scan, ready to play") {
 		t.Errorf("the stage = %+v", r)
 	}
 }
 
-// TestUploadsAddOverTheScanLimit: a file over 100 MB is named on stderr before it goes up as one
-// the virus scan does not read.
 func TestUploadsAddOverTheScanLimit(t *testing.T) {
 	uploadPoll = time.Millisecond
 	var authorised map[string]any
@@ -144,8 +136,6 @@ func TestUploadsAddOverTheScanLimit(t *testing.T) {
 	}
 }
 
-// TestUploadsAddPrivateByDefault: without --public the upload is private, and the person is
-// told where it plays and how to follow the conversion.
 func TestUploadsAddPrivateByDefault(t *testing.T) {
 	var authorised map[string]any
 	var stored, storedType string
@@ -168,8 +158,6 @@ func TestUploadsAddPrivateByDefault(t *testing.T) {
 	}
 }
 
-// TestUploadsAddRefusesBeforeSending: a missing file, a folder and an empty file are refused
-// before anything is authorised, even alongside a good one.
 func TestUploadsAddRefusesBeforeSending(t *testing.T) {
 	var authorised map[string]any
 	var stored, storedType string
@@ -189,7 +177,6 @@ func TestUploadsAddRefusesBeforeSending(t *testing.T) {
 	}
 }
 
-// TestUploadsShowAndList: show reads one upload and list every one, for a person and as JSON.
 func TestUploadsShowAndList(t *testing.T) {
 	var authorised map[string]any
 	var stored, storedType string
@@ -207,7 +194,6 @@ func TestUploadsShowAndList(t *testing.T) {
 	}
 }
 
-// TestUploadsShowQuarantined: an upload the virus scan rejected is OBJECT_QUARANTINED.
 func TestUploadsShowQuarantined(t *testing.T) {
 	var authorised map[string]any
 	var stored, storedType string
@@ -269,7 +255,6 @@ func TestUploadSettled(t *testing.T) {
 	}
 }
 
-// --path names the site path of the one file given, sent once the file is stored.
 func TestUploadsAddWithAPath(t *testing.T) {
 	var authorised map[string]any
 	var stored, storedType string
@@ -290,8 +275,6 @@ func TestUploadsAddWithAPath(t *testing.T) {
 	}
 }
 
-// --keep-paths gives every file of a folder its place under it on the site, leaving out hidden
-// files, and opens each only when its turn comes.
 func TestOpenUploadsKeepsPaths(t *testing.T) {
 	dir := t.TempDir()
 	for name, body := range map[string]string{
@@ -324,8 +307,6 @@ func TestOpenUploadsKeepsPaths(t *testing.T) {
 	}
 }
 
-// TestAlreadyThere: a file whose path already answers with a whole upload of its size, seen by
-// the same people, is not sent again; anything else is.
 func TestAlreadyThere(t *testing.T) {
 	held := []api.Upload{
 		{ID: "02", Path: "/a.pdf", Bytes: 10, Status: apitypes.UploadClean, Visibility: "public"},
@@ -356,8 +337,6 @@ func TestAlreadyThere(t *testing.T) {
 	}
 }
 
-// TestUploadsAddSkipsWhatIsThere: a folder sent again sends only what is not already at its path, the
-// listing is read page by page, and a file the store did not take is sent again.
 func TestUploadsAddSkipsWhatIsThere(t *testing.T) {
 	defer func(old time.Duration) { uploadRetry = old }(uploadRetry)
 	uploadRetry = time.Millisecond

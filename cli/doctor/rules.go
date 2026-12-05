@@ -29,24 +29,16 @@ import (
 	"github.com/whisk-run/contract/run"
 )
 
-// Finding is the contract's finding shape.
 type Finding = rules.Finding
 
-// Context is what only the platform can answer, when doctor could ask it.
 type Context struct {
-	Validation *api.Validation
-	// Packages is the app's newest package scan, when the platform was asked (W063).
-	Packages *api.Packages
-	// LockCheck is the platform's check of the local lockfiles, when it was asked (W063).
-	LockCheck *api.PackageCheck
-	// BoundGitURL is the git_url of the app .whisk/app.json names, when the platform was
-	// asked (W006).
+	Validation  *api.Validation
+	Packages    *api.Packages
+	LockCheck   *api.PackageCheck
 	BoundGitURL string
 	Ctx         context.Context
 }
 
-// RepoWarnBytes is the history past which W070 warns, the same the platform warns at on a push
-// (REPO_LARGE). No plan limits a repository's size: it counts towards the storage allowance.
 const RepoWarnBytes = 500 << 20
 
 type outcome struct {
@@ -71,7 +63,6 @@ type rule struct {
 	run           func(Repo, Context) outcome
 }
 
-// ruleTable is every rule in the order doctor reports them.
 var ruleTable = []rule{
 	{"W001", false, w001},
 	{"W002", false, w002},
@@ -207,15 +198,10 @@ func w003(r Repo, c Context) outcome {
 	return outcome{}
 }
 
-// takesName reports whether the platform said it takes name for the bound app: a slug the app
-// had before it was renamed, or, for a fork of one of Whisk's products, the name the product's
-// releases carry. False when the platform was not asked.
 func takesName(c Context, name string) bool {
 	return c.Validation != nil && slices.Contains(c.Validation.Names, name)
 }
 
-// bindingTracked reports whether .whisk/app.json is part of what git carries, so it may have
-// arrived with the repository rather than been written by whisk use on this machine.
 func bindingTracked(r Repo) bool {
 	if r.Binding == nil {
 		return false
@@ -275,11 +261,8 @@ func w011(r Repo, _ Context) outcome {
 	return out
 }
 
-// localDevFile reports whether a path is under .whisk/dev/, whisk dev's local folder.
 func localDevFile(p string) bool { return strings.HasPrefix(p, ".whisk/dev/") }
 
-// carried says how a file reaches a commit: tracked by git, or, outside a repository, not
-// ignored by .gitignore.
 func carried(r Repo) string {
 	if r.IsGit && r.GitOK {
 		return "is tracked by git"
@@ -309,8 +292,6 @@ func w021(r Repo, _ Context) outcome {
 	return out
 }
 
-// routesUnread is why a route check was skipped: what it would have confirmed, which ways of
-// declaring routes doctor reads, and how to confirm it by hand.
 func routesUnread(what string) string {
 	return "doctor could not confirm " + what + " because it found no routes it can read. It reads " +
 		"router calls (Express, Hono, Fastify and Koa app.get(\"/path\"); FastAPI, Flask and Django; " +
@@ -331,8 +312,6 @@ func w022(r Repo, _ Context) outcome {
 
 var rePlatformName = regexp.MustCompile("`([A-Z][A-Z0-9_]+)`")
 
-// platformSet is every name the platform injects (environment.md) plus the runtime names an
-// app may read without declaring.
 var platformSet = func() map[string]bool {
 	set := map[string]bool{"NODE_ENV": true, "NEXT_RUNTIME": true, "PYTHONPATH": true, "HOME": true, "PATH": true, "WHISK_DEV": true}
 	for _, m := range rePlatformName.FindAllStringSubmatch(contract.EnvironmentDoc, -1) {
@@ -341,9 +320,6 @@ var platformSet = func() map[string]bool {
 	return set
 }()
 
-// isPlatformName reports whether the platform owns a name. Every WHISK_ name is reserved for
-// the platform (environment.md, Reserved), so a name this CLI's copy of environment.md does not
-// list yet, because the platform is newer than the CLI, is still not the app's to declare.
 func isPlatformName(n string) bool {
 	return platformSet[n] || strings.HasPrefix(n, "WHISK_") || strings.HasPrefix(n, "INNGEST_")
 }
@@ -364,7 +340,6 @@ func declaredNames(r Repo) map[string]bool {
 
 func w030(r Repo, _ Context) outcome {
 	declared := declaredNames(r)
-	// A connection's secrets are declared by the connection; reading one is W032's.
 	for n := range connectionKeyOwners(r.Manifest) {
 		declared[n] = true
 	}
@@ -404,8 +379,6 @@ func w031(r Repo, _ Context) outcome {
 	return out
 }
 
-// connectionKeyOwners maps each secret a connection's recipe reads to the connections that
-// read it, sorted (CONTRACT.md §3.1).
 func connectionKeyOwners(m manifest.Manifest) map[string][]string {
 	names := make([]string, 0, len(m.Connections))
 	for name := range m.Connections {
@@ -421,7 +394,6 @@ func connectionKeyOwners(m manifest.Manifest) map[string][]string {
 	return out
 }
 
-// connectionKeyReads is the first read of each connection secret among hits, in order.
 func connectionKeyReads(owners map[string][]string, hits []hit) []hit {
 	seen := map[string]bool{}
 	var out []hit
@@ -434,7 +406,6 @@ func connectionKeyReads(owners map[string][]string, hits []hit) []hit {
 	return out
 }
 
-// connectionKeyMessage is W032's message for one read.
 func connectionKeyMessage(name string, connections []string) string {
 	which := "the connection " + connections[0]
 	if len(connections) > 1 {
@@ -459,7 +430,6 @@ func w032(r Repo, _ Context) outcome {
 	return out
 }
 
-// parsedGraph is a function's graph when it exists and validates.
 type parsedGraph struct {
 	Function string
 	File     string
@@ -552,11 +522,8 @@ func w050(r Repo, _ Context) outcome {
 	return out
 }
 
-// deliveryRoute is a route the platform delivers to with its signature: a webhook's handler or
-// the inbox's.
 type deliveryRoute struct{ what, handler, pointer string }
 
-// deliveryRoutes is every route a manifest has the platform deliver to, in manifest order.
 func deliveryRoutes(m manifest.Manifest) []deliveryRoute {
 	out := []deliveryRoute{}
 	for i, w := range m.Webhooks {
@@ -568,8 +535,6 @@ func deliveryRoutes(m manifest.Manifest) []deliveryRoute {
 	return out
 }
 
-// deliveryCheckPattern is what a handler's file must reference to count as verifying the
-// delivery: the template helper by name, or the signature header itself.
 var deliveryCheckPattern = regexp.MustCompile(`\bdeliveries\.(?:Handle|handle)\b|X-Whisk-Delivery-Signature`)
 
 func w053(r Repo, _ Context) outcome {
@@ -577,7 +542,7 @@ func w053(r Repo, _ Context) outcome {
 	for _, d := range deliveryRoutes(r.Manifest) {
 		files := routeFiles(r, d.handler, "POST")
 		if len(files) == 0 {
-			continue // W050 reports a missing route; nothing to inspect here.
+			continue
 		}
 		verified := false
 		for _, f := range files {
@@ -597,7 +562,6 @@ func w052(r Repo, _ Context) outcome {
 	var out outcome
 	service := r.Manifest.ServiceRoutes()
 	if len(r.Manifest.Functions) == 0 {
-		// With no functions the platform delivers nothing to the queue endpoint.
 		service = service[1:]
 	}
 	for i, p := range r.Manifest.Routes.Public {
@@ -677,7 +641,6 @@ func w062(r Repo, _ Context) outcome {
 	return outcome{}
 }
 
-// finalImage is the image the Dockerfile's last stage starts from, without its flags.
 func finalImage(ins []string) string {
 	image := ""
 	for _, line := range ins {
@@ -695,13 +658,11 @@ func finalImage(ins []string) string {
 	return image
 }
 
-// shellless reports whether an image is known to ship without /bin/sh.
 func shellless(image string) bool {
 	name, _, _ := strings.Cut(image, "@")
 	return name == "scratch" || (strings.HasPrefix(name, "gcr.io/distroless/") && !strings.Contains(name, ":debug"))
 }
 
-// needsShell says why a command cannot run as plain words, or "" when it can.
 func needsShell(command string) string {
 	switch strings.Fields(command)[0] {
 	case "npm", "npx", "yarn", "pnpm", "bun":
@@ -722,9 +683,6 @@ func w063(r Repo, c Context) outcome {
 	if !c.Packages.Included {
 		return outcome{}
 	}
-	// The lockfiles are judged by the check of the local files when there is one, so a fix is
-	// seen before it is deployed; otherwise by the live scan, less what the local lockfiles no
-	// longer pin. The image is only known once it is built, so it comes from the live scan.
 	var findings []api.PackageFinding
 	if c.LockCheck != nil {
 		var live []api.PackageFinding
@@ -755,15 +713,11 @@ func w063(r Repo, c Context) outcome {
 	return out
 }
 
-// packageGroup is one package version's serious findings, folded into one line.
 type packageGroup struct {
 	api.PackageFinding
 	Count int
 }
 
-// toFix folds the critical and high findings that have a fix, less those the app's code does
-// not call, into one group per package version and place, keeping the worst severity, the first
-// finding's ID and the highest fixed version.
 func toFix(fs []api.PackageFinding) []packageGroup {
 	var out []packageGroup
 	index := map[string]int{}
@@ -790,10 +744,6 @@ func toFix(fs []api.PackageFinding) []packageGroup {
 	return out
 }
 
-// withLiveReach gives each finding of the local lockfile check, which sees no code and so has no
-// call analysis, the live scan's answer for the same vulnerability (by any of its names) in the
-// same package version and lockfile, so a hole the deployed code does not call is not reported
-// before every deploy. A finding the live scan does not have keeps its own answer.
 func withLiveReach(check, live []api.PackageFinding) []api.PackageFinding {
 	reach := map[string]api.PackageReach{}
 	for _, f := range live {
@@ -817,8 +767,6 @@ func withLiveReach(check, live []api.PackageFinding) []api.PackageFinding {
 	return out
 }
 
-// stillPinned reports whether the local lockfile still holds the package at the scanned version,
-// so a lockfile the agent has already updated is not reported again.
 func stillPinned(lock []byte, file, pkg, version string) bool {
 	if lock == nil {
 		return false
@@ -846,7 +794,6 @@ func stillPinned(lock []byte, file, pkg, version string) bool {
 	return false
 }
 
-// versionLess compares dotted versions number by number, falling back to text.
 func versionLess(a, b string) bool {
 	as, bs := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")
 	for i := 0; i < len(as) && i < len(bs); i++ {
@@ -959,8 +906,6 @@ func w080(r Repo, c Context) outcome {
 	return out
 }
 
-// Git measurements for W070.
-
 func repoSize(ctx context.Context, dir string) (int64, error) {
 	cmd := run.Command(ctx, gitQuick, "git", "count-objects", "-v")
 	cmd.Dir = dir
@@ -1023,9 +968,6 @@ func human(b int64) string {
 	}
 }
 
-// Problem adapters: the contract's manifest and graph packages return their own Problems
-// types; doctor only needs path and message.
-
 type problem struct{ Path, Message string }
 
 func problems(err error) []problem {
@@ -1060,13 +1002,8 @@ func w090(r Repo, c Context) outcome {
 	return out
 }
 
-// isShop is whether the app is a shop (the shop template, CONTRACT.md §11): its customers sign in
-// to the shop itself, on any plan.
 func isShop(r Repo) bool { return ownsignin.Shop(r.Manifest.Commerce) }
 
-// w106 warns when every route is public and the app asks for a password, so it runs its own
-// sign-in, and it is neither a Promoted app nor a shop (ownsignin.Warn). A warning only: the app
-// deploys either way.
 func w106(r Repo, c Context) outcome {
 	public := r.Manifest.Routes.Public
 	switch {
@@ -1080,14 +1017,10 @@ func w106(r Repo, c Context) outcome {
 	return one("W106", manifestFile, yamlLine(r.ManifestNode, catchAllPointer(public)), ownsignin.Message(r.Manifest.Name))
 }
 
-// ownSignin is whether the app runs its own sign-in: every route is public and it asks for a
-// password (ownsignin.Keeps, W090's fields).
 func ownSignin(r Repo) bool {
 	return ownsignin.Keeps(r.Manifest.Routes.Public) && len(passwordFields(r)) > 0
 }
 
-// catchAllPointer is where in whisk.yaml routes.public makes every route public: the first
-// entry that does so alone, or the list when only the entries together do.
 func catchAllPointer(public []string) string {
 	for i, p := range public {
 		if routes.CoversAll([]string{p}) {

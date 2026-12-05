@@ -4,7 +4,6 @@ import (
 	"testing"
 )
 
-// One triggering fixture and one near miss per rule in security.go, on the passing fixture.
 func TestSecurityRules(t *testing.T) {
 	manifest := passing["whisk.yaml"]
 	customers := map[string]string{"whisk.yaml": manifest + "customer_identity: app\n"}

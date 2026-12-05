@@ -13,8 +13,6 @@ import (
 	"github.com/whisk-run/contract/custom"
 )
 
-// mergeRepos is a fork's repository on Whisk, standing in as the remote whisk, and a checkout of
-// it on the business's branch, which holds release 2 and a change of the business's own.
 type mergeRepos struct {
 	remote, dir string
 	t           *testing.T
@@ -33,7 +31,6 @@ func (r mergeRepos) git(dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// release puts release n of the CRM on the remote's upstream branch, with files as given.
 func (r mergeRepos) release(n int, files map[string]string) {
 	r.t.Helper()
 	for p, body := range files {
@@ -72,8 +69,6 @@ func newMergeRepos(t *testing.T, apiURL string) mergeRepos {
 	return r
 }
 
-// A release that changed a file of a change merges in, naming that change with what it asked for
-// and its checks and carrying the other over; asked again, there is nothing to merge.
 func TestManagedMerge(t *testing.T) {
 	srv := forkAPI(t, &forkState{release: 2, changed: true})
 	defer srv.Close()
@@ -95,8 +90,6 @@ func TestManagedMerge(t *testing.T) {
 	if got.Code != 0 || got.JSON["merged"] != true || got.JSON["release"] != "CRM release 3" || got.JSON["from"] != "CRM release 2" {
 		t.Fatalf("merge: %+v", got)
 	}
-	// The note names record too, which only Whisk's lines of won.ts use: the business's own lines
-	// are the ones looked through.
 	met := []any{map[string]any{"name": "tell-the-warehouse", "asked": "When a deal is won, tell the warehouse.", "files": []any{"src/deals/won.ts"},
 		"moved": []any{map[string]any{"id": "deal-won-at", "moved": []any{map[string]any{"from": "deals.won_at", "to": "deals.closed_at"}, map[string]any{"from": "record"}},
 			"values": "Every date is kept.", "fix": "Read closed_at where you read won_at.",
@@ -119,8 +112,6 @@ func TestManagedMerge(t *testing.T) {
 	}
 }
 
-// A conflict leaves the merge to settle and names the change each file belongs to; nothing
-// uncommitted, and no merge under way, is ever merged into.
 func TestManagedMergeConflict(t *testing.T) {
 	srv := forkAPI(t, &forkState{release: 2, changed: true})
 	defer srv.Close()
@@ -177,11 +168,6 @@ func TestManagedMergeConflict(t *testing.T) {
 	abort()
 }
 
-// A change Whisk took into the release merged is swapped for Whisk's version when it is as the
-// business suggested it: each file only it names is as the release has it, one another change
-// names stays, and its record is gone. Changed after it was suggested, it is carried as any
-// change; a conflict elsewhere leaves the swap in the merge under way, which git merge --abort
-// puts back.
 // slow: real git repositories and merges
 func TestManagedMergeSwap(t *testing.T) {
 	st := &forkState{release: 2, changed: true}
@@ -262,7 +248,6 @@ func TestManagedMergeSwap(t *testing.T) {
 	}
 }
 
-// A branch with nothing of its own since its release takes the next one as it is, by fast-forward.
 func TestManagedMergeFastForward(t *testing.T) {
 	srv := forkAPI(t, &forkState{release: 2})
 	defer srv.Close()
@@ -280,7 +265,6 @@ func TestManagedMergeFastForward(t *testing.T) {
 	}
 }
 
-// Outside a fork's checkout there is nothing to merge into.
 func TestManagedMergeOutsideAFork(t *testing.T) {
 	srv := forkAPI(t, &forkState{release: 2, changed: true})
 	defer srv.Close()
@@ -325,10 +309,6 @@ func TestMergePlan(t *testing.T) {
 	}
 }
 
-// A change on record comes back as Whisk's when the business's newest suggestion of it was taken
-// into the release merged or an earlier one; it is swapped only when it is as it was sent, a file
-// another change names, in what it touches or in its checks, stays, and the records are never its
-// files.
 func TestReturnedOf(t *testing.T) {
 	warehouse := custom.Change{Name: "tell-the-warehouse", Asked: "Tell the warehouse.", Touches: []string{"src/deals/won.ts", "custom/server/"}, Checks: []string{"custom/server/test/a.test.ts"}}
 	region := custom.Change{Name: "company-region", Asked: "Show the region.", Touches: []string{"src/companies/", "src/deals/won.ts"}, Checks: []string{"custom/server/test/a.test.ts"}}

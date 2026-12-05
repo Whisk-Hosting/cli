@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/cli/templates/source"
 )
 
-// The embedded copy must equal the sibling templates folder. When the sibling is absent (the
-// published module on its own) there is nothing to compare against.
 func TestEmbeddedMatchesSource(t *testing.T) {
 	for _, name := range []string{"typescript", "python", "go", "next", "astro"} {
 		root := filepath.Join("..", "..", "templates", name)
@@ -64,8 +62,6 @@ func TestWrite(t *testing.T) {
 	}
 }
 
-// A planted entry, a dangling symbolic link included, stops the write before anything is
-// written, and nothing is created where a link points.
 func TestWriteRefusesPlantedEntries(t *testing.T) {
 	cases := []struct {
 		name  string

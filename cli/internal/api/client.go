@@ -1,7 +1,3 @@
-// Package api is the thin client of the control plane API (CONTROL-PLANE.md §5): bearer
-// token, a Whisk-Signature on every request when the token is bound to this computer,
-// idempotency keys on every mutating call, the error object as a typed error, and the few
-// resources the CLI's offline half and account commands need.
 package api
 
 import (
@@ -16,7 +12,7 @@ import (
 	"fmt"
 	"io"
 
-	// nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- retry jitter, not a secret
+	// nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	mathrand "math/rand/v2"
 	"net/http"
 	"net/url"
@@ -31,30 +27,20 @@ import (
 	"github.com/whisk-run/contract/tokensig"
 )
 
-// Client talks to one API origin with one token.
 type Client struct {
-	Base  string // https://api.whisk.run
-	Token string
-	// Key is the private key of this computer when Token is bound to it (whisk login); every
-	// request is then signed with it (CONTROL-PLANE.md §4.4). Nil sends Token as a plain bearer.
-	Key       ed25519.PrivateKey
-	UserAgent string
-	HTTP      *http.Client
-	// OnCLIVersion receives the X-Whisk-CLI-Version header, the CLI the platform serves, from
-	// every response that carries it.
-	OnCLIVersion func(string)
-	// OnSecurityNotice receives the X-Whisk-Security-Notice header: open security work in the
-	// apps of the business the call was in, for the CLI to show the agent running it.
+	Base             string
+	Token            string
+	Key              ed25519.PrivateKey
+	UserAgent        string
+	HTTP             *http.Client
+	OnCLIVersion     func(string)
 	OnSecurityNotice func(string)
 	nonce            string
-	// Sleep, streamIdle and jitter replace the real wait between tries, the 45 s stream idle
-	// deadline and the random spread in tests; zero values are the real ones.
-	Sleep      func(context.Context, time.Duration) error
-	streamIdle time.Duration
-	jitter     func() float64
+	Sleep            func(context.Context, time.Duration) error
+	streamIdle       time.Duration
+	jitter           func() float64
 }
 
-// New builds a client. agent is WHISK_AGENT (may be empty); version is the CLI version.
 func New(base, token, agent, version string) *Client {
 	ua := fmt.Sprintf("whisk-cli/%s (%s", version, runtime.GOOS)
 	if agent != "" {
@@ -70,22 +56,14 @@ func New(base, token, agent, version string) *Client {
 	}
 }
 
-// httpClient is the client for every request whose answer is read whole: a minute covers the
-// slowest of them.
 func httpClient() *http.Client {
 	c := runhttp.Client(60 * time.Second)
 	c.CheckRedirect = SafeRedirect
 	return c
 }
 
-// streamFirstByte is how long a stream may take to start answering; once it has, the context
-// bounds it. A build log's headers go out with its first line, which a build still pulling
-// its base image can take minutes to write.
 const streamFirstByte = 5 * time.Minute
 
-// SafeRedirect is the redirect policy for every request the CLI makes: never from https down to
-// http, at most ten hops, and the token is dropped whenever a hop leaves the original host, so a
-// redirect cannot carry it anywhere the CLI was not pointed at.
 func SafeRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return errors.New("stopped after 10 redirects")
@@ -100,9 +78,6 @@ func SafeRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-// pathSeg escapes a name for one segment of an API path. "." and ".." are escaped as well,
-// because a client or server that resolves dot segments would otherwise climb out of the
-// segment to another endpoint.
 func pathSeg(s string) string {
 	switch s {
 	case ".":
@@ -119,7 +94,6 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
-// Error is the platform's error object (CONTROL-PLANE.md §9) as a Go error.
 type Error struct {
 	Status  int
 	Code    string
@@ -131,29 +105,21 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
-// Unavailable wraps a transport failure: the platform could not be reached at all.
 type Unavailable struct{ Err error }
 
 func (u *Unavailable) Error() string { return "platform unavailable: " + u.Err.Error() }
 func (u *Unavailable) Unwrap() error { return u.Err }
 
-// IdempotencyKey derives the key for a mutating call from what the call is and this
-// invocation's nonce, so a retry of the same command sends the same key and a new command a
-// new one.
 func (c *Client) IdempotencyKey(method, path string, body []byte) string {
 	sum := sha256.Sum256([]byte(c.nonce + "\n" + method + " " + path + "\n" + string(body)))
 	return hex.EncodeToString(sum[:16])
 }
 
-// Do performs one JSON request. out may be nil. A non-2xx answer is returned as *Error; a
-// transport failure as *Unavailable.
 func (c *Client) Do(ctx context.Context, method, path string, in any, out any) error {
 	_, err := c.do(ctx, method, path, in, out)
 	return err
 }
 
-// authorize sets the bearer token and, when the token is bound to this computer, the signature
-// over the request as it will be sent: method, request URI, body and token.
 func (c *Client) authorize(req *http.Request, body []byte) {
 	if c.Token == "" {
 		return
@@ -164,10 +130,6 @@ func (c *Client) authorize(req *http.Request, body []byte) {
 	}
 }
 
-// do performs a JSON request, trying a safe one again (retryWait) when the platform could not
-// be reached or a gateway answered 502, 503 or 504. A write to a no-replay route
-// (NoReplay) carries no Idempotency-Key, because the platform would ignore it and run
-// the write again, so it is never retried: a second db/query or token would be a second write. Each attempt has the HTTP client's deadline.
 func (c *Client) do(ctx context.Context, method, path string, in any, out any) (int, error) {
 	var body []byte
 	if in != nil {
@@ -201,8 +163,6 @@ func (c *Client) do(ctx context.Context, method, path string, in any, out any) (
 	}
 }
 
-// once makes one attempt: the status, the Retry-After header, and the body. A transport
-// failure, or a body cut off on the way, is *Unavailable.
 func (c *Client) once(ctx context.Context, method, path string, body []byte, hasBody bool, key string) (int, string, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.Base+"/v1"+path, bytes.NewReader(body))
 	if err != nil {
@@ -230,8 +190,6 @@ func (c *Client) once(ctx context.Context, method, path string, body []byte, has
 	return resp.StatusCode, resp.Header.Get("Retry-After"), raw, nil
 }
 
-// decodeBody reads a 2xx answer into out. An answer that is not JSON did not come from the
-// API (a proxy's page, a captive portal), so it is PLATFORM_UNAVAILABLE, not a CLI fault.
 func decodeBody(method, path string, status int, raw []byte, out any) error {
 	if out == nil || len(bytes.TrimSpace(raw)) == 0 {
 		return nil
@@ -244,7 +202,6 @@ func decodeBody(method, path string, status int, raw []byte, out any) error {
 	return nil
 }
 
-// random is the jitter for one wait, in [0,1).
 func (c *Client) random() float64 {
 	if c.jitter != nil {
 		return c.jitter()
@@ -252,7 +209,6 @@ func (c *Client) random() float64 {
 	return mathrand.Float64()
 }
 
-// CLIVersionHeader names the CLI version the platform serves under /dl/.
 const CLIVersionHeader = "X-Whisk-CLI-Version"
 
 func (c *Client) noteCLIVersion(resp *http.Response) {
@@ -264,7 +220,6 @@ func (c *Client) noteCLIVersion(resp *http.Response) {
 	}
 }
 
-// SecurityNoticeHeader carries the security notice of the business a call was in.
 const SecurityNoticeHeader = "X-Whisk-Security-Notice"
 
 func parseError(status int, raw []byte) error {
@@ -288,7 +243,6 @@ func parseError(status int, raw []byte) error {
 	}
 	msg := strings.TrimSpace(string(raw))
 	if len(msg) > 200 {
-		// Cut on a character boundary so the message stays valid UTF-8.
 		cut := 200
 		for cut > 0 && !utf8.RuneStart(msg[cut]) {
 			cut--
@@ -298,15 +252,11 @@ func parseError(status int, raw []byte) error {
 	return &Error{Status: status, Code: code, Message: fmt.Sprintf("HTTP %d: %s", status, msg), Fix: fix}
 }
 
-// IsCode reports whether err is a platform error with the given code.
 func IsCode(err error, code string) bool {
 	var e *Error
 	return errors.As(err, &e) && e.Code == code
 }
 
-// Device-code flow, CONTROL-PLANE.md §4.5.
-
-// RequestDeviceCode starts the flow.
 func (c *Client) RequestDeviceCode(ctx context.Context, in DeviceCodeRequest) (DeviceCode, error) {
 	out, err := Send(ctx, c, endpoints.DeviceCode, in)
 	if out.Interval <= 0 {
@@ -315,7 +265,6 @@ func (c *Client) RequestDeviceCode(ctx context.Context, in DeviceCodeRequest) (D
 	return out, err
 }
 
-// PollDeviceToken asks once whether the code was approved.
 func (c *Client) PollDeviceToken(ctx context.Context, deviceCode string) (DeviceToken, error) {
 	var out DeviceToken
 	status, err := c.do(ctx, http.MethodPost, "/device/token", map[string]string{"device_code": deviceCode}, &out)
@@ -330,7 +279,6 @@ func (c *Client) PollDeviceToken(ctx context.Context, deviceCode string) (Device
 	return out, nil
 }
 
-// getPage fetches one page of a list. path may already carry a query string.
 func getPage[T any](ctx context.Context, c *Client, path string, cursor string, limit int) (Page[T], error) {
 	var p Page[T]
 	q := url.Values{}
@@ -355,7 +303,6 @@ func getPage[T any](ctx context.Context, c *Client, path string, cursor string, 
 	return p, err
 }
 
-// listAll follows pagination to the end.
 func listAll[T any](ctx context.Context, c *Client, path string) ([]T, error) {
 	all := []T{}
 	cursor := ""
@@ -372,10 +319,6 @@ func listAll[T any](ctx context.Context, c *Client, path string) ([]T, error) {
 	}
 }
 
-// open performs a request whose body is read by the caller: a stream (SSE, a build log).
-// The answer must start within streamFirstByte; after that no overall timeout applies: the
-// context bounds it, and stream adds an idle deadline. Redirects follow the client's policy
-// (SafeRedirect) like every other request. A non-2xx answer is returned as *Error.
 func (c *Client) open(ctx context.Context, path, accept string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+"/v1"+path, nil)
 	if err != nil {
@@ -399,41 +342,30 @@ func (c *Client) open(ctx context.Context, path, accept string) (*http.Response,
 	return resp, nil
 }
 
-// PatchApp sets the name an app is shown by; its slug and address stay (CONTROL-PLANE.md §4.6).
 func (c *Client) PatchApp(ctx context.Context, org, app, name string) (App, error) {
 	return Send(ctx, c, endpoints.PatchApp, apitypes.PatchAppRequest{Name: &name}, org, app)
 }
 
-// RenameApp gives an app a new slug, and so a new address; the platform keeps the old address
-// sending visitors on (CONTROL-PLANE.md §6.11).
 func (c *Client) RenameApp(ctx context.Context, org, app, slug string) (App, error) {
 	return Send(ctx, c, endpoints.RenameApp, apitypes.RenameAppRequest{Slug: slug}, org, app)
 }
 
-// AppMove is an app moving to another business (CONTROL-PLANE.md §6.1 "Moving an app").
 type AppMove = apitypes.AppMove
 
-// MoveApp starts moving the app to the business to; only a person, signed in, may.
 func (c *Client) MoveApp(ctx context.Context, org, app, to string) (AppMove, error) {
 	return Send(ctx, c, endpoints.MoveApp, apitypes.AppMoveRequest{ToOrg: to}, org, app)
 }
 
-// GetMove reads the app's newest move, the app named by slug or ID, moved or not.
 func (c *Client) GetMove(ctx context.Context, org, app string) (AppMove, error) {
 	return Call(ctx, c, endpoints.GetMove, org, app)
 }
 
-// DeletedApp is an app a person deleted that can still be restored, until ReleaseAt
-// (CONTROL-PLANE.md §6.5).
 type DeletedApp = apitypes.DeletedApp
 
-// RestoreDeletedApp brings a deleted app back, stopped, by its id, or answers the request the
-// business's owners approve when the person's role cannot restore apps (CONTROL-PLANE.md §4.10).
 func (c *Client) RestoreDeletedApp(ctx context.Context, org, id string) (App, *PersonRequest, error) {
 	return ask(ctx, c, endpoints.RestoreDeletedApp, endpoints.None{}, org, id)
 }
 
-// Validate sends the manifest for the platform's view of it.
 func (c *Client) Validate(ctx context.Context, org, app string, manifestYAML []byte) (Validation, error) {
 	return Send(ctx, c, endpoints.Validate, apitypes.ValidateRequest{Manifest: string(manifestYAML)}, org, app)
 }

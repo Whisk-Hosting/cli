@@ -63,8 +63,6 @@ func TestInstructionLines(t *testing.T) {
 	}
 }
 
-// What only a parser reads right: a here-document's lines are no instructions, a printed
-// sentence is no command, and a shell-form CMD's variable is the stage's ENV.
 func TestStartCommandsReadTheSyntax(t *testing.T) {
 	cases := []struct {
 		name  string

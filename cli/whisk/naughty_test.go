@@ -16,7 +16,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// gitRefOK is git check-ref-format's rule for a branch name, the part a refspec depends on.
 func gitRefOK(b string) bool {
 	if b == "" || b == "@" || strings.HasPrefix(b, "-") || strings.HasPrefix(b, "/") || strings.HasSuffix(b, "/") ||
 		strings.HasSuffix(b, ".") || strings.HasSuffix(b, ".lock") || strings.Contains(b, "..") || strings.Contains(b, "@{") ||
@@ -31,8 +30,6 @@ func gitRefOK(b string) bool {
 	return !strings.ContainsFunc(b, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }
 
-// A branch from --branch or from git becomes one refspec: never an option of git push, never a
-// second refspec, never a ref git would refuse.
 func TestNaughtyPlanPush(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, c := range [][3]string{{"", s, "main"}, {"preview", s, "main"}, {"production", s, "main"}, {"", "", s}, {s, "", "main"}} {
@@ -53,8 +50,6 @@ func TestNaughtyPlanPush(t *testing.T) {
 	}
 }
 
-// A positional word or flag value an MCP client sends reaches the command as exactly that word
-// or value: none becomes a flag such as --yes or --api.
 func TestNaughtyToolArgv(t *testing.T) {
 	root := newRoot(&session{env: Env{Stdout: io.Discard, Stderr: io.Discard}})
 	tools := mcpTools(root)
@@ -71,7 +66,7 @@ func TestNaughtyToolArgv(t *testing.T) {
 		}
 		for i, s := range list {
 			if i%7 != len(tl.Name)%7 {
-				continue // a seventh of the strings per tool keeps this fast; every string meets many tools
+				continue
 			}
 			args := map[string]any{"args": []any{s, "--yes", "--api=https://evil.example", "-h"}}
 			if flag != "" {
@@ -110,7 +105,6 @@ func TestNaughtyToolArgv(t *testing.T) {
 	}
 }
 
-// --since is a duration ago or an instant; a naughty one is refused or is a time not after now.
 func TestNaughtyParseSince(t *testing.T) {
 	now := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
 	for _, s := range append(naughty.Strings(), "-5m", "-7d", "9223372036854775807d", "106752d", "-9223372036854775808d") {
@@ -124,7 +118,6 @@ func TestNaughtyParseSince(t *testing.T) {
 	}
 }
 
-// normalizeRepo answers owner/name with nothing but those two words.
 func TestNaughtyNormalizeRepo(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		for _, in := range []string{s, "acme/" + s, s + "/repo", "https://github.com/" + s + "/x.git", "git@github.com:acme/" + s} {
@@ -140,8 +133,6 @@ func TestNaughtyNormalizeRepo(t *testing.T) {
 	}
 }
 
-// git asks whisk git-credential with key=value lines; whatever it sends, the answer is a
-// username and password for https only, and a naughty line cannot add a field.
 func TestNaughtyCredentialHelper(t *testing.T) {
 	for _, s := range naughty.Strings() {
 		req := parseCredentialRequest(strings.NewReader("protocol=" + s + "\nhost=" + s + "\n" + s + "\n\nprotocol=http\n"))
@@ -155,8 +146,6 @@ func TestNaughtyCredentialHelper(t *testing.T) {
 	}
 }
 
-// Whole commands with naughty names: the CLI answers with an exit code from CLI.md §3 and, in
-// JSON mode, one object whose error code is catalogued, never a crash.
 func TestNaughtyCommands(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -180,14 +169,14 @@ func TestNaughtyCommands(t *testing.T) {
 		}
 		for j, args := range commands {
 			if (i+j)%3 != 0 {
-				continue // a third per string keeps the package fast; each command still meets every kind of string
+				continue
 			}
 			r := runCLI(t, t.TempDir(), env, &memStore{}, args...)
 			if r.Code < 0 || r.Code > 6 {
 				t.Errorf("%q: exit %d", args, r.Code)
 			}
 			if r.Code == 0 || (s == "--" && r.JSON == nil) {
-				continue // after "--" even --json is a positional word, so the error is for a human
+				continue
 			}
 			e, _ := r.JSON["error"].(map[string]any)
 			code, _ := e["code"].(string)

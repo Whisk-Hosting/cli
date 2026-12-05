@@ -16,13 +16,8 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// movePoll is how often whisk apps move reads how the move is going.
 var movePoll = 3 * time.Second
 
-// moveCmd moves an app to another business the person runs (CLI.md §5.2, CONTROL-PLANE.md §6.1
-// "Moving an app"). A person, signed in, may start one; an agent's login may only between two of
-// Whisk's own businesses, and anywhere else it prints the link where the person does, as whisk
-// apps delete does.
 func moveCmd(s *session) *cobra.Command {
 	var to string
 	var noWait, undo bool
@@ -97,8 +92,6 @@ app named in the business it is in now. Within a week of the move nothing is cop
 	return c
 }
 
-// refusedAsAgent reports whether the platform refused the move because the caller is not a person
-// signed in: an agent token's limit or an agent identity's.
 func refusedAsAgent(e *api.Error) bool {
 	switch e.Code {
 	case "FORBIDDEN_ROLE":
@@ -110,19 +103,14 @@ func refusedAsAgent(e *api.Error) bool {
 	return false
 }
 
-// moveURL is the app's settings page where a person moves it, with the business picked.
 func moveURL(dash, org, app, to string) string {
 	return dash + "/o/" + url.PathEscape(org) + "/apps/" + url.PathEscape(app) + "/move?to=" + url.QueryEscape(to)
 }
 
-// movePage is the page that follows an app's move by the app's ID, which still answers once it
-// moved.
 func movePage(dash, org, appID string) string {
 	return dash + "/o/" + url.PathEscape(org) + "/moves/" + url.PathEscape(appID)
 }
 
-// needsHumanMove is the block whisk apps move prints for an agent: the one link where a person
-// moves the app.
 func needsHumanMove(dash, org, app, id, to string) *output.Error {
 	link := moveURL(dash, org, app, to)
 	return &output.Error{
@@ -134,7 +122,6 @@ func needsHumanMove(dash, org, app, id, to string) *output.Error {
 	}
 }
 
-// lastMoveFrom is the business the app in org goes back to with --undo (moveBackTo).
 func lastMoveFrom(ctx context.Context, client *api.Client, org, appID string) (string, error) {
 	last, err := client.GetMove(ctx, org, appID)
 	if err != nil {
@@ -143,8 +130,6 @@ func lastMoveFrom(ctx context.Context, client *api.Client, org, appID string) (s
 	return moveBackTo(last, org)
 }
 
-// moveBackTo is the business an app in org goes back to: the one its last move, done, took it
-// from.
 func moveBackTo(m api.AppMove, org string) (string, error) {
 	if m.Status != apitypes.AppMoveDone || m.To != org {
 		return "", output.New("INVALID_REQUEST", "The app's last move did not bring it to "+org+", so there is nothing to undo.",
@@ -153,12 +138,10 @@ func moveBackTo(m api.AppMove, org string) (string, error) {
 	return m.From, nil
 }
 
-// moveEnded reports whether a move is over or stopped for a person.
 func moveEnded(s apitypes.AppMoveStatus) bool {
 	return s == apitypes.AppMoveDone || s == apitypes.AppMoveFailed || s == apitypes.AppMoveCancelled
 }
 
-// followMove reads the move until it ends, naming each new step on log.
 func followMove(ctx context.Context, client *api.Client, org, appID string, log io.Writer, every time.Duration) (api.AppMove, error) {
 	last := ""
 	for {
@@ -181,8 +164,6 @@ func followMove(ctx context.Context, client *api.Client, org, appID string, log 
 	}
 }
 
-// followLine is the line whisk apps move prints as a move goes: its status and step, and how many
-// of the app's files it carried while on its files step.
 func followLine(m api.AppMove) string {
 	line := fmt.Sprintf("move: %s, %s", m.Status, m.Step)
 	if m.Files != nil && m.Step == apitypes.MoveStepFiles && m.Files.Total > 0 {
@@ -191,8 +172,6 @@ func followLine(m api.AppMove) string {
 	return line
 }
 
-// moveFailed is the error a failed move recorded, with the page where a person retries or
-// cancels it.
 func moveFailed(m api.AppMove, page string) error {
 	details := map[string]any{"move": m.ID, "step": string(m.Step), "url": page}
 	if m.Error == nil {
@@ -205,7 +184,6 @@ func moveFailed(m api.AppMove, page string) error {
 	return &output.Error{Code: m.Error.Code, Message: m.Error.Message, Fix: m.Error.Fix + " The move's page: " + page + ".", Details: details}
 }
 
-// moveLines is what whisk apps move prints for a move that is going or done.
 func moveLines(m api.AppMove, page string) []string {
 	switch m.Status {
 	case apitypes.AppMoveDone:
@@ -218,7 +196,6 @@ func moveLines(m api.AppMove, page string) []string {
 	case apitypes.AppMoveCancelled:
 		return []string{fmt.Sprintf("The move of %s/%s was cancelled; the app stays in %s.", m.From, m.App, m.From)}
 	case apitypes.AppMoveQueued, apitypes.AppMoveRunning, apitypes.AppMoveFailed:
-		// Nothing to do for these.
 	}
 	return []string{fmt.Sprintf("Moving %s/%s to %s (%s, %s). Follow it at %s", m.From, m.App, m.To, m.Status, m.Step, page)}
 }

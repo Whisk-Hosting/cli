@@ -6,25 +6,15 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// shellCommand is one simple command of a shell text: its words as the shell would hand them
-// to the program, on one line, and the line of the text it is on.
 type shellCommand struct {
 	Text string
 	Line int
 }
 
-// printers are commands that only print or do nothing, so what their words say is not run.
 var printers = map[string]bool{"echo": true, "printf": true, ":": true, "true": true, "false": true}
 
-// shells run the command after -c.
 var shells = map[string]bool{"sh": true, "bash": true, "dash": true, "ash": true, "zsh": true}
 
-// shellCommands is each simple command a shell text runs, in order, read from its syntax tree:
-// the commands either side of &&, ||, ; and |, inside if, for, while, case, a subshell and a
-// function, and the command a shell runs with -c. A command that only prints (echo, printf) is
-// left out, so words inside its text are never read as a command. A variable is its value in
-// env when env has it, and is kept as written when not. Text that is not shell (it does not
-// parse) is one command as written.
 func shellCommands(text string, env map[string]string) []shellCommand {
 	return shellCommandsAt(text, env, 0, 0)
 }
@@ -66,9 +56,6 @@ func shellCommandsAt(text string, env map[string]string, offset, depth int) []sh
 	return out
 }
 
-// wordText is a word as the program would get it: quotes taken off, a variable replaced by its
-// value in env, and anything worked out when it runs (a command substitution, arithmetic) kept
-// as written.
 func wordText(w *syntax.Word, env map[string]string) string {
 	var b strings.Builder
 	var parts func(ps []syntax.WordPart)
@@ -96,7 +83,6 @@ func wordText(w *syntax.Word, env map[string]string) string {
 	return b.String()
 }
 
-// unescaped is an unquoted literal without the backslashes that escape its characters.
 func unescaped(s string) string {
 	if !strings.Contains(s, `\`) {
 		return s
@@ -114,7 +100,6 @@ func unescaped(s string) string {
 	return b.String()
 }
 
-// printed is a part of a word as it is written.
 func printed(n syntax.Node) string {
 	var b strings.Builder
 	if syntax.NewPrinter().Print(&b, n) != nil {

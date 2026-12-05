@@ -16,8 +16,6 @@ import (
 	"github.com/whisk-run/contract/inbound"
 )
 
-// A composed test message reads back the way the platform reads one: headers, the text, and the
-// attachment's name and bytes.
 func TestComposeMessage(t *testing.T) {
 	now := time.Date(2026, 10, 9, 8, 0, 0, 0, time.UTC)
 	file := []byte(strings.Repeat("%PDF-1.4 lab result\n", 20))
@@ -47,8 +45,6 @@ func TestComposeMessage(t *testing.T) {
 	}
 }
 
-// sendToStub answers what the stub said, passes its errors through with their codes, and says
-// DEV_NOT_RUNNING when nothing answers.
 func TestSendToStub(t *testing.T) {
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/undeclared" {
@@ -83,7 +79,6 @@ func codeOf(err error) string {
 	return ""
 }
 
-// An inbox on a plan without one says that mail to it is dropped and which plans include it.
 func TestPrintInboxNotOnPlan(t *testing.T) {
 	in := api.Inbox{Declared: true, Available: true, Address: "crm.acme@in.whisk.run", Handler: "/inbound/email"}
 	var b strings.Builder

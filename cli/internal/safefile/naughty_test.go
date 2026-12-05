@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// A naughty relative path is refused or lands inside the root, and Write puts the file exactly
-// where Inside said, never beside or above the root.
 func TestNaughtyInside(t *testing.T) {
 	parent := t.TempDir()
 	root := filepath.Join(parent, "repo")
@@ -35,7 +33,7 @@ func TestNaughtyInside(t *testing.T) {
 				t.Errorf("Inside(root, %q) = %q passes through a symbolic link", rel, p)
 			}
 			if len(rel) > 255 {
-				continue // longer than a file name may be; Write would only fail
+				continue
 			}
 			if err := Write(root, rel, []byte(s), 0o600); err != nil {
 				continue

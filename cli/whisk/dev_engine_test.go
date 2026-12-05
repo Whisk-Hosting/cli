@@ -23,9 +23,6 @@ func TestEngineName(t *testing.T) {
 	}
 }
 
-// whisk dev downloads the engine as the person signed in, checks it, keeps it, and downloads it
-// again only when the platform serves another; a kept one runs when the platform cannot be
-// reached, and nothing that does not match its digest is kept.
 func TestDevEngine(t *testing.T) {
 	program := "\x7fELF engine one"
 	var downloads atomic.Int32
@@ -103,8 +100,6 @@ func TestDevEngine(t *testing.T) {
 	}
 }
 
-// A site's content engine comes from its own route and is kept in a folder of its own, so the
-// two engines never take each other's place.
 func TestDevContentEngine(t *testing.T) {
 	program := "\x7fELF content engine"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

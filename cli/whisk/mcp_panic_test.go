@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// A tool call whose handler panics still gets one answer, an internal error with CLI_ERROR,
-// and the server goes on to answer the next request.
 func TestMCPPanicAnswersTheCall(t *testing.T) {
 	var armed atomic.Bool
 	var out, errb bytes.Buffer

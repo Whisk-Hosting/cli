@@ -15,8 +15,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// emailCmd is the app's sent mail (CLI.md §5.8, CONTROL-PLANE.md §6.12 "Delivery"): what became
-// of a message, by the id its send answered, and the business's sending domains.
 func emailCmd(s *session) *cobra.Command {
 	email := &cobra.Command{Use: "email", Short: "The mail the app sends"}
 	status := &cobra.Command{
@@ -45,8 +43,6 @@ reported. A message's delivery is kept 30 days.`,
 	return email
 }
 
-// emailHeldCmd is a preview's held mail (CONTROL-PLANE.md §6.12 "Previews send to the team"):
-// what the bound app's previews did not send to anyone outside the team, listed, or one opened.
 func emailHeldCmd(s *session) *cobra.Command {
 	var env string
 	var html bool
@@ -111,7 +107,6 @@ func printHeldEmail(w io.Writer, m apitypes.HeldEmail, html bool) {
 	fmt.Fprintf(w, "\n%s\n", body)
 }
 
-// emailSendSays is the sentence a person reads for each status.
 var emailSendSays = map[apitypes.EmailSendStatus]string{
 	apitypes.EmailSendSent:       "sent: the provider took it and has said nothing since",
 	apitypes.EmailSendDelayed:    "delayed: the receiving server has not accepted it yet; the provider keeps trying",

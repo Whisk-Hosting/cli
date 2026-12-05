@@ -17,18 +17,14 @@ import (
 	"github.com/whisk-run/contract/status"
 )
 
-// orgPackages is one business's answer to GET /orgs/:org/packages.
 type orgPackages struct {
 	Org      string                 `json:"org"`
 	Included bool                   `json:"included"`
 	Apps     []apitypes.AppPackages `json:"apps"`
 }
 
-// deployRoles are the roles whose apps doctor and whisk scan --all report on: the people who can
-// ship a fix.
 var deployRoles = map[apitypes.Role]bool{apitypes.RoleOwner: true, apitypes.RoleAdmin: true, apitypes.RoleDeveloper: true}
 
-// fixingOrgs is the businesses whose apps the person can deploy, by slug, in the order given.
 func fixingOrgs(orgs []apitypes.Org) []string {
 	out := []string{}
 	for _, o := range orgs {
@@ -39,15 +35,10 @@ func fixingOrgs(orgs []apitypes.Org) []string {
 	return out
 }
 
-// elsewhereLimit bounds how long asking every business may take, so doctor never hangs on it.
 const elsewhereLimit = 15 * time.Second
 
-// elsewhereAtOnce is how many businesses are asked at the same time.
 const elsewhereAtOnce = 4
 
-// packagesEverywhere asks each business the person can deploy in for its apps' newest scans, a
-// few at a time, within elsewhereLimit. The businesses that answered are returned in order even
-// when another did not, with the errors joined.
 func packagesEverywhere(ctx context.Context, client *api.Client) ([]orgPackages, error) {
 	ctx, cancel := context.WithTimeout(ctx, elsewhereLimit)
 	defer cancel()
@@ -62,7 +53,6 @@ func packagesEverywhere(ctx context.Context, client *api.Client) ([]orgPackages,
 	for i := range idx {
 		idx[i] = i
 	}
-	// Each business's error is kept for it, so one that fails leaves the others answered.
 	_ = run.Each(ctx, elsewhereAtOnce, idx, func(ctx context.Context, i int) error {
 		p, err := api.Call(ctx, client, endpoints.GetOrgPackages, slugs[i])
 		if err != nil {
@@ -81,7 +71,6 @@ func packagesEverywhere(ctx context.Context, client *api.Client) ([]orgPackages,
 	return out, errors.Join(errs...)
 }
 
-// otherApps is the businesses' apps as doctor summarises them.
 func otherApps(orgs []orgPackages) []doctor.OtherApp {
 	out := []doctor.OtherApp{}
 	for _, o := range orgs {
@@ -92,8 +81,6 @@ func otherApps(orgs []orgPackages) []doctor.OtherApp {
 	return out
 }
 
-// scanAll is whisk scan --all: every app the person can deploy that has packages to upgrade,
-// with each package, the version that fixes it and where it was found.
 func scanAll(s *session) error {
 	client, _, err := s.client()
 	if err != nil {
@@ -112,7 +99,6 @@ func scanAll(s *session) error {
 	return nil
 }
 
-// scanAllApp is one app in whisk scan --all.
 type scanAllApp struct {
 	Org      string               `json:"org"`
 	App      string               `json:"app"`
@@ -122,16 +108,12 @@ type scanAllApp struct {
 	Findings []api.PackageFinding `json:"findings"`
 }
 
-// scanAllResult is whisk scan --all's answer: the apps with something to fix, how many apps
-// were checked with nothing to fix, and the businesses whose plan has no scanning.
 type scanAllResult struct {
 	Apps        []scanAllApp `json:"apps"`
 	Clean       int          `json:"clean"`
 	NotIncluded []string     `json:"not_included"`
 }
 
-// scanAllView is the businesses' answers as whisk scan --all shows them: each app with a serious
-// finding, most to fix first.
 func scanAllView(orgs []orgPackages) scanAllResult {
 	out := scanAllResult{Apps: []scanAllApp{}, NotIncluded: []string{}}
 	for _, o := range orgs {
@@ -150,7 +132,6 @@ func scanAllView(orgs []orgPackages) scanAllResult {
 	return out
 }
 
-// printScanAll is the human view of whisk scan --all.
 func printScanAll(p output.Printer, w io.Writer, v scanAllResult) {
 	for _, a := range v.Apps {
 		fmt.Fprintf(w, "%s/%s: %s. Checked %s.\n", a.Org, a.App, scanSummary(a.Counts), at(a.Checked))

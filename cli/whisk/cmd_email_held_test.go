@@ -7,9 +7,6 @@ import (
 	"testing"
 )
 
-// whisk email held lists the bound app's previews' held mail, narrows it to one preview, opens
-// one message with its text or its HTML, and passes a refusal through with its code
-// (CONTROL-PLANE.md §6.12 "Previews send to the team").
 func TestEmailHeld(t *testing.T) {
 	var envs []string
 	mux := http.NewServeMux()

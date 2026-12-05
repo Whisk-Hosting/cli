@@ -1,7 +1,3 @@
-// Package templates carries the five starter apps from ../../templates inside the binary so
-// whisk init --template works anywhere, and reads the shop and the website, which whisk init
-// downloads (remote.go). The files_*_gen.go files are produced by `go generate` from the sibling
-// folder, each adding part of a template; the test fails when the two drift.
 package templates
 
 //go:generate go run ./gen
@@ -21,13 +17,11 @@ import (
 	"github.com/whisk-run/cli/scaffold"
 )
 
-// File is one template file.
 type File struct {
 	Mode    os.FileMode
 	Content string
 }
 
-// files holds each template's files by folder name, filled by the generated files' init.
 var files = &fileSet{byName: map[string]map[string]File{}}
 
 type fileSet struct {
@@ -57,14 +51,10 @@ func (s *fileSet) names() []string {
 	return slices.Collect(maps.Keys(s.byName))
 }
 
-// add puts part of a template into files.
 func add(name string, set map[string]File) { files.add(name, set) }
 
-// Names maps the --template flag values to folder names.
 var Names = map[string]string{"ts": "typescript", "typescript": "typescript", "py": "python", "python": "python", "go": "go", "next": "next", "nextjs": "next", "astro": "astro", "shop": "shop", "site": "site", "website": "site"}
 
-// Files returns an embedded template's files by relative slash path, or false for a name that
-// is unknown or downloaded (Remote).
 func Files(name string) (map[string]File, bool) {
 	folder, ok := Names[name]
 	if !ok {
@@ -73,7 +63,6 @@ func Files(name string) (map[string]File, bool) {
 	return files.get(folder)
 }
 
-// List returns the template folder names, embedded and downloaded.
 func List() []string {
 	out := files.names()
 	for k := range Remote {
@@ -83,10 +72,6 @@ func List() []string {
 	return out
 }
 
-// Write copies a template into dir, replacing the manifest name with slug. It refuses to
-// overwrite anything already there, a dangling symbolic link included, and refuses a path that
-// passes through a symbolic link, so it is only for an empty directory and cannot be pointed
-// at a file elsewhere.
 func Write(dir, name, slug string) ([]string, error) {
 	tf, ok := Files(name)
 	if !ok {
@@ -95,7 +80,6 @@ func Write(dir, name, slug string) ([]string, error) {
 	return WriteFiles(dir, tf, slug)
 }
 
-// WriteFiles writes a template's files into dir as Write does; for a downloaded template.
 func WriteFiles(dir string, tf map[string]File, slug string) ([]string, error) {
 	paths := make([]string, 0, len(tf))
 	for p := range tf {
@@ -126,7 +110,6 @@ func WriteFiles(dir string, tf map[string]File, slug string) ([]string, error) {
 	return paths, nil
 }
 
-// RenameManifest sets the top-level name in a manifest's text without touching anything else.
 func RenameManifest(src, slug string) string {
 	lines := strings.Split(src, "\n")
 	for i, l := range lines {

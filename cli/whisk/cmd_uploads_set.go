@@ -12,8 +12,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// uploadsSetCmd changes who may open an upload and the address its file address names as
-// canonical (CLI.md §5.9).
 func uploadsSetCmd(s *session) *cobra.Command {
 	var public, private bool
 	var canonical, sitePath string

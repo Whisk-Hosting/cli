@@ -9,9 +9,6 @@ import (
 	"testing"
 )
 
-// whisk cron list reads what is deployed when the directory is bound and signed in, since a live
-// deploy can come from another manifest than the whisk.yaml beside it; only without either does
-// it read whisk.yaml, and then says so (CLI.md §5.8).
 func TestCronListReadsTheDeployedSchedules(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/orgs/acme/apps/crm/functions" {

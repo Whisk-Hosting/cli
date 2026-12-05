@@ -10,9 +10,8 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// cdnState is what the fake CDN routes remember between calls.
 type cdnState struct {
-	plan     string // team | free
+	plan     string
 	provider bool
 	on       bool
 	puts     []map[string]any
@@ -35,7 +34,6 @@ func (st *cdnState) answer() map[string]any {
 	}
 }
 
-// cdnAPI answers the app's CDN routes of CONTROL-PLANE.md §6.29 for acme/crm.
 func cdnAPI(t *testing.T, st *cdnState) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/orgs/acme/apps/crm/cdn", func(w http.ResponseWriter, r *http.Request) {

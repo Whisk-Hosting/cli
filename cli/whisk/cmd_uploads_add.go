@@ -21,24 +21,14 @@ import (
 	"github.com/whisk-run/contract/mimetypes"
 )
 
-// maxUploadBytes is the most one upload form takes (CONTROL-PLANE.md §6.13).
 const maxUploadBytes = 5 << 30
 
-// scanMaxBytes is the largest object the virus scan reads when the platform does not say; a
-// larger one is stored without a scan, status unscanned (CONTROL-PLANE.md §6.13 "Scanning"). The
-// platform says in each authorisation (scan_max_bytes).
 const scanMaxBytes = 100 << 20
 
-// uploadPoll is how often --wait asks how an upload's scan and conversion are going.
 var uploadPoll = 5 * time.Second
 
-// uploadRetry is how long the first new try of a file the store did not take waits; a variable so
-// a test need not wait.
 var uploadRetry = 2 * time.Second
 
-// uploadsAddCmd uploads files from this computer into the app's storage (CLI.md §5.9): each is
-// authorised with this sign-in, posted straight to the store and then scanned and, for video,
-// audio and pictures, made ready to show, exactly as a file a visitor uploads through the app.
 func uploadsAddCmd(s *session) *cobra.Command {
 	var public, wait, keepPaths, transcode bool
 	var contentType, sitePath string
@@ -119,8 +109,6 @@ are left out.`,
 	return c
 }
 
-// addAll uploads every file given. A file already at its site path, the same size and seen by the
-// same people, is not sent again, so a run that stopped part way carries on where it stopped.
 func addAll(s *session, client *api.Client, org, app string, files []uploadFile, visibility string, wait, transcode bool, log io.Writer) ([]api.Upload, error) {
 	var held []api.Upload
 	if anySitePath(files) {
@@ -154,13 +142,11 @@ func anySitePath(files []uploadFile) bool {
 	return false
 }
 
-// alreadyThere is the upload that already answers a file's site path with a file of its size,
-// seen by the same people and stored whole: the file need not go up again.
 func alreadyThere(f uploadFile, visibility string, held []api.Upload) (api.Upload, bool) {
 	if f.sitePath == "" {
 		return api.Upload{}, false
 	}
-	for _, u := range held { // newest first, so the one that answers the path
+	for _, u := range held {
 		if u.Path != f.sitePath {
 			continue
 		}
@@ -170,8 +156,6 @@ func alreadyThere(f uploadFile, visibility string, held []api.Upload) (api.Uploa
 	return api.Upload{}, false
 }
 
-// uploadsToAdd opens the files given, a folder's with keepPaths, giving the one file sitePath
-// when it is named.
 func uploadsToAdd(dir string, args []string, contentType string, keepPaths bool, sitePath string) ([]uploadFile, error) {
 	if sitePath != "" && len(args) != 1 {
 		return nil, output.New("INVALID_REQUEST", "--path names the path of one file.",
@@ -200,8 +184,6 @@ func closeUploads(files []uploadFile) {
 	}
 }
 
-// addOne uploads one file, with the copies transcode makes of a video or sound file here, names
-// its site path, and follows it with wait.
 func addOne(s *session, client *api.Client, org, app string, f *uploadFile, visibility string, wait, transcode bool, log io.Writer) (api.Upload, error) {
 	if transcode && isMediaType(f.contentType) {
 		copies, dir, err := transcodeHere(s.ctx, *f, os.TempDir(), log)
@@ -218,7 +200,6 @@ func addOne(s *session, client *api.Client, org, app string, f *uploadFile, visi
 		}
 	}
 	u, err := addUpload(s, client, org, app, *f, visibility, log)
-	// The store may fail to answer for a moment; a file it did not take is sent twice more.
 	for attempt := 1; attempt < 3 && isCode(err, "PLATFORM_UNAVAILABLE") && f.size <= partsFrom; attempt++ {
 		if _, serr := f.file.Seek(0, io.SeekStart); serr != nil {
 			break
@@ -252,23 +233,15 @@ func addOne(s *session, client *api.Client, org, app string, f *uploadFile, visi
 	return u, nil
 }
 
-// uploadFile is one file to upload, opened and measured before anything is authorised.
 type uploadFile struct {
-	// file is open while the file is inspected and uploaded; a file of a folder is opened again
-	// when its turn comes, so a large folder never holds every file open.
-	file       *os.File
-	path, name string
-	// sitePath is the path on the app's site the file answers at, "" for none.
+	file        *os.File
+	path, name  string
 	sitePath    string
 	size        int64
 	contentType string
-	// copies are the copies of a video or sound file made on this computer (--transcode-locally), by
-	// name, each the path of a file; nil for none.
-	copies map[string]string
+	copies      map[string]string
 }
 
-// openUploads opens every file given and works out its type, refusing the lot before anything
-// is uploaded when one cannot be read, is a folder, is empty or is over 5 GB.
 func openUploads(dir string, args []string, contentType string, keepPaths bool) ([]uploadFile, error) {
 	files := make([]uploadFile, 0, len(args))
 	fail := func(path, why, fix string) ([]uploadFile, error) {
@@ -325,14 +298,10 @@ func openUploads(dir string, args []string, contentType string, keepPaths bool) 
 	return files, nil
 }
 
-// uploadTarget is one file to upload and its site path.
 type uploadTarget struct{ path, sitePath string }
 
-// targetError is why a path given cannot be uploaded.
 type targetError struct{ path, why, fix string }
 
-// uploadTargets is every file the paths given name, a folder's files with keepPaths, and whether
-// any came from a folder.
 func uploadTargets(dir string, args []string, keepPaths bool) ([]uploadTarget, bool, *targetError) {
 	var each []uploadTarget
 	folder := false
@@ -364,8 +333,6 @@ func uploadTargets(dir string, args []string, keepPaths bool) ([]uploadTarget, b
 	return each, folder, nil
 }
 
-// folderFiles is every file under root, by its path relative to root, leaving out hidden files
-// and folders (.DS_Store, .git) and anything that is not a regular file.
 func folderFiles(root string) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -391,9 +358,6 @@ func folderFiles(root string) ([]string, error) {
 	return out, err
 }
 
-// uploadScanNote is the line said before a file the virus scan will not read goes up, "" for
-// one it reads: limit is what the platform's authorisation says the scan reads, scanMaxBytes
-// when it says nothing.
 func uploadScanNote(f uploadFile, limit int64) string {
 	if limit <= 0 {
 		limit = scanMaxBytes
@@ -404,8 +368,6 @@ func uploadScanNote(f uploadFile, limit int64) string {
 	return fmt.Sprintf("upload: %s is %s, over the %s the virus scan reads, so it is stored without a scan", f.name, sizeMB(f.size), sizeMB(limit))
 }
 
-// addUpload authorises one file, posts it to the store and reads back its record. A file
-// larger than one part goes up in parts, and carries on where an earlier run stopped.
 func addUpload(s *session, client *api.Client, org, app string, f uploadFile, visibility string, log io.Writer) (api.Upload, error) {
 	if f.size > partsFrom {
 		return addInParts(s, client, org, app, f, visibility, log)
@@ -435,7 +397,6 @@ func addUpload(s *session, client *api.Client, org, app string, f uploadFile, vi
 	return u, nil
 }
 
-// uploadsListCmd lists what the app has authorised, newest first.
 func uploadsListCmd(s *session) *cobra.Command {
 	var envName string
 	list := &cobra.Command{
@@ -469,8 +430,6 @@ func uploadsListCmd(s *session) *cobra.Command {
 	return list
 }
 
-// uploadsShowCmd reads one upload, following it with --wait until its scan and conversion are
-// done.
 func uploadsShowCmd(s *session) *cobra.Command {
 	var wait bool
 	c := &cobra.Command{
@@ -509,8 +468,6 @@ func uploadsShowCmd(s *session) *cobra.Command {
 	return c
 }
 
-// followUpload asks how an upload is going every so often, naming each change on log, until its
-// scan and any conversion are done.
 func followUpload(ctx context.Context, client *api.Client, org, app, id string, log io.Writer, every time.Duration) (api.Upload, error) {
 	last := ""
 	for {
@@ -533,9 +490,6 @@ func followUpload(ctx context.Context, client *api.Client, org, app, id string, 
 	}
 }
 
-// uploadSettled is whether nothing more will happen to an upload by itself: its scan has a
-// verdict and, for video and audio, the conversion is ready, failed or held for the month. A
-// file not seen yet (missing) is still on its way.
 func uploadSettled(u api.Upload) bool {
 	switch u.Status {
 	case "infected":
@@ -548,15 +502,12 @@ func uploadSettled(u api.Upload) bool {
 		case "ready", "failed", "held":
 			return true
 		case apitypes.MediaPending, apitypes.MediaConverting:
-			// Nothing to do for these.
 		}
 	case apitypes.UploadAuthorised, apitypes.UploadMissing:
-		// Nothing to do for these.
 	}
 	return false
 }
 
-// uploadStage is an upload's state in a few words: the scan's, then the conversion's.
 func uploadStage(u api.Upload) string {
 	stage := map[string]string{
 		"authorised": "waiting for its scan", "missing": "waiting for the file to arrive",
@@ -574,7 +525,6 @@ func uploadStage(u api.Upload) string {
 	return strings.TrimSuffix(stage, ", ")
 }
 
-// uploadQuarantined is the error for a file the virus scan rejected.
 func uploadQuarantined(u api.Upload) error {
 	why := u.Detail
 	if why == "" {
@@ -585,7 +535,6 @@ func uploadQuarantined(u api.Upload) error {
 		map[string]any{"upload": u.ID, "key": u.Key})
 }
 
-// printUpload is one upload for a person: what it is, how it stands and where it shows.
 func printUpload(w io.Writer, u api.Upload) {
 	fmt.Fprintf(w, "%s  %s  %s  %s  %s\n", u.ID, u.Filename, u.Visibility, sizeMB(u.Bytes), uploadStage(u))
 	if u.Detail != "" {
@@ -615,8 +564,6 @@ func printUpload(w io.Writer, u api.Upload) {
 	}
 }
 
-// uploadType is a file's content type from its name, by mime-db's list (contract/mimetypes), or
-// failing that from its first bytes.
 func uploadType(name string, head []byte) string {
 	if t := mimetypes.ByName(name); t != "" {
 		return t
@@ -624,7 +571,6 @@ func uploadType(name string, head []byte) string {
 	return http.DetectContentType(head)
 }
 
-// sizeMB is a size for a person, in MB, or GB from a thousand MB.
 func sizeMB(n int64) string {
 	mb := float64(n) / (1 << 20)
 	if mb >= 1000 {
@@ -636,7 +582,6 @@ func sizeMB(n int64) string {
 	return fmt.Sprintf("%.0f MB", mb)
 }
 
-// firstOf is the first of the strings that is not empty.
 func firstOf(ss ...string) string {
 	for _, s := range ss {
 		if s != "" {
@@ -646,7 +591,6 @@ func firstOf(ss ...string) string {
 	return ""
 }
 
-// isCode is whether err is a Whisk error with this code.
 func isCode(err error, code string) bool {
 	var e *output.Error
 	return errors.As(err, &e) && e.Code == code

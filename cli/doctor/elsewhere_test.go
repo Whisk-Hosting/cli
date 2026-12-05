@@ -16,20 +16,20 @@ func TestSummariseOtherApps(t *testing.T) {
 		{Org: "acme", App: "crm", Findings: []api.PackageFinding{f("lodash", "4.17.15", "4.17.21", "high", api.ReachUnknown)}},
 		{Org: "acme", App: "shop", Findings: []api.PackageFinding{
 			f("next", "14.0.0", "14.2.25", "critical", api.ReachUnknown),
-			f("next", "14.0.0", "14.1.1", "high", api.ReachUnknown), // the same version: one package to upgrade
+			f("next", "14.0.0", "14.1.1", "high", api.ReachUnknown),
 			f("axios", "1.6.0", "1.7.4", "high", api.ReachCalled),
 		}},
 		{Org: "beta", App: "site", Findings: []api.PackageFinding{
-			f("x/text", "0.3.0", "0.3.8", "high", api.ReachNotCalled), // set aside
-			f("debug", "2.6.0", "", "critical", api.ReachUnknown),     // no fix yet
-			f("ms", "0.7.0", "2.0.0", "medium", api.ReachUnknown),     // not serious
+			f("x/text", "0.3.0", "0.3.8", "high", api.ReachNotCalled),
+			f("debug", "2.6.0", "", "critical", api.ReachUnknown),
+			f("ms", "0.7.0", "2.0.0", "medium", api.ReachUnknown),
 		}},
 		{Org: "beta", App: "blog", Findings: []api.PackageFinding{f("marked", "0.3.0", "4.0.10", "high", api.ReachUnknown)}},
 	}
 	for _, c := range []struct {
 		name     string
 		org, app string
-		want     string // the sentence, or "" for no summary
+		want     string
 	}{
 		{"leaves out the app being checked", "acme", "crm", "2 other apps you work on have 3 packages to upgrade (1 critical): acme/shop 2, beta/blog 1."},
 		{"an unbound directory counts every app", "", "", "3 other apps you work on have 4 packages to upgrade (1 critical): acme/shop 2, acme/crm 1, beta/blog 1."},

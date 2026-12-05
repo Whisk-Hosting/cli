@@ -13,8 +13,6 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// A fork in words (FORKS.md §4): where its code stands against its product's releases, and what
-// brings it the newest.
 func TestForkWords(t *testing.T) {
 	fork := func(release, newest int, changed bool) *api.AppFork {
 		return &api.AppFork{Product: "crm", Name: "CRM", Branch: "upstream", Release: release, Newest: newest, Behind: max(0, newest-release), Changed: changed, Channel: "fast"}
@@ -74,14 +72,11 @@ func TestForkWords(t *testing.T) {
 	if got := forkLines(api.App{Slug: "shop"}); got != nil {
 		t.Errorf("forkLines for an app that follows nothing = %v", got)
 	}
-	// A fork the platform could not describe still has its row.
 	if got := forkRow(api.App{Slug: "crm", Status: "running"}); !slices.Equal(got, []string{"crm", "-", "-", "-", "-", "-", "running"}) {
 		t.Errorf("forkRow without the fork = %v", got)
 	}
 }
 
-// The products table names what a copy is only when a product whose copies are the business's
-// own code is listed, so a business offered none sees the table it always has.
 func TestProductsTable(t *testing.T) {
 	managed := api.ManagedProduct{Slug: "erp-link", Name: "ERP link", Links: []string{"shop"}, Available: true}
 	forks := api.ManagedProduct{Slug: "crm", Name: "CRM", Kind: api.ProductForks, Available: true}
@@ -130,8 +125,6 @@ func TestUpdateLine(t *testing.T) {
 	}
 }
 
-// What whisk managed add says: the copy by the name it carries, its variant and links when it
-// has them, and for a fork what its business does next.
 func TestAddedLines(t *testing.T) {
 	deploying := "It is deploying the newest release now; whisk status --app erp shows when it is live."
 	for _, c := range []struct {
@@ -154,18 +147,13 @@ func TestAddedLines(t *testing.T) {
 	}
 }
 
-// forkState is what the stand-in API for a business with a fork remembers and how its update
-// answers.
 type forkState struct {
-	release int    // the release the fork's code holds
-	changed bool   // whether the business changed its code
-	update  string // how POST .../fork/update answers: forward, current, none or changed
-	// blocked is an update whose rehearsal changed what people entered: its deploy waits for an
-	// owner's or admin's yes, with the copy kept to look at.
-	blocked bool
-	adds    []map[string]any
-	updates int
-	// suggestions is what GET .../fork/suggestions answers, newest first.
+	release     int
+	changed     bool
+	update      string
+	blocked     bool
+	adds        []map[string]any
+	updates     int
 	suggestions []map[string]any
 }
 
@@ -175,8 +163,6 @@ func (st *forkState) app() map[string]any {
 		"fork": map[string]any{"product": "crm", "name": "CRM", "branch": "upstream", "release": st.release, "newest": 3, "behind": 3 - st.release, "changed": st.changed}}
 }
 
-// forkAPI answers the routes a fork uses (FORKS.md) for the acme business, which is offered the
-// CRM as its own code beside the ERP link Whisk runs.
 func forkAPI(t *testing.T, st *forkState) *httptest.Server {
 	mux := http.NewServeMux()
 	deploy := func(status string) map[string]any {
@@ -263,8 +249,6 @@ func forkAPI(t *testing.T, st *forkState) *httptest.Server {
 	return httptest.NewServer(mux)
 }
 
-// whisk managed list shows a product whose copies are the business's own code, and the
-// business's forks with where each stands.
 func TestManagedListForks(t *testing.T) {
 	st := &forkState{release: 2}
 	srv := forkAPI(t, st)
@@ -292,7 +276,6 @@ func TestManagedListForks(t *testing.T) {
 		t.Errorf("forks: %+v", forks)
 	}
 
-	// whisk apps info and whisk apps list say where the fork stands.
 	r = runRemote(t, dir, srv.URL, nil, "apps", "info", "crm")
 	for _, want := range []string{"follows CRM (crm): release 2 as Whisk made it, 1 behind release 3", "the branch upstream, which only Whisk moves", "whisk managed update crm moves it to release 3"} {
 		if !strings.Contains(r.Stdout, want) {
@@ -304,8 +287,6 @@ func TestManagedListForks(t *testing.T) {
 	}
 }
 
-// Adding a product whose copies are the business's own code takes only its name, and the answer
-// says the code is the business's and how releases arrive.
 func TestManagedAddFork(t *testing.T) {
 	st := &forkState{release: 3}
 	srv := forkAPI(t, st)
@@ -332,21 +313,17 @@ func TestManagedAddFork(t *testing.T) {
 	}
 }
 
-// whisk managed update moves a fork's unchanged code and follows its deploy, says so when there
-// is nothing to take, and passes on the platform's refusal of code the business changed.
 func TestManagedUpdate(t *testing.T) {
 	st := &forkState{release: 2, update: "forward"}
 	srv := forkAPI(t, st)
 	defer srv.Close()
 	dir := boundDir(t, srv.URL)
 
-	// The code moves and the deploy is followed until it is live; the bound app is the default.
 	r := runRemote(t, dir, srv.URL, nil, "managed", "update")
 	if r.Code != 0 || st.updates != 1 || !strings.Contains(r.Stderr, "Moved acme/crm to CRM release 3.") || !strings.Contains(r.Stdout, "https://crm.acme.whisk.page") {
 		t.Fatalf("managed update: %+v", r)
 	}
 
-	// For an agent the summary carries the deploy, whether the code moved and where the fork stands.
 	st.release = 2
 	r = runRemote(t, dir, srv.URL, nil, "managed", "update", "crm", "--json")
 	fork, _ := r.JSON["fork"].(map[string]any)
@@ -354,7 +331,6 @@ func TestManagedUpdate(t *testing.T) {
 		t.Fatalf("managed update json: %+v", r)
 	}
 
-	// --no-wait names the deploy and exits.
 	st.release = 2
 	r = runRemote(t, dir, srv.URL, nil, "managed", "update", "crm", "--no-wait")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "Moved acme/crm to CRM release 3.") || !strings.Contains(r.Stdout, "whisk deploys info d_up") {
@@ -365,7 +341,6 @@ func TestManagedUpdate(t *testing.T) {
 		t.Errorf("managed update --no-wait json: %+v", r)
 	}
 
-	// Code that is the newest release already: the deploy that carries it is reported.
 	st.update, st.release = "current", 3
 	r = runRemote(t, dir, srv.URL, nil, "managed", "update", "crm")
 	if r.Code != 0 || !strings.Contains(r.Stderr, "acme/crm already holds CRM release 3, the newest.") || !strings.Contains(r.Stdout, "https://crm.acme.whisk.page") {
@@ -376,7 +351,6 @@ func TestManagedUpdate(t *testing.T) {
 		t.Errorf("managed update on the newest, json: %+v", r)
 	}
 
-	// Code the business changed that holds the newest release: nothing to take, and no deploy.
 	st.update, st.changed = "none", true
 	r = runRemote(t, dir, srv.URL, nil, "managed", "update", "crm")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "with changes of its own, so there is nothing to take.") {
@@ -387,7 +361,6 @@ func TestManagedUpdate(t *testing.T) {
 		t.Errorf("managed update with nothing to take, json: %+v", r)
 	}
 
-	// Code the business changed that lacks a release: the platform's refusal, with its merge.
 	st.update, st.release = "changed", 2
 	r = runRemote(t, dir, srv.URL, nil, "managed", "update", "crm", "--json")
 	e, _ := r.JSON["error"].(map[string]any)
@@ -395,7 +368,6 @@ func TestManagedUpdate(t *testing.T) {
 		t.Errorf("managed update of changed code: %+v", r)
 	}
 
-	// An app that follows no product.
 	r = runRemote(t, dir, srv.URL, nil, "managed", "update", "shop", "--json")
 	if e, _ := r.JSON["error"].(map[string]any); r.Code != output.ExitError || e["code"] != "INVALID_REQUEST" || e["fix"] == "" {
 		t.Errorf("managed update of an app that follows nothing: %+v", r)
@@ -405,9 +377,6 @@ func TestManagedUpdate(t *testing.T) {
 	}
 }
 
-// An update whose rehearsal changed what people entered waits for an owner or admin: the command
-// says what the update does to the data and how to read the data as the update left it first, and
-// whisk deploys info shows the rehearsal (FORKS.md §4).
 func TestManagedUpdateRehearsed(t *testing.T) {
 	st := &forkState{release: 2, update: "forward", blocked: true}
 	srv := forkAPI(t, st)

@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-// whisk uploads list --env asks the API for the uploads in one environment's files, on every
-// page, and says so when it has none; the API's NOT_FOUND for a name the app has no environment
-// of reaches the agent with its fix; without --env every environment's are listed.
 func TestUploadsListOfOneEnvironment(t *testing.T) {
 	asked := []string{}
 	mux := http.NewServeMux()

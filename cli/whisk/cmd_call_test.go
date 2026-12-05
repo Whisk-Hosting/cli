@@ -16,7 +16,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// A path is joined to the app's address and never leaves it (CLI.md §5.9 "whisk call").
 func TestCallTarget(t *testing.T) {
 	cases := []struct {
 		base, path, want string
@@ -56,7 +55,6 @@ func TestCallHeaders(t *testing.T) {
 	}
 }
 
-// The edge's refusals keep their code; anything else outside 2xx is CALL_FAILED with the answer.
 func TestCallOutcome(t *testing.T) {
 	u, _ := url.Parse("https://site--acme.whisk.page/cms/api/pages/4")
 	edge := `{"error":{"code":"AGENT_CATEGORY","message":"x","fix":"y","docs":"https://skill.whisk.run/errors/AGENT_CATEGORY"}}`
@@ -86,8 +84,6 @@ func TestCallOutcome(t *testing.T) {
 	}
 }
 
-// whisk call reaches the app's address with the credential, sends the body, prints the answer,
-// and refuses before sending anything when the request or the credential cannot work.
 func TestCallSendsToTheApp(t *testing.T) {
 	var got struct {
 		auth, ct, body, method, path, sig string
@@ -95,8 +91,6 @@ func TestCallSendsToTheApp(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	var srv *httptest.Server
-	// slowDone closes once the slow call's handler has answered, which the client gave up on
-	// first: the test reads got only after it, so the two never touch got at once.
 	slowDone := make(chan struct{})
 	mux.HandleFunc("GET /v1/orgs/acme/apps/crm", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"slug": "crm", "url": srv.URL + "/app"})
@@ -199,8 +193,6 @@ func TestCallSendsToTheApp(t *testing.T) {
 		t.Errorf("a refused call reached the app")
 	}
 
-	// A token that is not an agent's, or a login whose stored key cannot be read, is refused
-	// locally.
 	unreadable := &memStore{m: map[string]config.Credential{"default": {Token: "whsk_agent_login", PrivateKey: "k"}}}
 	r = runCLI(t, dir, map[string]string{"WHISK_API": srv.URL}, unreadable, "call", "GET", "/cms/api/pages/4", "--json")
 	if r.Code != 4 || errCode(r) != "AUTH_REQUIRED" {
@@ -215,8 +207,6 @@ func TestCallSendsToTheApp(t *testing.T) {
 	}
 }
 
-// A whisk login reaches the app signed by this computer's key, over the request exactly as
-// sent, so the edge can check it is the login's own computer; WHISK_TOKEN is sent unsigned.
 func TestCallSignsWithTheLogin(t *testing.T) {
 	pubB64, privB64, err := tokensig.NewKey()
 	must(t, err)

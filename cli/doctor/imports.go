@@ -9,22 +9,14 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// The app's own imports, read so a rule can tell what code runs with what: the files a
-// migration pulls in run in the migrate step (W105), and a folder nothing imports is not part of
-// the deployed app (deployed.go). Only imports of the app's own files are resolved; packages are
-// not followed.
-
 var (
 	reJSImport    = regexp.MustCompile(`(?:\bimport\s*(?:type\s+)?(?:[\w*{}\s,$]+?\s*from\s*)?|\bexport\s*(?:type\s+)?[\w*{}\s,$]+?\s*from\s*|\brequire\s*\(\s*|\bimport\s*\(\s*)["']([^"'\n]+)["']`)
 	reOwnPyFrom   = regexp.MustCompile(`(?m)^\s*from\s+(\.*[\w.]*)\s+import\s+\(?\s*([\w,\s]+)`)
 	reOwnPyImport = regexp.MustCompile(`(?m)^\s*import\s+([\w.]+(?:\s*,\s*[\w.]+)*)`)
 )
 
-// jsExts are the extensions an extensionless or .js import may resolve to, in the order a
-// bundler or TypeScript tries them.
 var jsExts = []string{".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 
-// fileSet is the repository's paths, for resolving imports.
 func fileSet(files []File) map[string]bool {
 	set := make(map[string]bool, len(files))
 	for _, f := range files {
@@ -33,10 +25,6 @@ func fileSet(files []File) map[string]bool {
 	return set
 }
 
-// importedPaths is every file of the repository that f imports directly, as the language
-// resolves it: relative JavaScript and TypeScript imports (with the extension or index file left
-// out, or .js written for a .ts file), @/ and ~/ for src/, a bare path that is a file of the
-// repository, and Python modules, relative or from the root or src/.
 func importedPaths(f File, set map[string]bool) []string {
 	src := blankComments(stack.LangOf(f.Path), f.Content)
 	var out []string
@@ -51,7 +39,6 @@ func importedPaths(f File, set map[string]bool) []string {
 			add(resolveJS(f.Path, string(m[1]), set))
 		}
 	case stack.GO:
-		// Go imports packages, not files; reachedFrom matches a folder's import path instead.
 	case stack.PY:
 		for _, m := range reOwnPyFrom.FindAllSubmatch(src, -1) {
 			mod := string(m[1])
@@ -75,7 +62,6 @@ func importedPaths(f File, set map[string]bool) []string {
 	return out
 }
 
-// resolveJS is the repository file a JavaScript or TypeScript import specifier names, or "".
 func resolveJS(from, spec string, set map[string]bool) string {
 	var base string
 	switch {
@@ -86,7 +72,7 @@ func resolveJS(from, spec string, set map[string]bool) string {
 	case strings.HasPrefix(spec, "/"):
 		base = strings.TrimPrefix(path.Clean(spec), "/")
 	default:
-		base = path.Clean(spec) // a bare path a baseUrl resolves; a package resolves to nothing here
+		base = path.Clean(spec)
 	}
 	if strings.HasPrefix(base, "../") || base == ".." {
 		return ""
@@ -112,8 +98,6 @@ func resolveJS(from, spec string, set map[string]bool) string {
 	return ""
 }
 
-// resolvePy is the repository file a Python module names, or "": relative to the importing
-// file for leading dots, otherwise from the root or from src/.
 func resolvePy(from, mod string, set map[string]bool) string {
 	if mod == "" {
 		return ""
@@ -145,8 +129,6 @@ func resolvePy(from, mod string, set map[string]bool) string {
 	return ""
 }
 
-// importClosure is every file reachable through imports from the starting files, the starting
-// files included.
 func importClosure(files []File, start []string) map[string]bool {
 	byPath := make(map[string]File, len(files))
 	for _, f := range files {

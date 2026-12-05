@@ -17,8 +17,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// dbConnectCmd opens a read-only tunnel to an environment's database (CLI.md §5.9): a login of
-// its own that writes nothing, for an hour, reached on 127.0.0.1 by any Postgres tool.
 func dbConnectCmd(s *session) *cobra.Command {
 	var environment string
 	var port int

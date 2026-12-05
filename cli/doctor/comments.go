@@ -6,12 +6,6 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// blankComments is the file with every comment replaced by the line breaks it held, so a line
-// number read from the result is the file's own and a literal inside a comment does not count.
-// It reads string literals as it goes, so "*/3 * * * *", "src/**" or "https://x" in code is
-// text, not the start of a comment. Python: # comments; '…', "…" and their triple-quoted forms.
-// TypeScript, JavaScript and Go: // and /* */ comments; '…', "…" and `…`, and in TypeScript and
-// JavaScript a regular expression literal after an operator or an opening bracket.
 func blankComments(lang stack.Lang, content []byte) []byte {
 	var out strings.Builder
 	out.Grow(len(content))
@@ -42,11 +36,8 @@ func blankComments(lang stack.Lang, content []byte) []byte {
 	return []byte(out.String())
 }
 
-// stripComments is blankComments; a literal inside a comment does not count.
 func stripComments(lang stack.Lang, content []byte) []byte { return blankComments(lang, content) }
 
-// skipTo drops src from i through the end marker (or to the end of the file), writing only the
-// line breaks it held; a line comment's own line break is kept. It returns where reading resumes.
 func skipTo(src string, i int, end string, out *strings.Builder) int {
 	j := strings.Index(src[i:], end)
 	stop := len(src)
@@ -60,9 +51,6 @@ func skipTo(src string, i int, end string, out *strings.Builder) int {
 	return stop
 }
 
-// copyString writes the string literal opening at i with quote q and returns the index after it.
-// A single-line quote ends at a line break if unclosed, so one stray quote cannot hide the rest
-// of the file. escapes says whether a backslash escapes the next character.
 func copyString(src string, i int, q string, escapes bool, out *strings.Builder) int {
 	multiline := len(q) == 3 || q == "`"
 	j := i + len(q)
@@ -85,9 +73,6 @@ func copyString(src string, i int, q string, escapes bool, out *strings.Builder)
 	return len(src)
 }
 
-// regexCanStart reports whether a / after before opens a regular expression literal rather than
-// dividing: it follows an operator, an opening bracket, a keyword that takes an expression, or
-// nothing on the line.
 func regexCanStart(before string) bool {
 	t := strings.TrimRight(before, " \t")
 	if t == "" || strings.HasSuffix(t, "\n") {
@@ -108,8 +93,6 @@ func isIdent(c byte) bool {
 	return c == '_' || c == '$' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
-// copyRegex writes the regular expression literal opening at i, through its flags, and returns
-// the index after it. A / inside a character class does not close it; a line break does.
 func copyRegex(src string, i int, out *strings.Builder) int {
 	j, class := i+1, false
 	for j < len(src) && src[j] != '\n' {

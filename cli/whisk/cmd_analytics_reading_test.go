@@ -11,7 +11,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// readingAPI answers a breakdown, the visitor list and one visitor, keeping each query it got.
 func readingAPI(queries map[string]url.Values) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/orgs/acme/apps/crm/analytics", func(w http.ResponseWriter, r *http.Request) {
@@ -62,7 +61,6 @@ func TestAnalyticsReadings(t *testing.T) {
 		}
 	}
 
-	// A reading with views and an empty breakdown says so, under its numbers.
 	r = runRemote(t, dir, srv.URL, nil, "analytics", "--page", "/software/submit", "--by", "event")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "32") || !strings.Contains(r.Stdout, "Analytics recorded no event for these visits.") || strings.Contains(r.Stdout, "No visits") {
 		t.Errorf("empty breakdown:\n%s", r.Stdout)

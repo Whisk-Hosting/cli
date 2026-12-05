@@ -20,17 +20,10 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// whisk call --batch sends many requests in one run: the address is found once, and every
-// request goes over the same connection, so an import of hundreds of records pays for one
-// connection rather than one per record.
-
-// callBatchParallelMax is the most requests --batch sends at once.
 const callBatchParallelMax = 8
 
-// callBatchLineMax is the longest request line --batch reads: the edge's limit on a body.
 const callBatchLineMax = 32 << 20
 
-// callBatchRequest is one line of a batch file.
 type callBatchRequest struct {
 	Method  string            `json:"method"`
 	Path    string            `json:"path"`
@@ -38,7 +31,6 @@ type callBatchRequest struct {
 	Headers map[string]string `json:"headers,omitempty"`
 }
 
-// callBatchItem is a line read and checked: what to send, or why it cannot be.
 type callBatchItem struct {
 	Line   int
 	Method string
@@ -48,8 +40,6 @@ type callBatchItem struct {
 	Err    error
 }
 
-// parseCallBatchLine reads one line of a batch file as a request, checking it as whisk call
-// checks its arguments.
 func parseCallBatchLine(n int, raw []byte) callBatchItem {
 	it := callBatchItem{Line: n}
 	var r callBatchRequest
@@ -100,7 +90,6 @@ func parseCallBatchLine(n int, raw []byte) callBatchItem {
 	return it
 }
 
-// callBatchResult is what one request came to, as the JSON line printed for it.
 func callBatchResult(it callBatchItem, a callAnswer, err error) map[string]any {
 	out := map[string]any{"line": it.Line, "method": it.Method, "path": it.Path}
 	if err == nil {
@@ -129,8 +118,6 @@ func callBatchResult(it callBatchItem, a callAnswer, err error) map[string]any {
 	return out
 }
 
-// readCallBatch reads a batch file, or stdin for -, into its requests. Blank lines are skipped
-// but counted, so line numbers are the file's own.
 func (s *session) readCallBatch(from string) ([]callBatchItem, error) {
 	var r io.Reader
 	if from == "-" {
@@ -166,8 +153,6 @@ func (s *session) readCallBatch(from string) ([]callBatchItem, error) {
 	return items, nil
 }
 
-// callBatch sends every request of a batch, up to parallel at once, printing one JSON line per
-// request in the batch's order as soon as it and every request before it have answered.
 func (s *session) callBatch(from, environment string, timeout time.Duration, parallel int) error {
 	if timeout <= 0 || timeout > 10*time.Minute {
 		return output.New("INVALID_REQUEST", "--timeout must be more than 0 and at most 10m.", "Pass a duration such as 60s.", map[string]any{"timeout": timeout.String()})

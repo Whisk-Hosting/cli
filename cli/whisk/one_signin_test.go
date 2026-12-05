@@ -14,9 +14,6 @@ import (
 	"github.com/whisk-run/cli/internal/config"
 )
 
-// One sign-in per computer (CLI.md §2): a login for the whole account signs out every other
-// sign-in for the same platform, revoking each on the platform, keeps the ones for another
-// platform, and becomes the profile commands use when none is named.
 func TestLoginForTheWholeAccountReplacesTheOthers(t *testing.T) {
 	b := &boundAPI{allOrgs: true, orgs: []string{"acme"}}
 	inner := b.server(t)
@@ -79,7 +76,6 @@ func TestLoginForTheWholeAccountReplacesTheOthers(t *testing.T) {
 	}
 }
 
-// A narrower login replaces only its own profile's sign-in.
 func TestLoginForOneBusinessKeepsTheOthers(t *testing.T) {
 	b := &boundAPI{}
 	srv := b.server(t)
@@ -115,8 +111,6 @@ func TestReplacedBy(t *testing.T) {
 	}
 }
 
-// whoami and orgs name each business the person belongs to that the login does not cover, with
-// what lets the agent in.
 func TestWhoamiNamesBusinessesNotInTheLogin(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"user": map[string]any{"email": "ana@acme.example"}, "orgs": []any{map[string]any{"slug": "acme"}},

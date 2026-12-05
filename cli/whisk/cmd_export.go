@@ -15,11 +15,8 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// exportPoll is how often --wait asks how an export is going.
 var exportPoll = 3 * time.Second
 
-// exportCmd starts the org's export and, with --wait, follows it to its link; export show signs
-// a fresh link for one that is ready (CLI.md §5.9).
 func exportCmd(s *session) *cobra.Command {
 	var wait bool
 	c := &cobra.Command{
@@ -71,7 +68,6 @@ admin. Owners and admins.`,
 	return c
 }
 
-// exportShowCmd reads one export, which signs a fresh download link when its archive is ready.
 func exportShowCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <id>",
@@ -95,8 +91,6 @@ func exportShowCmd(s *session) *cobra.Command {
 	}
 }
 
-// printExport is one export as a person reads it: its state and, once ready, its link and how
-// long each of the link and the archive lasts.
 func printExport(w io.Writer, e api.Export) {
 	if e.Status != apitypes.ExportDone {
 		fmt.Fprintf(w, "Export %s is %s.\n", e.ID, e.Status)
@@ -133,7 +127,6 @@ func exportResult(org string, e api.Export) map[string]any {
 	return out
 }
 
-// runningExport is the id of the export already running, when that is why a start was refused.
 func runningExport(err error) (string, bool) {
 	var e *api.Error
 	if !errors.As(err, &e) || e.Code != "EXPORT_IN_PROGRESS" {
@@ -143,7 +136,6 @@ func runningExport(err error) (string, bool) {
 	return id, id != ""
 }
 
-// followExport asks after an export until it finishes, saying so each time its state changes.
 func followExport(ctx context.Context, client *api.Client, org, id string, log io.Writer, every time.Duration) (api.Export, error) {
 	var last apitypes.ExportStatus
 	for {
@@ -159,7 +151,6 @@ func followExport(ctx context.Context, client *api.Client, org, id string, log i
 		case apitypes.ExportDone, apitypes.ExportFailed, apitypes.ExportExpired:
 			return e, nil
 		case apitypes.ExportQueued, apitypes.ExportRunning:
-			// Nothing to do for these.
 		}
 		select {
 		case <-ctx.Done():
@@ -169,7 +160,6 @@ func followExport(ctx context.Context, client *api.Client, org, id string, log i
 	}
 }
 
-// exportFailed is the error a failed export recorded, so an agent branches on what stopped it.
 func exportFailed(e api.Export) error {
 	if e.Error == nil {
 		return output.New("EXPORT_FAILED", "Export "+e.ID+" ended "+string(e.Status)+" without a link.",

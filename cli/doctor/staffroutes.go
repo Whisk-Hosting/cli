@@ -9,12 +9,6 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// Staff routes in an app customers sign in to (W180): the edge signs everyone in before a request
-// reaches the app, customers too once customer_identity is on, so a route named for staff that never
-// asks who the caller is opens to every signed-in customer. Doctor warns; nothing is refused.
-
-// staffRoute is a route a framework registers in code, any method, whose path has a segment named
-// for staff (adminSegment).
 var staffRoute = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {regexp.MustCompile("(?i)\\.(?:get|post|put|patch|delete|all|use|route)\\(\\s*[\"'`](/[^\"'`]*)[\"'`]")},
 	stack.PY: {regexp.MustCompile(`@\w+\.(?:get|post|put|patch|delete|route|api_route)\(\s*["'](/[^"']*)["']`)},
@@ -23,20 +17,12 @@ var staffRoute = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// fileRouteDir is a folder whose files a framework serves by their path (Next.js, SvelteKit,
-// Nuxt, Astro, Remix), so a file under a staff segment there is a staff route itself.
 var fileRouteDir = regexp.MustCompile(`(?:^|/)(?:app|pages|routes|server/api)/`)
 
-// fileRouteExt are the files those frameworks serve by path; a Python package named app/ is not
-// one.
 var fileRouteExt = map[string]bool{".js": true, ".jsx": true, ".ts": true, ".tsx": true, ".mjs": true, ".svelte": true, ".vue": true, ".astro": true}
 
-// callerChecks are the signs that code asks who the caller is before it answers: the team or
-// customer audience, the caller's roles, or the template's helpers that read them.
 var callerChecks = regexp.MustCompile(`(?i)x-whisk-(?:audience|roles)|x_whisk_(?:audience|roles)|\b(?:has_?role|scope_?for|can_?see|can_?change|require_?team|is_?team)\s*\(|\.(?:audience|roles)\b|\[["'](?:audience|roles)["']\]`)
 
-// middlewareFile is a file a framework runs before every route (Next.js and SvelteKit's), whose
-// check covers each route.
 func middlewareFile(p string) bool {
 	base := strings.TrimSuffix(path.Base(p), path.Ext(p))
 	return base == "middleware" || base == "hooks.server"
@@ -67,7 +53,6 @@ func w180(r Repo, c Context) outcome {
 	return out
 }
 
-// firstStaffRoute is the first route named for staff that a file registers or is, and its line.
 func firstStaffRoute(f File) (string, int, bool) {
 	if loc := fileRouteDir.FindStringIndex(f.Path); loc != nil && fileRouteExt[path.Ext(f.Path)] {
 		rest := "/" + f.Path[loc[1]:]

@@ -9,11 +9,6 @@ import (
 	"time"
 )
 
-// An app's setup list (the manifest's admin.setup, CONTRACT.md §3.5): what the app still needs
-// from the business before it works for its customers, which whisk deploy prints once the deploy
-// is live so the agent walks the person through it.
-
-// setupItem is one thing on the list. Done is nil for what the app cannot check itself.
 type setupItem struct {
 	Key      string   `json:"key"`
 	Label    string   `json:"label"`
@@ -23,9 +18,6 @@ type setupItem struct {
 	Steps    []string `json:"steps,omitempty"`
 }
 
-// setupLeft is what the app's answer says is left: ready, and each item not done, required
-// ones first, in the app's own order otherwise. ok is false for an answer that is not a setup
-// list.
 func setupLeft(body []byte) (ready bool, left []setupItem, ok bool) {
 	var list struct {
 		Ready *bool       `json:"ready"`
@@ -52,7 +44,6 @@ func setupLeft(body []byte) (ready bool, left []setupItem, ok bool) {
 	return *list.Ready, left, true
 }
 
-// setupLines is the list for a person.
 func setupLines(path string, ready bool, left []setupItem) []string {
 	if len(left) == 0 {
 		return nil
@@ -78,9 +69,6 @@ func setupLines(path string, ready bool, left []setupItem) []string {
 	return append(out, "Walk the person through each, required ones first; whisk call GET "+path+" shows the list again.")
 }
 
-// setupOf reads the live app's setup list as the person the agent acts for, or nothing when the
-// app keeps none, no credential reaches it, or it does not answer in time: the deploy is live
-// either way.
 func (s *session) setupOf(appURL string) (map[string]any, []string) {
 	m, err := loadManifest(s.env.Dir)
 	if err != nil || m.Admin == nil || m.Admin.Setup == "" || appURL == "" {

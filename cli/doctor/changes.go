@@ -11,14 +11,6 @@ import (
 	"github.com/whisk-run/contract/custom"
 )
 
-// The rules of a fork's changes (FORKS.md §9): each change of the business's own has a record in
-// custom/changes (W170) that can be read (W171), Whisk's SQL stays as the release has it (W172),
-// and a record names only what differs from the release (W173). Each is quiet in a checkout that
-// follows no release line.
-
-// forkOf is the fork the checkout is, or what the rule id reports instead: nothing when the
-// checkout follows no release line, and a skip when git could not read it or its branch holds
-// none of the releases.
 func forkOf(r Repo, id string) (*Fork, outcome) {
 	switch {
 	case r.ForkErr != "":
@@ -116,7 +108,6 @@ func w173(r Repo, _ Context) outcome {
 	return out
 }
 
-// few names up to n paths as a sentence does, and how many more there are.
 func few(paths []string, n int) string {
 	if len(paths) <= n {
 		return and(paths)

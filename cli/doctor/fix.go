@@ -13,17 +13,12 @@ import (
 	"github.com/whisk-run/cli/scaffold"
 )
 
-// Safe fixes, doctor-rules.md: planned as file edits by functions, then applied.
-
-// Edit is one file doctor will write.
 type Edit struct {
-	Path    string // slash separated, relative to the root
+	Path    string
 	Content []byte
-	Note    string // what changed, for the report
+	Note    string
 }
 
-// planFixes decides what --fix may change for the findings at hand. Notes without an edit
-// are actions doctor reports but does not perform (a git rm, for example).
 func planFixes(r Repo, findings []Finding) (edits []Edit, notes []string) {
 	manifestSrc := r.ManifestSrc
 	manifestChanged := false
@@ -112,7 +107,6 @@ func publicEntry(msg string) string {
 	return ""
 }
 
-// gitignoreEdit makes sure .gitignore excludes environment files and whisk dev's folder.
 func gitignoreEdit(r Repo) (Edit, bool) {
 	existing := string(r.Read(".gitignore"))
 	lines := strings.Split(existing, "\n")
@@ -139,9 +133,6 @@ func gitignoreEdit(r Repo) (Edit, bool) {
 
 var reGraphMissing = regexp.MustCompile(`^Function (\S+) names graph (\S+), which does not exist\.$`)
 
-// scaffoldGraph writes a graph from the step names found in the file that defines the
-// function, when the graph file is missing or empty. With no step names there is nothing
-// honest to write, so the finding stays.
 func scaffoldGraph(r Repo, f Finding) (Edit, bool) {
 	var name, file string
 	switch m := reGraphMissing.FindStringSubmatch(f.Message); {
@@ -185,8 +176,6 @@ func scaffoldGraph(r Repo, f Finding) (Edit, bool) {
 	return Edit{Path: file, Content: append([]byte(header), out...), Note: file + ": scaffolded from " + strings.Join(steps, ", ")}, true
 }
 
-// stepsForFunction returns the step names, in order of appearance, from the code file that
-// names the function, or from every file when no file names it.
 func stepsForFunction(r Repo, name string) []string {
 	needle := regexp.MustCompile(`["'` + "`" + `]` + regexp.QuoteMeta(name) + `["'` + "`" + `]`)
 	var files []File
@@ -211,9 +200,6 @@ func stepsForFunction(r Repo, name string) []string {
 	return out
 }
 
-// applyEdits writes the planned files. Paths come from the repository (a graph name in
-// whisk.yaml), so a path outside it or through a symbolic link is refused, never followed.
-// Every path is checked before anything is written.
 func applyEdits(dir string, edits []Edit) error {
 	sort.SliceStable(edits, func(i, j int) bool { return edits[i].Path < edits[j].Path })
 	for _, e := range edits {

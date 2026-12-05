@@ -10,9 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/output"
 )
 
-// restartCmd starts the app's live production build again in a new container, the old one
-// stopping once the new one is healthy, and follows that deploy (CLI.md §5.2, CONTROL-PLANE.md
-// §5.1). Nothing is built.
 func restartCmd(s *session) *cobra.Command {
 	var noWait bool
 	c := &cobra.Command{
@@ -52,8 +49,6 @@ func restartCmd(s *session) *cobra.Command {
 	return c
 }
 
-// restartDeploy is the deploy a restart queued: the newest production deploy, the deploys
-// listed newest first.
 func restartDeploy(recent []api.Deploy) (api.Deploy, bool) {
 	for _, d := range recent {
 		if d.Environment == "" || d.Environment == "production" {

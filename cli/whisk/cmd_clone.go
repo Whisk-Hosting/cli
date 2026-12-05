@@ -115,10 +115,6 @@ func runClone(s *session, org, app, dir string) error {
 	return nil
 }
 
-// cloneTried runs git clone into target and tries it once more when that can help: through
-// the Windows certificate store when git's OpenSSL refused the host, then once again when the
-// connection dropped or the computer could not unpack the copy (cloneRetry). It answers git's
-// last result and whether the Windows store was used.
 func (s *session) cloneTried(env, args []string, target, gitURL string) (gitcmd.Result, bool, error) {
 	res, err := s.gitRun(env, args...)
 	if err != nil {
@@ -147,9 +143,6 @@ func (s *session) cloneTried(env, args []string, target, gitURL string) (gitcmd.
 	return res, schannel, err
 }
 
-// bindClone ties a fresh checkout to its app when the code brought no binding of its own. A
-// fork's code is its product's release until the business changes it, so the binding written for
-// one stays the checkout's own and never counts as a change.
 func (s *session) bindClone(target, org, app string, fork bool) error {
 	if _, ok, _ := config.LoadBinding(target); ok {
 		return nil
@@ -163,11 +156,8 @@ func (s *session) bindClone(target, org, app string, fork bool) error {
 	return excludeBinding(target)
 }
 
-// excludePath is the checkout's own list of files git leaves alone, beside .gitignore but never
-// part of the code.
 const excludePath = ".git/info/exclude"
 
-// excludeBinding tells git, in the checkout at target only, to leave the binding out.
 func excludeBinding(target string) error {
 	existing, err := os.ReadFile(filepath.Join(target, filepath.FromSlash(excludePath)))
 	if err != nil && !os.IsNotExist(err) {
@@ -180,7 +170,6 @@ func excludeBinding(target string) error {
 	return safefile.Write(target, excludePath, []byte(merged), 0o644)
 }
 
-// withExcluded is a list of excluded files with line among them, and whether it had to be added.
 func withExcluded(existing, line string) (string, bool) {
 	for _, l := range strings.Split(existing, "\n") {
 		if strings.TrimSpace(l) == line {
@@ -193,7 +182,6 @@ func withExcluded(existing, line string) (string, bool) {
 	return existing + line + "\n", true
 }
 
-// emptyOrMissing reports whether dir does not exist or is an empty directory.
 func emptyOrMissing(dir string) bool {
 	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
@@ -202,7 +190,6 @@ func emptyOrMissing(dir string) bool {
 	return err == nil && len(entries) == 0
 }
 
-// gitOrigin is the scheme and host of a git URL, the scope git matches credential settings on.
 func gitOrigin(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
@@ -211,10 +198,6 @@ func gitOrigin(raw string) string {
 	return u.Scheme + "://" + u.Host
 }
 
-// cloneConfig is the repository configuration a clone gets, as git config arguments in order:
-// the credential helpers for the git host are reset (so a stored password from elsewhere is
-// never offered) and then whisk git-credential is the one helper, by the running binary's
-// path; with schannel, git verifies TLS with the Windows certificate store from then on.
 func cloneConfig(origin, exe string, schannel bool) [][]string {
 	out := gitcmd.HelperPlan(gitcmd.HelperKey(origin), nil, gitcmd.HelperValues(exe))
 	if schannel {
@@ -223,7 +206,6 @@ func cloneConfig(origin, exe string, schannel bool) [][]string {
 	return out
 }
 
-// cloneFailed turns a failed git clone into the error an agent can act on.
 func cloneFailed(res gitcmd.Result, host, goos string, triedSchannel bool) error {
 	tail := gitcmd.LastLines(res.Stderr, 10)
 	details := map[string]any{"git": tail}
@@ -243,17 +225,11 @@ func cloneFailed(res gitcmd.Result, host, goos string, triedSchannel bool) error
 	return output.New("GIT_CLONE_FAILED", fmt.Sprintf("git clone failed (exit %d): %s", res.ExitCode, lastLine(tail)), "Read details.git for git's own words. Check git version is 2.30 or newer and the folder is writable, then run whisk clone again; if it fails the same way, send whisk feedback with the output.", details)
 }
 
-// unpackSigns are git's words when the copy arrived and the computer's own git failed to unpack
-// or write it: index-pack (or unpack-objects) died, exited without reporting a pack, or could
-// not write to the disk. A copy cut short by the network or the server shows as an early EOF or
-// a hang-up instead, which gitcmd.Failure names "network" first.
 var unpackSigns = []string{
 	"invalid index-pack output", "index-pack failed", "index-pack died", "unpack-objects failed",
 	"unable to write", "no space left on device", "permission denied", "unable to create temporary file",
 }
 
-// unpackFailed reports whether a failed clone's stderr says the computer, not the platform,
-// failed: the copy arrived and git could not unpack or write it.
 func unpackFailed(stderr string) bool {
 	if gitcmd.Failure(stderr, gitcmd.PushUnknown) != "other" {
 		return false
@@ -262,7 +238,6 @@ func unpackFailed(stderr string) bool {
 	return slices.ContainsFunc(unpackSigns, func(sign string) bool { return strings.Contains(low, sign) })
 }
 
-// unpackFix is GIT_UNPACK_FAILED's fix for the computer's operating system.
 func unpackFix(goos string) string {
 	fix := "The platform's side worked; the fault is on this computer. Clone into a folder on a local disk with free space, outside any synced folder, then run whisk clone again."
 	if goos == "windows" {
@@ -271,10 +246,6 @@ func unpackFix(goos string) string {
 	return fix
 }
 
-// cloneRetry is how a failed clone is tried once more, as git -c arguments to put first, and
-// the sentence that says why; nil when retrying would not help. A dropped connection is tried
-// again as it was. A copy the computer failed to unpack is tried with index-pack on one thread,
-// which steps around git's threaded unpacking when that is what crashed.
 func cloneRetry(stderr string) ([]string, string) {
 	switch {
 	case gitcmd.Failure(stderr, gitcmd.PushUnknown) == "network":
@@ -293,18 +264,13 @@ func gitCredentialCmd(s *session) *cobra.Command {
 		Args:   cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if args[0] != "get" {
-				// The token lives in whisk's own store; git has nothing to store or erase.
 				_, _ = io.Copy(io.Discard, s.env.Stdin)
 				return nil
 			}
 			req := parseCredentialRequest(s.env.Stdin)
 			if p := req["protocol"]; p != "" && p != "https" {
-				// Only https is answered, so nothing secret travels in clear.
 				return nil
 			}
-			// When there is no password to give, git is told to stop rather than ask anyone
-			// else: another helper (Git Credential Manager) or git itself would pop up a
-			// sign-in window that a coding agent cannot answer. The reason goes to stderr.
 			client, cred, err := s.client()
 			var secret string
 			if err == nil {
@@ -321,10 +287,6 @@ func gitCredentialCmd(s *session) *cobra.Command {
 	}
 }
 
-// gitSecret is what git is given as the password (CONTROL-PLANE.md §6.3): the token itself when
-// it is a plain bearer (WHISK_TOKEN, a token from before device keys), or, for a token bound to
-// this computer, a ten-minute git password traded for it through a signed request, because git
-// cannot sign and the git host refuses a bound token on its own.
 func (s *session) gitSecret(client *api.Client, cred config.Credential) (string, error) {
 	if client.Key == nil {
 		return cred.Token, nil
@@ -336,8 +298,6 @@ func (s *session) gitSecret(client *api.Client, cred config.Credential) (string,
 	return pw.Password, nil
 }
 
-// credentialRefusal is what whisk git-credential says on stderr when it has no password for
-// git: the error's code, sentence and fix, each line marked as whisk's.
 func credentialRefusal(err error) string {
 	var e *output.Error
 	if !errors.As(err, &e) {
@@ -350,12 +310,10 @@ func credentialRefusal(err error) string {
 	return out
 }
 
-// gitLine is s with its line breaks as spaces, so a message stays one line of git's output.
 func gitLine(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// parseCredentialRequest reads git's key=value lines up to a blank line or the end.
 func parseCredentialRequest(r io.Reader) map[string]string {
 	req := map[string]string{}
 	sc := bufio.NewScanner(r)
@@ -371,8 +329,6 @@ func parseCredentialRequest(r io.Reader) map[string]string {
 	return req
 }
 
-// credentialAnswer is what whisk git-credential get prints: the username the git host expects
-// and the git password (gitSecret). Only https is answered, so it never travels in clear.
 func credentialAnswer(req map[string]string, token string) string {
 	if p := req["protocol"]; p != "" && p != "https" {
 		return ""

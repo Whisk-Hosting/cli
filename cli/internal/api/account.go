@@ -8,11 +8,8 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// AccountExport is GET /me/export: everything Whisk keeps about the person as themselves. The
-// CLI saves the bytes as they came and reads the counts it reports from the decoded copy.
 type AccountExport = apitypes.AccountExport
 
-// ExportAccount fetches the export and the bytes it came as.
 func (c *Client) ExportAccount(ctx context.Context) (AccountExport, []byte, error) {
 	var raw json.RawMessage
 	if err := c.Do(ctx, http.MethodGet, "/me/export", nil, &raw); err != nil {

@@ -73,8 +73,6 @@ func TestUniqueTargetsAndDeleteURL(t *testing.T) {
 	}
 }
 
-// whisk apps delete looks each name up and prints one link naming the apps by ID; it never
-// deletes anything itself.
 func TestAppsDeletePrintsOneLinkByID(t *testing.T) {
 	apps := map[string]map[string]any{
 		"acme/crm":          {"id": "A1", "slug": "crm", "name": "CRM"},

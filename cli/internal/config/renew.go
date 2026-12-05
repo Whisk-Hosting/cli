@@ -8,13 +8,6 @@ import (
 	"time"
 )
 
-// Renewing a login is a compare-and-set (CLI.md §2): a command reads the profile's credential,
-// renews it on the platform, and keeps the later expiry only when the profile still holds the
-// token it renewed. Another whisk may have signed in again or out meanwhile, and a renewal never
-// puts back a token that replaced or forgotten.
-
-// renewed is the credential to store after renewing token to expires : the stored one with the
-// later expiry, when the profile still holds that token. ok is false when nothing changes.
 func renewed(stored Credential, held bool, token string, expires time.Time) (Credential, bool) {
 	if !held || token == "" || stored.Token != token || !expires.After(stored.ExpiresAt) {
 		return stored, false
@@ -23,12 +16,10 @@ func renewed(stored Credential, held bool, token string, expires time.Time) (Cre
 	return stored, true
 }
 
-// updater is a store that changes one profile's credential atomically.
 type updater interface {
 	update(profile string, change func(Credential, bool) (Credential, bool)) error
 }
 
-// Renew keeps a renewed expiry for profile when it still holds token, and reports whether it did.
 func Renew(s Store, profile, token string, expires time.Time) (bool, error) {
 	kept := false
 	change := func(c Credential, held bool) (Credential, bool) {
@@ -39,8 +30,6 @@ func Renew(s Store, profile, token string, expires time.Time) (bool, error) {
 	if u, ok := s.(updater); ok {
 		return kept, u.update(profile, change)
 	}
-	// The OS keychain has no transaction: read and write back at once, so the window is a
-	// keychain round trip rather than the renewal's request.
 	c, held, err := s.Get(profile)
 	if err != nil {
 		return false, err
@@ -78,16 +67,11 @@ func (f fileStore) update(profile string, change func(Credential, bool) (Credent
 	})
 }
 
-// lockWait is how long a change to the credentials file waits for another whisk's change, and
-// lockStale how old a lock file is when the whisk that made it was stopped before letting go.
 var (
 	lockWait  = 5 * time.Second
 	lockStale = 30 * time.Second
 )
 
-// locked runs a read-change-write of the credentials file holding credentials.json.lock, so two
-// whisk processes changing different profiles never write back the file without the other's
-// change. A change takes milliseconds; a lock older than lockStale was left by a stopped whisk.
 func (f fileStore) locked(change func() error) error {
 	lock := f.path + ".lock"
 	if err := os.MkdirAll(filepath.Dir(f.path), 0o700); err != nil {

@@ -6,7 +6,6 @@ import (
 	"unicode/utf16"
 )
 
-// utf16LE is text as Windows PowerShell's > writes it: a byte-order mark, then UTF-16LE.
 func utf16LE(s string) string {
 	b := []byte{0xFF, 0xFE}
 	for _, u := range utf16.Encode([]rune(s)) {
@@ -15,9 +14,6 @@ func utf16LE(s string) string {
 	return string(b)
 }
 
-// Files Windows tools wrote read as the text they are: a byte-order mark is no finding, a
-// UTF-16 source is checked like any other, and a UTF-16 whisk.yaml is named as such (the
-// platform reads UTF-8), never as missing.
 func TestWindowsEncodings(t *testing.T) {
 	bom := runDoctor(t, with(passing, map[string]string{"whisk.yaml": "\xEF\xBB\xBF" + passing["whisk.yaml"]}), false)
 	if len(bom.Findings) != 0 {

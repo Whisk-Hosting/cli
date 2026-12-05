@@ -31,7 +31,6 @@ func TestErrorLines(t *testing.T) {
 	}
 }
 
-// deployReportAPI answers a crashed deploy, its build log, and an app whose container died.
 func deployReportAPI() *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/orgs/acme/apps/crm/deploys/d1", func(w http.ResponseWriter, r *http.Request) {
@@ -73,8 +72,6 @@ func TestDeploysLogAndStatusProblem(t *testing.T) {
 	}
 }
 
-// TestDeploysLogFollowsARunningBuild: a person sees a running build's lines as the builder writes
-// them, before the build ends.
 func TestDeploysLogFollowsARunningBuild(t *testing.T) {
 	release := make(chan struct{})
 	mux := http.NewServeMux()
@@ -109,7 +106,6 @@ func TestDeploysLogFollowsARunningBuild(t *testing.T) {
 	}
 }
 
-// watchedWriter collects what is written and closes seen once want has been written.
 type watchedWriter struct {
 	mu   sync.Mutex
 	b    strings.Builder

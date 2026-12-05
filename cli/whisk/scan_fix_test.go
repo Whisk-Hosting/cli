@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/supply"
 )
 
-// whisk scan --fix moves the serious findings in the app's own lockfiles, with the package
-// manager each lockfile belongs to, and leaves the rest for a person.
 func TestPlanScanFix(t *testing.T) {
 	finding := func(pkg, eco, version, fixed, sev, where, path, id string) api.PackageFinding {
 		return api.PackageFinding{ID: id, Package: pkg, Ecosystem: eco, Version: version, Fixed: fixed, Severity: apitypes.PackageSeverity(sev), Where: apitypes.PackageWhere(where), Path: path, Reach: api.ReachUnknown}
@@ -81,8 +79,6 @@ func TestFixVersions(t *testing.T) {
 	}
 }
 
-// The exception names each version with the advisories it fixes; a later run replaces a
-// package's line and keeps the others.
 func TestAllowLines(t *testing.T) {
 	existing := "# Versions under a week old that fix a serious advisory, written by whisk scan --fix.\n" +
 		"cross-spawn@7.1.0 fixes CVE-2026-137199 (critical)\n@scope/pkg@1.0.1 fixes CVE-2026-9 (high)\n"
@@ -100,8 +96,6 @@ func TestAllowLines(t *testing.T) {
 	}
 }
 
-// A .gitignore that ignores .whisk/ whole would keep the exception out of the commit, so the
-// deploy would never see it.
 func TestGitignoreKeepsAllow(t *testing.T) {
 	cases := []struct {
 		in, want string

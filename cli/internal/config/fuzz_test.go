@@ -10,9 +10,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Fuzz targets for the CLI's own files and references (docs/HARNESS.md §8.3).
-
-// FuzzParseRef: an accepted reference is exactly two non-empty parts that join back to it.
 func FuzzParseRef(f *testing.F) {
 	for _, s := range []string{"acme/app", "acme/", "/app", "a/b/c", ""} {
 		f.Add(s)
@@ -35,9 +32,6 @@ func FuzzParseRef(f *testing.F) {
 	})
 }
 
-// FuzzLoad writes fuzzed config.json and .whisk/app.json: loading answers a value or an error,
-// a loaded config has its defaults, a loaded binding names an org and an app, and what loaded
-// saves and loads back the same.
 func FuzzLoad(f *testing.F) {
 	f.Add([]byte(`{"api":"https://api.whisk.run","profile":"default"}`))
 	f.Add([]byte(`{"org":"acme","app":"crm","api":"https://api.whisk.run"}`))

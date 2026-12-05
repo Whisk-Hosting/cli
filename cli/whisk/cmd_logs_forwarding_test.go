@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// logDestinationsAPI answers the log forwarding routes of CONTROL-PLANE.md §5.1 for acme.
 func logDestinationsAPI(included bool, items []map[string]any, tested *int) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/orgs/acme/logs/destinations", func(w http.ResponseWriter, r *http.Request) {

@@ -8,11 +8,6 @@ import (
 	"github.com/whisk-run/contract/naughty"
 )
 
-// Fuzz targets for what git and the git server print (docs/HARNESS.md §8.3).
-
-// FuzzParseSideband: whatever the server writes on the sideband, the deploy id and error code
-// have their documented shapes, lines are whole and trimmed, and the classifiers answer one of
-// their kinds.
 func FuzzParseSideband(f *testing.F) {
 	f.Add("remote: whisk: deploy 01J8Z3WQ9XN4M6P8R0T2V4X6Y8\n")
 	f.Add("remote: whisk: INVALID_MANIFEST: name is required\nremote: whisk: fix: add a name\nremote: whisk: docs: https://x\n")
@@ -39,7 +34,6 @@ func FuzzParseSideband(f *testing.F) {
 		if sb.DeployID != "" && !contains(sb.Lines, "deploy "+sb.DeployID) {
 			t.Fatalf("deploy id %q is not on a line", sb.DeployID)
 		}
-		// Parsing the lines it kept, each written as whisk: <line>, finds the same deploy.
 		again := ParseSideband("whisk: " + strings.Join(sb.Lines, "\nwhisk: "))
 		if again.DeployID != sb.DeployID || len(again.Lines) != len(sb.Lines) {
 			t.Fatalf("re-parsing the lines gave %+v, want %+v", again, sb)
@@ -70,9 +64,6 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// FuzzParsePush reads fuzzed git push --porcelain and git status output: the outcome is one of
-// the four, a summary comes only with an outcome, and status paths are trimmed and non-empty
-// only when the line had room for one.
 func FuzzParsePush(f *testing.F) {
 	f.Add("To https://git.whisk.run/acme/crm.git\n \trefs/heads/main:refs/heads/main\tabc..def\nDone\n")
 	f.Add("!\trefs/heads/main:refs/heads/main\t[remote rejected] (pre-receive hook declined)\n")
@@ -101,8 +92,6 @@ func FuzzParsePush(f *testing.F) {
 	})
 }
 
-// FuzzCredential: the token only ever reaches the environment, and the helper is scoped to an
-// https (or loopback http) origin with no '=' or space, which would change git's -c key.
 func FuzzCredential(f *testing.F) {
 	f.Add("tok", "https://git.whisk.run/acme/crm.git")
 	f.Add("tok", "http://127.0.0.1:8080/x")

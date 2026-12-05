@@ -18,7 +18,6 @@ import (
 	"github.com/whisk-run/contract/ownsignin"
 )
 
-// A minimal Hono app that passes every rule, used as the base for the fixtures below.
 var passing = map[string]string{
 	"whisk.yaml": `whisk: 1
 name: fixture
@@ -120,8 +119,6 @@ func TestPassingFixtureIsClean(t *testing.T) {
 	}
 }
 
-// One triggering fixture per rule. W003, W070 and W080 need a binding, a git history or the
-// platform and are covered below.
 func TestEachRuleTriggers(t *testing.T) {
 	cases := map[string]map[string]string{
 		"W001": with(passing, map[string]string{"whisk.yaml": ""}),
@@ -209,15 +206,11 @@ func TestW063PackageFindings(t *testing.T) {
 		f("perl-base", "5.36.0", "", "critical", "image", ""),
 		f("brace-expansion", "2.0.2", "2.1.6", "medium", "image", ""),
 	}}
-	// The check of the local lockfiles: lodash is fixed locally, minimist is new, and the live
-	// scan's lockfile findings give way to it.
 	check := &api.PackageCheck{Findings: []api.PackageFinding{
 		f("minimist", "1.2.0", "1.2.6", "critical", "source", "package-lock.json"),
 		f("qs", "6.5.2", "", "high", "source", "package-lock.json"),
 	}}
 	notCalled := func(x api.PackageFinding) api.PackageFinding { x.Reach = api.ReachNotCalled; return x }
-	// The live code does not call axios's hole, nor minimist's: set aside, before and after a
-	// deploy.
 	asideScan := &api.PackageScan{Findings: []api.PackageFinding{
 		notCalled(f("axios", "1.11.0", "1.12.0", "high", "source", "package-lock.json")),
 		notCalled(f("minimist", "1.2.0", "1.2.6", "critical", "source", "package-lock.json")),
@@ -265,8 +258,6 @@ func TestW063PackageFindings(t *testing.T) {
 	}
 }
 
-// A local lockfile finding takes the live scan's call analysis for the same vulnerability in the
-// same package version and lockfile, by any of its names, and keeps its own otherwise.
 func TestWithLiveReach(t *testing.T) {
 	g := func(id, pkg, version, path string, reach api.PackageReach, aliases ...string) api.PackageFinding {
 		return api.PackageFinding{ID: id, Aliases: aliases, Package: pkg, Version: version, Where: "source", Path: path, Reach: reach}
@@ -301,8 +292,6 @@ func TestWithLiveReach(t *testing.T) {
 	}
 }
 
-// Run sends the local lockfiles for a check only when the plan includes scanning, leaves out
-// installed dependencies and other files, and reports a failed check as a skip.
 func TestRunChecksLockfiles(t *testing.T) {
 	dir := writeAll(t, with(passing, map[string]string{
 		"package-lock.json":                `{"lockfileVersion":3}`,
@@ -369,9 +358,6 @@ func TestW003NameMismatch(t *testing.T) {
 	}
 }
 
-// A name the platform takes for the bound app passes W003 though it is not the app's slug: a
-// fork keeps the name its product's releases carry (FORKS.md §3). A name the platform does not
-// list still fails, and so does every other name when the platform could not be asked.
 func TestW003NameThePlatformTakes(t *testing.T) {
 	files := with(passing, map[string]string{".whisk/app.json": `{"org":"acme","app":"crm-2","api":"https://api.whisk.run"}`})
 	dir := writeAll(t, files)
@@ -469,9 +455,6 @@ func TestFixes(t *testing.T) {
 	}
 }
 
-// The templates pass doctor with zero warnings (CONTRACT.md §11), and the canaries, which carry
-// findings of their own, still pass every security rule: agents copy both. Each is checked once,
-// side by side, since a doctor run over a template is most of a second under the race detector.
 // slow: runs the whole doctor, gitleaks included, over every template and canary
 func TestTemplatesAreClean(t *testing.T) {
 	security := map[string]bool{"W094": true, "W096": true, "W097": true, "W098": true, "W099": true}
@@ -494,8 +477,6 @@ func TestTemplatesAreClean(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, f := range rep.Findings {
-				// The TypeScript template runs from node_modules until it bundles its build
-				// (pull request #189 does); W104 is its one expected finding until then.
 				if c.clean && !(c.name == "typescript" && f.Rule == "W104") || security[f.Rule] {
 					t.Errorf("%s %s %s:%d %s", f.Rule, f.Level, f.File, f.Line, f.Message)
 				}
@@ -504,8 +485,6 @@ func TestTemplatesAreClean(t *testing.T) {
 	}
 }
 
-// Platform names are never reported as undeclared, including a WHISK_ name newer than this
-// CLI's copy of environment.md (doctor-rules.md W030).
 func TestW030IgnoresPlatformNames(t *testing.T) {
 	rep := runDoctor(t, with(passing, map[string]string{"src/x.ts": "export const k = process.env.WHISK_DELIVERY_KEY;\nexport const n = process.env.WHISK_KEY_FROM_A_NEWER_PLATFORM;\nexport const i = process.env.INNGEST_DEV;\n"}), false)
 	if has(rep, "W030") {
@@ -513,8 +492,6 @@ func TestW030IgnoresPlatformNames(t *testing.T) {
 	}
 }
 
-// A secret read through a table of names is read: its name is a string literal, not a
-// process.env.NAME (doctor-rules.md W031).
 func TestW031NameTable(t *testing.T) {
 	code := strings.ReplaceAll(passing["src/index.ts"], "process.env.API_KEY", `env[KEYS.api]`)
 	code = "const KEYS = { api: 'API_KEY' };\nconst env = process.env;\n" + code
@@ -524,9 +501,6 @@ func TestW031NameTable(t *testing.T) {
 	}
 }
 
-// A plain node:http server that compares the path itself is read as routes, so W022 and W050
-// run on it; with no routes doctor can read at all, the skip says what went unchecked and why
-// (doctor-rules.md W022, W050).
 func TestPlainNodeServerRoutes(t *testing.T) {
 	plain := `import http from "node:http";
 const key = process.env.API_KEY;
@@ -599,9 +573,6 @@ func TestW090Promoted(t *testing.T) {
 	}
 }
 
-// W106 warns that an app whose routes are all public and that asks for a password runs its own
-// sign-in without being a Promoted app, at the line that makes them public, and says why it is
-// quiet otherwise. A website whose every page is public and asks for no password is left alone.
 func TestW106(t *testing.T) {
 	manifest := "whisk: 1\nname: crm\nroutes:\n  public:\n    - /\n    - %s\nhealth:\n  path: /health\n%s"
 	cases := []struct {
@@ -680,8 +651,6 @@ func TestPasswordFields(t *testing.T) {
 	}
 }
 
-// The inbox handler is a delivery route like a webhook's: doctor finds it in code and checks it
-// verifies the delivery (doctor-rules.md W050, W053).
 func TestInboxHandlerRoute(t *testing.T) {
 	yaml := passing["whisk.yaml"] + "inbox:\n  handler: /inbound/email\n"
 	cases := []struct {
@@ -715,9 +684,6 @@ func TestInboxHandlerRoute(t *testing.T) {
 	}
 }
 
-// A Promoted app keeps its own sign-in, lists every route as public and never sleeps
-// (doctor-rules.md W005, W052, W090, W099); a Medusa route file counts as a route (W022). Only
-// the platform says the app is one: whisk.yaml's promoted key changes nothing but W179.
 func TestPromotedApp(t *testing.T) {
 	manifest := `whisk: 1
 name: shop
@@ -738,8 +704,6 @@ database: app
 		"Dockerfile":                    "FROM node:22-slim\nWORKDIR /app\nCOPY . .\nUSER node\nEXPOSE 8080\nCMD [\"node\",\"index.js\"]\n",
 		".gitignore":                    ".env\n",
 	}
-	// A shop (commerce: medusa) keeps its customers' sign-in on any plan; another app only as a
-	// Promoted app.
 	const other = `{"name":"shop","dependencies":{"express":"5.1.0"}}`
 	for _, tc := range []struct {
 		name, key, commerce, pkg string
@@ -774,8 +738,6 @@ database: app
 	}
 }
 
-// A route glob and a */N cron string in code are strings, not a comment that hides the steps
-// between them.
 func TestW041GlobAndCronStrings(t *testing.T) {
 	files := with(passing, map[string]string{"src/functions.ts": `app.get("/files/*", serve);
 ` + passing["src/functions.ts"] + `export const every = "*/3 * * * *";
@@ -785,8 +747,6 @@ func TestW041GlobAndCronStrings(t *testing.T) {
 	}
 }
 
-// The deploy's check reads the same files for a password field as doctor does, so W106 and
-// OWN_SIGNIN_NOT_PROMOTED agree on an app.
 func TestOwnSigninPagesMatchDoctor(t *testing.T) {
 	paths := []string{"src/login.tsx", "app/views.py", "main.go", "templates/a.html", "views/a.erb", "src/a.svelte",
 		"README.md", "static/a.svg", "src/a.test.ts", "tests/test_a.py", "x/a_test.go", "spec/a.js", "fuzz/a.go",

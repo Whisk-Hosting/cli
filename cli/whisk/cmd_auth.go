@@ -83,8 +83,6 @@ new login.`,
 				req := api.DeviceCodeRequest{PublicKey: publicKey, Agent: agentName(agent, s.env.Getenv), DeviceName: deviceName(), OS: runtime.GOOS + "/" + runtime.GOARCH, Org: org, App: app}
 				dc, err = client.RequestDeviceCode(s.ctx, req)
 				if contextRefused(req, err) {
-					// A platform from before login context refuses fields it does not know; ask
-					// again without them, and its approval page starts as it always did.
 					req.Org, req.App = "", ""
 					dc, err = client.RequestDeviceCode(s.ctx, req)
 				}
@@ -92,8 +90,6 @@ new login.`,
 					return wrap(err)
 				}
 				deadline = time.Now().Add(time.Duration(dc.ExpiresIn) * time.Second)
-				// The key waits beside the profile's credential until the token is collected, so a
-				// login that is stopped while it waits can still be finished with --resume.
 				if err := s.store.Set(config.PendingProfile(s.profile), config.Credential{API: s.cfg.API, PrivateKey: privateKey, PendingCode: codeHash(dc.DeviceCode), ExpiresAt: deadline}); err != nil {
 					return fmt.Errorf("keeping this computer's key: %v", err)
 				}
@@ -118,7 +114,6 @@ new login.`,
 					if tok.Token == "" {
 						return output.New("TOKEN_EXPIRED", "The token for this device code was already collected.", "Run whisk login again.", nil)
 					}
-					// An approved answer carries all three; zero values stand in if one is missing.
 					org, user, expires := valueOf(tok.Org), valueOf(tok.User), valueOf(tok.ExpiresAt)
 					cred := config.Credential{Token: tok.Token, API: s.cfg.API, Org: org.Slug, OrgID: org.ID, User: user.Email, Scopes: tok.Scopes, ExpiresAt: expires, PrivateKey: privateKey}
 					previous, hadPrevious, _ := s.store.Get(s.profile)
@@ -127,12 +122,7 @@ new login.`,
 					}
 					_ = s.store.Delete(config.PendingProfile(s.profile))
 					s.setupGitHelper(gitURLOf(s.cfg.API))
-					// A login for the whole account comes back with no org: it acts as the person
-					// in the businesses recorded on it, which a current platform names.
 					allOrgs := tok.Org == nil
-					// One sign-in per computer (CLI.md §2): the login this profile held is signed
-					// out, and a login for the whole account signs out every other one for the
-					// same platform and becomes the computer's profile.
 					if hadPrevious && previous.Token != "" && previous.Token != tok.Token {
 						s.signOut(previous)
 					}
@@ -180,10 +170,6 @@ new login.`,
 	return c
 }
 
-// replaceOthers signs out the sign-ins a new one replaces on this computer and answers their
-// profiles: for a login for the whole account, every other profile holding a sign-in for the
-// same platform. That login then becomes the profile commands use when none is named, unless the
-// configured one still holds a sign-in (one for another platform).
 func (s *session) replaceOthers(allOrgs bool) []string {
 	names, err := s.store.List()
 	if err != nil {
@@ -214,9 +200,6 @@ func (s *session) replaceOthers(allOrgs bool) []string {
 	return replaced
 }
 
-// replacedBy is which stored sign-ins a new one in profile current replaces : for a login for the
-// whole account, every other profile holding a sign-in for the same platform, sorted; a narrower
-// login replaces only its own profile's, which storing it already did.
 func replacedBy(allOrgs bool, current, api string, held map[string]config.Credential) []string {
 	out := []string{}
 	if !allOrgs {
@@ -231,8 +214,6 @@ func replacedBy(allOrgs bool, current, api string, held map[string]config.Creden
 	return out
 }
 
-// signOut revokes a stored sign-in on the platform that issued it, signed with its key, and
-// answers whether the platform revoked it. A token it cannot revoke expires on its own.
 func (s *session) signOut(c config.Credential) bool {
 	base := c.API
 	if base == "" {
@@ -245,15 +226,11 @@ func (s *session) signOut(c config.Credential) bool {
 	return api.Exec(s.ctx, client, endpoints.RevokeSelf) == nil
 }
 
-// loginContext is what this directory says it is working on, for the approval page's default:
-// --org and --app, else the binding in .whisk/app.json. An app is named only with its business.
 func (s *session) loginContext() (org, app string) {
 	b, ok, _ := config.LoadBinding(s.env.Dir)
 	return pickLoginContext(s.orgFlag, s.appFlag, b, ok)
 }
 
-// pickLoginContext is the decision for loginContext : flags win over the binding, and an app with
-// no business to name it in is dropped.
 func pickLoginContext(orgFlag, appFlag string, b config.Binding, bound bool) (org, app string) {
 	org, app = orgFlag, appFlag
 	if bound {
@@ -270,8 +247,6 @@ func pickLoginContext(orgFlag, appFlag string, b config.Binding, bound bool) (or
 	return org, app
 }
 
-// contextRefused reports whether a platform from before login context refused the code request
-// because of the context fields : its strict decoder names the unknown field.
 func contextRefused(req api.DeviceCodeRequest, err error) bool {
 	var ae *api.Error
 	if req.Org == "" || !errors.As(err, &ae) || ae.Code != "INVALID_REQUEST" {
@@ -280,9 +255,6 @@ func contextRefused(req api.DeviceCodeRequest, err error) bool {
 	return strings.Contains(ae.Message, "unknown field")
 }
 
-// loginWaits decides whether a fresh login waits for the approval: at a terminal a person is
-// there to approve, anywhere else (an agent's shell, whisk mcp) the code goes back at once as
-// NEEDS_HUMAN, so a shell timeout never swallows it. --no-wait and --wait override.
 func loginWaits(terminal, noWait, wait bool) bool {
 	switch {
 	case noWait:
@@ -293,8 +265,6 @@ func loginWaits(terminal, noWait, wait bool) bool {
 	return terminal
 }
 
-// resumeDeadline is when a resumed code stops being worth polling: the expiry its login kept,
-// or the platform's ten minutes from now for a code kept before expiries were.
 func resumeDeadline(kept, now time.Time) time.Time {
 	if kept.IsZero() {
 		return now.Add(10 * time.Minute)
@@ -302,14 +272,11 @@ func resumeDeadline(kept, now time.Time) time.Time {
 	return kept
 }
 
-// codeHash is how a waiting login remembers its device code: never the code itself.
 func codeHash(deviceCode string) string {
 	sum := sha256.Sum256([]byte(deviceCode))
 	return hex.EncodeToString(sum[:])
 }
 
-// agentName is the name the coding agent goes by on the approval page: --agent, else WHISK_AGENT,
-// else Claude Code when its shell says so (CLAUDECODE=1), else "".
 func agentName(flag string, getenv func(string) string) string {
 	if name := strings.TrimSpace(flag); name != "" {
 		return name
@@ -323,7 +290,6 @@ func agentName(flag string, getenv func(string) string) string {
 	return ""
 }
 
-// deviceName is this computer's name for the approval page; "" when the system has none.
 func deviceName() string {
 	name, err := os.Hostname()
 	if err != nil {
@@ -381,8 +347,6 @@ func whoamiCmd(s *session) *cobra.Command {
 			if s.env.Getenv("WHISK_TOKEN") != "" {
 				source = "WHISK_TOKEN"
 			}
-			// Bound to this device: the token is bound and this computer holds its key (a request
-			// with a bound token and no key would not have been answered at all).
 			token := valueOf(me.Token)
 			bound := token.Bound && client.Key != nil
 			out := map[string]any{"user": me.User, "orgs": me.Orgs, "token": token, "profile": s.profile, "api": client.Base, "token_source": source, "bound_to_this_device": bound}
@@ -446,8 +410,6 @@ func orgsCmd(s *session) *cobra.Command {
 	}
 }
 
-// printNotInLogin names the businesses the person belongs to that this login does not cover,
-// each with what lets the agent in: the link where the person adds it, or a new login.
 func printNotInLogin(w io.Writer, gaps []api.NotInLogin) {
 	if len(gaps) == 0 {
 		return
@@ -498,10 +460,6 @@ func useCmd(s *session) *cobra.Command {
 	}
 }
 
-// repointRemote points an existing remote whisk at gitURL when it names another repository,
-// so whisk deploy accepts the binding whisk use just confirmed. A directory that is not a
-// repository, or has no remote whisk yet, is left alone: the first deploy adds the remote.
-// It reports whether it changed the remote.
 func (s *session) repointRemote(gitURL string) bool {
 	if gitURL == "" {
 		return false
@@ -518,8 +476,6 @@ func (s *session) repointRemote(gitURL string) bool {
 	return true
 }
 
-// waiting tells whoever runs the CLI what it is waiting for, on stderr, also with --json (whose
-// stdout carries one object at the end); only --quiet silences it.
 func (s *session) waiting(format string, args ...any) {
 	if s.quiet {
 		return
@@ -527,7 +483,6 @@ func (s *session) waiting(format string, args ...any) {
 	fmt.Fprintf(s.env.Stderr, format+"\n", args...)
 }
 
-// valueOf is what p points at, or T's zero value when the API left it out.
 func valueOf[T any](p *T) T {
 	var zero T
 	if p == nil {
@@ -536,8 +491,6 @@ func valueOf[T any](p *T) T {
 	return *p
 }
 
-// orgsArgs takes whisk orgs as typed, and whisk orgs list as agents also type it; any other word
-// gets the commands that do what it may mean.
 func orgsArgs(_ *cobra.Command, args []string) error {
 	if len(args) == 0 || (len(args) == 1 && args[0] == "list") {
 		return nil
@@ -546,8 +499,6 @@ func orgsArgs(_ *cobra.Command, args []string) error {
 		"Run whisk orgs for the orgs the token can see; to work in one, pass --org <slug> to any command.", nil)
 }
 
-// pause waits d before the next poll, through env.RetryWait where a test sets one, or until the
-// command's context ends.
 func (s *session) pause(d time.Duration) error {
 	if s.env.RetryWait != nil {
 		s.env.RetryWait(d)

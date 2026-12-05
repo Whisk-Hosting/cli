@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// whisk uploads set sends only what it was given: a visibility, a canonical address, "" for none.
 func TestUploadsSet(t *testing.T) {
 	st := &dataState{}
 	st.bodies = map[string][]map[string]any{}

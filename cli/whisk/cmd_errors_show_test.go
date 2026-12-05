@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// The argument of whisk errors is a platform code in any case, or a group's id from the list,
-// which is pointed at whisk errors show rather than answered NOT_FOUND.
 func TestErrorsArgOf(t *testing.T) {
 	for arg, want := range map[string]errorsArg{
 		"BUILD_FAILED":                     errorsArgCode,
@@ -80,9 +78,6 @@ func TestErrorShowLines(t *testing.T) {
 	}
 }
 
-// whisk errors lists groups by an id that whisk errors show opens, with the stack, the request
-// id and the recent occurrences in --json; a group's id given to whisk errors points there
-// (CLI.md §5.5).
 func TestErrorsShow(t *testing.T) {
 	var seen []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

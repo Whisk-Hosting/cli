@@ -11,26 +11,19 @@ import (
 	"github.com/whisk-run/contract/redirects"
 )
 
-// oldAddress is an address on the app's own site that Whisk's edge answers 404 itself unless the
-// app holds files at such paths (CADDY.md §4.4): a WordPress folder, a .php page, a cgi-bin
-// script. It is matched where a page or code links to it: after a quote, a bracket, an equals
-// sign or a space.
 var oldAddress = regexp.MustCompile(`(?:^|["'(=\s])(/(?:[A-Za-z0-9._~%-]+/)*(?:(?:wp-content|wp-includes|wp-admin|cgi-bin)/[^\s"'()<>?#\\]*[^\s"'()<>?#\\./]|[A-Za-z0-9._~%-]+\.php))(\?[^\s"'()<>#\\]*)?`)
 
-// oldLinkFiles are the files a link to a page or a picture is written in.
 var oldLinkFiles = map[string]bool{
 	".html": true, ".htm": true, ".js": true, ".jsx": true, ".ts": true, ".tsx": true, ".mjs": true,
 	".css": true, ".scss": true, ".md": true, ".mdx": true, ".astro": true, ".vue": true,
 	".svelte": true, ".json": true, ".py": true, ".go": true,
 }
 
-// oldLink is one link to an old address: its path, its query and its line.
 type oldLink struct {
 	Path, Query string
 	Line        int
 }
 
-// oldLinks finds the links to old addresses in a file's content, in order.
 func oldLinks(content []byte) []oldLink {
 	var out []oldLink
 	for i, line := range bytes.Split(content, []byte("\n")) {
@@ -41,8 +34,6 @@ func oldLinks(content []byte) []oldLink {
 	return out
 }
 
-// servedFrom reports whether a file of the repository answers an address: one whose path ends
-// with it, as public/wp-content/uploads/logo.jpg answers /wp-content/uploads/logo.jpg.
 func servedFrom(files []File, address string) bool {
 	for _, f := range files {
 		if "/"+f.Path == address || strings.HasSuffix("/"+f.Path, address) {
@@ -52,9 +43,6 @@ func servedFrom(files []File, address string) bool {
 	return false
 }
 
-// w177 reports a page or code linking to an old WordPress or PHP address of the app's own site
-// that no file of the repository answers and no redirect sends on: the edge answers it 404
-// before the app sees it. One finding per file, at its first such link.
 func w177(r Repo, _ Context) outcome {
 	set, _ := loadRedirects(r)
 	matcher := redirects.Compile(set.Rules)

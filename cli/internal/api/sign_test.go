@@ -12,8 +12,6 @@ import (
 	"github.com/whisk-run/contract/tokensig"
 )
 
-// With a key, every request carries a signature over exactly what was sent; without one (a
-// WHISK_TOKEN, a token from before device keys) the token goes as a plain bearer.
 func TestRequestsAreSignedWithTheKey(t *testing.T) {
 	pubB64, privB64, _ := tokensig.NewKey()
 	pub, _ := tokensig.ParsePublic(pubB64)

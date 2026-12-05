@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// A repository can name a graph that is a link to the user's shell profile, or one that
-// climbs out of it; --fix must refuse both and write nothing at all.
 func TestApplyEditsRefusesLinksAndEscapes(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("symbolic links need privileges on Windows")

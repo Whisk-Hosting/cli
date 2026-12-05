@@ -6,10 +6,6 @@ import (
 	"strings"
 )
 
-// Call consent (doctor-rules.md W120, W121): the platform answers from the business's apps as
-// they are now, so both rules need the directory bound and the platform asked.
-
-// callsSkipped is why a call consent rule could not run, or "".
 func callsSkipped(r Repo, c Context) string {
 	switch {
 	case c.Validation != nil:
@@ -20,8 +16,6 @@ func callsSkipped(r Repo, c Context) string {
 	return "the platform was not asked, so the other apps are unknown"
 }
 
-// w120: callers on the call bridge that this manifest does not list, while it declares no
-// accepted_callers.
 func w120(r Repo, c Context) outcome {
 	if why := callsSkipped(r, c); why != "" {
 		return skip("W120", why)
@@ -39,7 +33,6 @@ func w120(r Repo, c Context) outcome {
 		fmt.Sprintf("%s %s %s only because the call was made before apps had to accept their callers; add %s to keep it.", and(callers), verb, r.Manifest.Name, line))
 }
 
-// w121: apps in calls that do not accept this app, one finding each at its line.
 func w121(r Repo, c Context) outcome {
 	if why := callsSkipped(r, c); why != "" {
 		return skip("W121", why)
@@ -53,7 +46,6 @@ func w121(r Repo, c Context) outcome {
 	return out
 }
 
-// and joins names as a sentence does: "a", "a and b", "a, b and c".
 func and(names []string) string {
 	if len(names) < 2 {
 		return strings.Join(names, "")

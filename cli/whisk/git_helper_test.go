@@ -15,7 +15,6 @@ import (
 	"github.com/whisk-run/contract/tokensig"
 )
 
-// helperGit is a global git config holding values for one key, recording every call.
 type helperGit struct {
 	values []string
 	fail   bool
@@ -46,9 +45,6 @@ func helperSession(git gitcmd.Runner, setup bool, errb *bytes.Buffer) *session {
 		printer: output.Printer{Out: &bytes.Buffer{}, Err: errb}}
 }
 
-// The released CLI makes itself git's one helper for the platform's git host in the global git
-// config, so Git Credential Manager is never asked, and leaves a config that is already right
-// untouched.
 func TestSetupGitHelperMakesWhiskTheOnlyHelperForTheGitHost(t *testing.T) {
 	want := []string{"", `!"/usr/local/bin/whisk" git-credential`}
 	for _, start := range [][]string{nil, {"manager"}, {"", `!"/old/whisk" git-credential`}} {
@@ -79,8 +75,6 @@ func TestSetupGitHelperMakesWhiskTheOnlyHelperForTheGitHost(t *testing.T) {
 	}
 }
 
-// Tests, library callers and a local stack's plain http host leave the global git config alone,
-// and a config git cannot write is said once without failing the command.
 func TestSetupGitHelperLeavesConfigAlone(t *testing.T) {
 	for _, tc := range []struct {
 		setup bool
@@ -117,8 +111,6 @@ func TestGitURLOf(t *testing.T) {
 	}
 }
 
-// With no password to give, whisk git-credential tells git to stop, so neither Git Credential
-// Manager nor git itself opens a sign-in window, and says why on stderr with the fix.
 func TestGitCredentialStopsGitWhenThereIsNoSignIn(t *testing.T) {
 	run := func(store *memStore) (string, string) {
 		t.Helper()

@@ -15,15 +15,6 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// The rules here find what the skill's "Do not" list warns about and what only fails after a
-// deploy: a static folder the commit does not hold (W004), a health timeout longer than a wake
-// waits (W005), timers inside the app (W023), session state on the pooled database connection
-// (W024), a function name the code does not use (W043), a build secret the Dockerfile does not
-// mount (W064), identity read from a header the platform does not set (W092) and an outside service Whisk already provides (W093). Each is a warning: the patterns
-// read code, they do not run it (doctor-rules.md).
-
-// WakeLimitSeconds is how long a wake waits for the app to answer its health check
-// (NODE-AGENT.md §A8).
 const WakeLimitSeconds = 60
 
 func w004(r Repo, _ Context) outcome {
@@ -44,8 +35,6 @@ func w004(r Repo, _ Context) outcome {
 	return out
 }
 
-// staticProblem says what is wrong with a static folder for a deploy, or "" when the commit
-// will hold files in it: in a git repository a tracked file under it, elsewhere any file.
 func staticProblem(files []File, dir string, git, onDisk bool) string {
 	prefix := dir + "/"
 	for _, f := range files {
@@ -70,7 +59,6 @@ func w005(r Repo, c Context) outcome {
 	return one("W005", manifestFile, line, fmt.Sprintf("health.timeout is %d seconds, but a sleeping app has %d seconds to answer when a visitor wakes it.", r.Manifest.Health.Timeout, WakeLimitSeconds))
 }
 
-// yamlHas reports whether the manifest writes the key at the path of mapping keys.
 func yamlHas(root *yaml.Node, keys ...string) bool {
 	if root == nil {
 		return false
@@ -90,7 +78,6 @@ func yamlHas(root *yaml.Node, keys ...string) bool {
 	return true
 }
 
-// timerPatterns are a timer or scheduler running inside the app.
 var timerPatterns = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
 		regexp.MustCompile(`\bsetInterval\(`),
@@ -105,10 +92,8 @@ var timerPatterns = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// timerPackages are the Go packages that schedule inside the app, by import path.
 var timerPackages = regexp.MustCompile(`^github\.com/(?:robfig/cron(?:/v3)?|go-co-op/gocron(?:/v2)?)$`)
 
-// timers is each sign in a file of a timer or scheduler running inside the app.
 func timers(f File) []hit {
 	lang := stack.LangOf(f.Path)
 	hs := matches(f, timerPatterns[lang], 0)
@@ -118,9 +103,6 @@ func timers(f File) []hit {
 	return hs
 }
 
-// pageCode reports whether a code file is served to the browser rather than run by the
-// server: under a static folder, a browser bundle's folder (browserFolders) or a public/ or
-// client/ folder.
 func pageCode(p string, static []string) bool {
 	for _, dir := range static {
 		if dir != "" && strings.HasPrefix(p, strings.Trim(dir, "/")+"/") {
@@ -130,7 +112,6 @@ func pageCode(p string, static []string) bool {
 	return strings.HasPrefix(p, "public/") || strings.Contains(p, "/public/") || strings.HasPrefix(p, "client/") || strings.Contains(p, "/client/")
 }
 
-// serverCode is the app's own code that runs on the server, in every language doctor reads.
 func serverCode(r Repo) []File {
 	static := make([]string, 0, len(r.Manifest.Static))
 	for _, s := range r.Manifest.Static {
@@ -152,7 +133,7 @@ func w023(r Repo, _ Context) outcome {
 	var out outcome
 	for _, f := range serverCode(r) {
 		if stack.LangOf(f.Path) == stack.JS && browserFile(f) {
-			continue // a timer in a page refreshes what the person is looking at
+			continue
 		}
 		if hs := timers(f); len(hs) > 0 {
 			out = out.add("W023", f.Path, hs[0].Line, fmt.Sprintf("%s runs a timer or scheduler inside the app (%s), which stops when the app sleeps and runs once per container.", f.Path, strings.TrimSpace(hs[0].Name)))
@@ -161,8 +142,6 @@ func w023(r Repo, _ Context) outcome {
 	return out
 }
 
-// sessionPatterns are database use that needs one connection held across statements, which the
-// pooled DATABASE_URL does not give (the pool is transactional).
 var sessionPatterns = []*regexp.Regexp{
 	regexp.MustCompile("(?i)[\"'`]\\s*LISTEN\\s+\\w"),
 	regexp.MustCompile(`(?i)\bpg_(?:try_)?advisory_lock(?:_shared)?\s*\(`),
@@ -173,7 +152,7 @@ func w024(r Repo, _ Context) outcome {
 	var out outcome
 	for _, f := range serverCode(r) {
 		if migrationFile(f.Path) || directWorkerFile(r.Manifest, f.Path) {
-			continue // migrate and direct workers run on a direct connection, where session state is fine
+			continue
 		}
 		if hs := matches(f, sessionPatterns, 0); len(hs) > 0 {
 			out = out.add("W024", f.Path, hs[0].Line, fmt.Sprintf("%s uses session state on the database connection (%s), which the pooled connection does not keep between statements.", f.Path, strings.Trim(strings.TrimSpace(hs[0].Name), "\"'`")))
@@ -182,16 +161,10 @@ func w024(r Repo, _ Context) outcome {
 	return out
 }
 
-// migrationFile reports whether a path is a migration or the migrate command's script, which
-// runs on the direct connection rather than the pool.
 func migrationFile(p string) bool {
 	return strings.Contains(strings.ToLower(p), "migrat") || strings.HasPrefix(p, "alembic/") || strings.Contains(p, "/alembic/")
 }
 
-// directWorkerFile reports whether a path is a Promoted app's worker code with a direct
-// connection (CONTRACT.md §3.2): only when a worker says database: direct, a path naming a
-// worker, job or queue, or a file a direct worker's command names (src/listen.ts for
-// "node dist/listen.js").
 func directWorkerFile(m manifest.Manifest, p string) bool {
 	if !m.DirectWorkers() {
 		return false
@@ -214,7 +187,6 @@ func directWorkerFile(m manifest.Manifest, p string) bool {
 	return false
 }
 
-// functionIDPatterns capture the id a function is registered with, per language's SDK.
 var functionIDPatterns = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {regexp.MustCompile(`(?s)createFunction\(\s*\{.{0,300}?\bid\s*:\s*["'` + "`" + `]([^"'` + "`" + `]+)["'` + "`" + `]`)},
 	stack.PY: {regexp.MustCompile(`(?s)create_function\(.{0,300}?\bfn_id\s*=\s*["']([^"']+)["']`)},
@@ -270,8 +242,6 @@ func w064(r Repo, _ Context) outcome {
 	return out
 }
 
-// identityPatterns read who the caller is from something the platform does not vouch for: the
-// Authorization header of the incoming request, or a token the app verifies itself.
 var identityPatterns = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
 		regexp.MustCompile(`(?i)\.header\(\s*["']authorization["']\s*\)`),
@@ -306,8 +276,6 @@ func w092(r Repo, _ Context) outcome {
 	return out
 }
 
-// assigns reports whether the match is the left side of an assignment (headers["Authorization"]
-// = ...), which sets an outgoing header rather than reading the caller's.
 func assigns(content []byte, h hit) bool {
 	lines := strings.Split(string(content), "\n")
 	if h.Line < 1 || h.Line > len(lines) {
@@ -322,8 +290,6 @@ func assigns(content []byte, h hit) bool {
 	return strings.HasPrefix(rest, "=") && !strings.HasPrefix(rest, "==")
 }
 
-// outsideServices are libraries for something Whisk already provides, by the import that
-// names them, with the built-in to use instead. A Go pattern is the whole import path.
 var outsideServices = []struct {
 	lang     stack.Lang
 	pattern  *regexp.Regexp
@@ -366,16 +332,12 @@ func w093(r Repo, _ Context) outcome {
 	return out
 }
 
-// customerScopePatterns are the signs that an app tells customers apart: a call to the template
-// helpers, or a comparison of the audience with "customer" (W094).
 var customerScopePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`\b(?:scopeFor|canSee|canChange|scope_for|can_see|can_change|ScopeFor)\(`),
 	regexp.MustCompile(`\.(?:CanSee|CanChange)\(`),
 	regexp.MustCompile(`(?:===?|!==?)\s*["']customer["']|["']customer["']\s*(?:===?|!==?)`),
 }
 
-// helperModule reports whether a file is the template's own whisk module, whose helpers call
-// each other and so say nothing about whether the app uses them.
 func helperModule(p string) bool {
 	switch path.Base(p) {
 	case "whisk.ts", "whisk.js", "whisk.py", "whisk.go":
@@ -396,14 +358,8 @@ func w094(r Repo, _ Context) outcome {
 	return one("W094", manifestFile, yamlLine(r.ManifestNode, "/customer_identity"), fmt.Sprintf("customer_identity is %s, but no code limits what a customer sees to the signed-in person, so one customer may read another's records.", r.Manifest.CustomerIdentity))
 }
 
-// promotedNow is whether the app doctor checks is a Promoted app, as the platform answers for a
-// directory bound to an app (/apps/:app/validate). Only the platform knows: whisk.yaml never
-// says what a business bought (W179).
 func promotedNow(c Context) bool { return c.Validation != nil && c.Validation.Promoted }
 
-// w179 asks for the promoted key to go: Whisk does not read it, since whether an app is a
-// Promoted app is the business's choice in the dashboard, and a file that said so would go
-// stale when the business stopped promoting it.
 func w179(r Repo, _ Context) outcome {
 	if !yamlHas(r.ManifestNode, "promoted") {
 		return outcome{}

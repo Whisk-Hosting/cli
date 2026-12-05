@@ -15,8 +15,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// tracesCmd is where the app's time went, request by request (CLI.md §5.5): the traces its
-// OpenTelemetry SDK sent, one line each, and one trace as a waterfall.
 func tracesCmd(s *session) *cobra.Command {
 	var since, until, env, q, minDur string
 	var slowest bool
@@ -81,7 +79,6 @@ request's name or path. Traces are kept 7 days.`,
 	return c
 }
 
-// traceShowCmd prints one trace as a waterfall.
 func traceShowCmd(s *session) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <trace-id-or-request-id>",
@@ -117,8 +114,6 @@ id or the request's 26 character X-Whisk-Request-Id, as a log line's request_id 
 	}
 }
 
-// parseMinMS reads --min as whole milliseconds: a Go duration (500ms, 2s) or a bare number of
-// milliseconds. Empty is no minimum.
 func parseMinMS(v string) (int64, error) {
 	if v == "" {
 		return 0, nil
@@ -138,8 +133,6 @@ func parseMinMS(v string) (int64, error) {
 	return int64(math.Ceil(float64(d) / float64(time.Millisecond))), nil
 }
 
-// normalizeTraceID checks an id is a trace id (32 hex, written lower case) or a request id
-// (a 26 character ULID, written upper case), so a typo is caught before the request.
 func normalizeTraceID(id string) (string, error) {
 	switch {
 	case len(id) == 32 && strings.Trim(strings.ToLower(id), "0123456789abcdef") == "":
@@ -151,7 +144,6 @@ func normalizeTraceID(id string) (string, error) {
 		"Pass the 32 hex character trace id from whisk traces, or the 26 character request id from a log line's request_id or the X-Whisk-Request-Id header.", map[string]any{"id": id})
 }
 
-// traceRow is one trace as a row of the list.
 func traceRow(t api.TraceSummary) []string {
 	status := "-"
 	if t.StatusCode > 0 {
@@ -168,8 +160,6 @@ func traceRow(t api.TraceSummary) []string {
 	}
 }
 
-// traceRequest is how a trace is named in the list: method and path when the entry span is a
-// request, otherwise the entry span's name.
 func traceRequest(t api.TraceSummary) string {
 	switch {
 	case t.Method != "" && t.Path != "":
@@ -182,7 +172,6 @@ func traceRequest(t api.TraceSummary) string {
 	return "-"
 }
 
-// usageNote is the sentence for a person when the app has reached its daily span limit.
 func usageNote(u api.TraceUsage) string {
 	if u.Limit <= 0 || u.SpansToday < u.Limit {
 		return ""
@@ -191,7 +180,6 @@ func usageNote(u api.TraceUsage) string {
 		thousands(int(u.SpansToday)), thousands(int(u.Limit)))
 }
 
-// thousands writes n with comma separators.
 func thousands(n int) string {
 	s := strconv.Itoa(n)
 	neg := strings.HasPrefix(s, "-")
@@ -205,7 +193,6 @@ func thousands(n int) string {
 	return s
 }
 
-// formatMS is a duration in milliseconds as a person reads it: 0.42ms, 12.5ms, 340ms, 1.25s.
 func formatMS(ms float64) string {
 	switch {
 	case ms < 0:
@@ -225,19 +212,13 @@ func roundTo(v float64, places int) float64 {
 	return math.Round(v*p) / p
 }
 
-// waterfallWidth is how many cells a span's bar is drawn across.
 const waterfallWidth = 24
 
-// spanRow is one span placed in the tree: how deep it sits under its root.
 type spanRow struct {
 	Span  api.Span
 	Depth int
 }
 
-// spanTree orders spans for the waterfall: each root (no parent, or a parent that is not among
-// the spans) followed by its descendants depth first, siblings in the order given (start time).
-// A span caught in a parent cycle is reached from no root; it is shown as a root of its own so
-// nothing the API returned is hidden.
 func spanTree(spans []api.Span) []spanRow {
 	known := make(map[string]bool, len(spans))
 	for _, sp := range spans {
@@ -274,8 +255,6 @@ func spanTree(spans []api.Span) []spanRow {
 	return rows
 }
 
-// spanBar draws a span to scale across width cells: where it starts and how long it lasts within
-// a trace of total milliseconds. Every span gets at least one cell so a short one is still seen.
 func spanBar(offsetMS, durationMS, totalMS float64, width int) string {
 	if width <= 0 {
 		return ""
@@ -290,8 +269,6 @@ func spanBar(offsetMS, durationMS, totalMS float64, width int) string {
 	return "[" + strings.Repeat(" ", start) + strings.Repeat("=", length) + strings.Repeat(" ", width-start-length) + "]"
 }
 
-// traceTotalMS is the scale of the waterfall: the trace's duration, or the end of its last span
-// when that is later (a span that outlived the entry span).
 func traceTotalMS(t api.Trace) float64 {
 	total := t.DurationMS
 	for _, sp := range t.Spans {
@@ -300,8 +277,6 @@ func traceTotalMS(t api.Trace) float64 {
 	return total
 }
 
-// spanProblems are the lines under a failed span: its status message and each exception's
-// type and message.
 func spanProblems(sp api.Span) []string {
 	var out []string
 	if sp.StatusMessage != "" {
@@ -323,14 +298,10 @@ func spanProblems(sp api.Span) []string {
 	return out
 }
 
-// oneLine keeps a message on one line and short enough to read.
 func oneLine(s string) string {
 	return truncate(strings.Join(strings.Fields(s), " "), 200)
 }
 
-// renderTrace is the whole waterfall as lines: a heading, then one line per span with its offset,
-// duration, bar, an x when it failed, and its name indented under its parent; a failed span is
-// followed by what went wrong. The service is named on a span only when the trace crosses several.
 func renderTrace(t api.Trace, width int) []string {
 	errs, services := 0, map[string]bool{}
 	for _, sp := range t.Spans {

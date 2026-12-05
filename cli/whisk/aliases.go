@@ -6,12 +6,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// lookupNames are the words agents use for showing one thing: whichever a group has, the others
-// reach it too (whisk apps get is whisk apps info, whisk uploads info is whisk uploads show).
 var lookupNames = []string{"info", "show", "get"}
 
-// aliasLookups gives every group's info, show or get command the other two names, where no
-// sibling already has the name.
 func aliasLookups(root *cobra.Command) {
 	for _, c := range root.Commands() {
 		subs := c.Commands()

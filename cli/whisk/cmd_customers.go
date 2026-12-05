@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// findCustomer resolves an email to the customer record, case-insensitively.
 func findCustomer(list []api.Customer, email string) (api.Customer, bool) {
 	for _, c := range list {
 		if strings.EqualFold(c.Email, strings.TrimSpace(email)) {
@@ -23,7 +22,6 @@ func findCustomer(list []api.Customer, email string) (api.Customer, bool) {
 	return api.Customer{}, false
 }
 
-// customersCmd is the people of an app with customer_identity (CLI.md §5.11).
 func customersCmd(s *session) *cobra.Command {
 	customers := &cobra.Command{Use: "customers", Short: "Customers of an app that declares customer_identity"}
 
@@ -143,7 +141,6 @@ func customersCmd(s *session) *cobra.Command {
 	return customers
 }
 
-// customerByEmail resolves the target, the client and the customer an email names.
 func (s *session) customerByEmail(email string) (org, app string, client *api.Client, c api.Customer, err error) {
 	org, app, err = s.target()
 	if err != nil {

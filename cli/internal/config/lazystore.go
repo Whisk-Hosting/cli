@@ -2,10 +2,6 @@ package config
 
 import "sync"
 
-// LazyStore opens the credential store the first time a command asks it for something. Opening
-// one asks the OS keychain whether it answers, and a command given its token in WHISK_TOKEN never
-// needs the store, so it never waits on a keychain: on 4 December a desktop keyring on the build
-// server that never answered held every release's whisk before its first request.
 func LazyStore(open func() Store) Store {
 	return &lazyStore{open: sync.OnceValue(open)}
 }

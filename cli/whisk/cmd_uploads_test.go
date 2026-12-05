@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// whisk uploads link signs the paths given for the time asked; rotate-key gives the app a new
-// key, at once with --now; the platform's refusal is the command's (CLI.md §5.9).
 func TestUploadsLinkAndRotate(t *testing.T) {
 	st := &dataState{}
 	st.bodies = map[string][]map[string]any{}
@@ -68,7 +66,6 @@ func TestUploadsLinkAndRotate(t *testing.T) {
 	}
 }
 
-// TestUploadsDelete: uploads delete removes one upload by its id.
 func TestUploadsDelete(t *testing.T) {
 	var got string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

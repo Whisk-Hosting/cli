@@ -18,12 +18,9 @@ import (
 	"github.com/whisk-run/contract/redirects"
 )
 
-// redirectsCmd is the app's redirects (CONTRACT.md §3.1): checked and tried locally against
-// whisk.yaml and its redirects file, and listed as they are live.
 func redirectsCmd(s *session) *cobra.Command {
 	cmd := &cobra.Command{Use: "redirects", Short: "Old addresses the edge redirects (whisk.yaml redirects and redirects_file)"}
 
-	// load reads the redirects in the working directory, failing as doctor does on an error.
 	load := func() (doctor.RedirectSet, error) {
 		set, findings, err := doctor.LoadRedirects(s.ctx, s.env.Dir)
 		if err != nil {
@@ -148,7 +145,6 @@ rule straight at the final address.`,
 	return cmd
 }
 
-// splitTarget is the path and raw query of a path or a full URL.
 func splitTarget(arg string) (string, string) {
 	if u, err := url.Parse(arg); err == nil && u.Scheme != "" {
 		p := u.Path

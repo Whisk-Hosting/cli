@@ -8,34 +8,25 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// RefGroup is one top-level command and every command under it, as the public CLI reference at
-// /docs/cli lists them. The reference is the command tree itself (reference.json, written by
-// TestReferenceIsTheCommandTree), so the docs never list a command the CLI lacks or miss one it has.
 type RefGroup struct {
 	Name     string       `json:"name"`
 	Short    string       `json:"short"`
 	Commands []RefCommand `json:"commands"`
 }
 
-// RefCommand is one command a person or an agent can run.
 type RefCommand struct {
 	Usage string    `json:"usage"`
 	Short string    `json:"short"`
 	Flags []RefFlag `json:"flags,omitempty"`
 }
 
-// RefFlag is one of a command's own flags.
 type RefFlag struct {
 	Name  string `json:"name"`
 	Usage string `json:"usage"`
 }
 
-// refLeftOut are top-level commands the public reference does not list: the operator's, and the
-// shell's completion scripts cobra adds.
 var refLeftOut = map[string]bool{"operator": true, "completion": true, "help": true}
 
-// Reference is the public CLI reference from the command tree: every visible top-level command in
-// name order with each runnable command under it, its usage line, its words and its own flags.
 func Reference(root *cobra.Command) []RefGroup {
 	var groups []RefGroup
 	for _, top := range root.Commands() {
@@ -48,7 +39,6 @@ func Reference(root *cobra.Command) []RefGroup {
 	return groups
 }
 
-// refCommands is cmd and every visible command under it that runs, in name order.
 func refCommands(cmd *cobra.Command) []RefCommand {
 	var out []RefCommand
 	if cmd.Runnable() {
@@ -64,7 +54,6 @@ func refCommands(cmd *cobra.Command) []RefCommand {
 	return out
 }
 
-// refFlags is the command's own visible flags, without the ones every command has.
 func refFlags(cmd *cobra.Command) []RefFlag {
 	var out []RefFlag
 	cmd.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {

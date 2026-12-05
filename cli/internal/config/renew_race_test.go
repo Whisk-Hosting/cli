@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// A renewal keeps its expiry only while the profile still holds the token it renewed: a login or
-// logout another whisk ran during the renewal stands (TLA+ model CliRenew's counterexample).
 func TestRenewed(t *testing.T) {
 	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	old := Credential{Token: "whsk_a", PrivateKey: "k", ExpiresAt: now}
@@ -48,7 +46,6 @@ func TestRenewDoesNotPutBackAReplacedLogin(t *testing.T) {
 		if err := s.Set("default", Credential{Token: "whsk_a", ExpiresAt: now}); err != nil {
 			t.Fatal(err)
 		}
-		// whisk login ran while the renewal was on its way.
 		if err := s.Set("default", Credential{Token: "whsk_b", ExpiresAt: now.Add(time.Hour)}); err != nil {
 			t.Fatal(err)
 		}
@@ -64,8 +61,6 @@ func TestRenewDoesNotPutBackAReplacedLogin(t *testing.T) {
 	}
 }
 
-// Many whisk processes changing different profiles of one credentials file at once lose none of
-// them (TLA+ model CliCredFile's counterexample: each read the file before the other wrote it).
 func TestFileStoreKeepsEveryProfileUnderConcurrentChanges(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "credentials.json")
 	var wg sync.WaitGroup
@@ -73,7 +68,6 @@ func TestFileStoreKeepsEveryProfileUnderConcurrentChanges(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			// A store of its own, as a separate process would have.
 			if err := (fileStore{path: path}).Set(fmt.Sprintf("p%02d", i), Credential{Token: fmt.Sprintf("whsk_%d", i)}); err != nil {
 				t.Error(err)
 			}

@@ -13,7 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// printOrgDomain shows the records to create, or the apps' addresses once verified.
 func printOrgDomain(p output.Printer, w io.Writer, d api.OrgDomain) {
 	if d.Verified {
 		fmt.Fprintf(w, "%s is verified. Every app answers at <app>.%s:\n", d.Domain, d.Domain)
@@ -42,8 +41,6 @@ func orgDomainRecords(d api.OrgDomain) []map[string]string {
 	}
 }
 
-// orgDomainCmd is `whisk domains business`: the business's own domain, which puts every app at
-// <app>.<domain> (CLI.md §5).
 func orgDomainCmd(s *session) *cobra.Command {
 	business := &cobra.Command{Use: "business", Short: "The business's own domain: every app at <app>.<domain>"}
 

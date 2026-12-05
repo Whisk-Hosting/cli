@@ -14,8 +14,6 @@ import (
 	"github.com/whisk-run/cli/internal/release"
 )
 
-// releaseServer serves a release directory: VERSION, SHA256SUMS, an optional signature and one
-// binary for this platform.
 func releaseServer(t *testing.T, version string, binary []byte, sums string, sig string) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -39,19 +37,15 @@ func runUpdate(t *testing.T, exe, base string, args ...string) result {
 	return runUpdateBuild(t, false, exe, base, args...)
 }
 
-// startsAsWhisk is a trial run of a new release that answers as whisk does.
 func startsAsWhisk(ctx context.Context, path string, args ...string) ([]byte, error) {
 	return []byte("whisk v9.9.9 (api 1, conventions 1)\n"), nil
 }
 
-// runUpdateBuild runs whisk update as the public build, or as Whisk's own build from source.
 func runUpdateBuild(t *testing.T, source bool, exe, base string, args ...string) result {
 	t.Helper()
 	return runUpdateTrying(t, source, startsAsWhisk, exe, base, args...)
 }
 
-// runUpdateTrying runs whisk update with try as the trial run of the new release; nil runs the
-// downloaded file itself.
 func runUpdateTrying(t *testing.T, source bool, try func(context.Context, string, ...string) ([]byte, error), exe, base string, args ...string) result {
 	t.Helper()
 	was := sourceBuild
@@ -204,7 +198,6 @@ func TestUpdateVerifiesTheSignatureWhenTheBuildHasAKey(t *testing.T) {
 		t.Fatalf("unsigned release with a keyed build: %+v", r)
 	}
 
-	// A genuine but older release, served again, is refused unless --force.
 	olderSums := stamped("v9.9.1", 1690000000)
 	olderSig, _ := release.Sign(kp.Private, []byte(olderSums))
 	older := releaseServer(t, "v9.9.12", binary, olderSums, olderSig)
@@ -222,7 +215,6 @@ func TestUpdateVerifiesTheSignatureWhenTheBuildHasAKey(t *testing.T) {
 		t.Fatalf("older release with --force, named by its signed stamp: %+v", r)
 	}
 
-	// A signed release without its stamp could be any release; it is refused.
 	bare := release.Digest(binary) + "  " + name + "\n"
 	bareSig, _ := release.Sign(kp.Private, []byte(bare))
 	unstamped := releaseServer(t, "v9.9.13", binary, bare, bareSig)
@@ -233,16 +225,12 @@ func TestUpdateVerifiesTheSignatureWhenTheBuildHasAKey(t *testing.T) {
 	}
 }
 
-// withoutReleaseKey runs a test as a build that embeds no release key, which verifies
-// checksums only; the pinned key would otherwise require every fake release to be signed.
 func withoutReleaseKey(t *testing.T) {
 	old := ReleasePublicKey
 	ReleasePublicKey = ""
 	t.Cleanup(func() { ReleasePublicKey = old })
 }
 
-// Whisk's own build, made from source, is never replaced by the public build the platform
-// serves (CLI.md §5.14); --check still says what is served.
 func TestUpdateLeavesASourceBuildAlone(t *testing.T) {
 	withoutReleaseKey(t)
 	binary := []byte("new binary bytes")

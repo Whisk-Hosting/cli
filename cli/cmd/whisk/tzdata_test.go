@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// The binary must carry the zone database: Windows has none for time.LoadLocation to read.
 func TestBinaryEmbedsTimeZoneData(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", ".").Output()
 	if err != nil {

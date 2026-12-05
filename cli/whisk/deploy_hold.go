@@ -9,14 +9,6 @@ import (
 	"github.com/whisk-run/cli/internal/api"
 )
 
-// An update of a fork whose rehearsal timed its migration as short switches with the app's
-// requests waiting at the edge, so nothing is written in between (CONTROL-PLANE.md §6.5). The
-// deploy carries how that went, which whisk deploys info, whisk managed update and a failed
-// deploy say.
-
-// followed is what the deploy a command follows did to the app's data and its requests, for its
-// summary once it is live: a rollback's data (whisk rollback --data) and an update's switch
-// (whisk managed update), each into result too. Nothing for any other deploy.
 func (s *session) followed(client *api.Client, org, app, deployID string, result map[string]any) []string {
 	if !s.followsData && s.forkUpdate == nil {
 		return nil
@@ -37,14 +29,10 @@ func (s *session) followed(client *api.Client, org, app, deployID string, result
 	return lines
 }
 
-// unsettled reports whether a failed deploy is still putting back what it changed: a rollback's
-// data, or a held update's.
 func unsettled(d api.Deploy) bool {
 	return (d.Data != nil && d.Data.EndedAt == nil) || (d.Hold != nil && d.Hold.EndedAt == nil)
 }
 
-// holdLines is how an update switched with the app's requests held, for a person: how long they
-// waited, or, for an update that did not go live, what the version that was live answers on.
 func holdLines(h *apitypes.UpdateHold) []string {
 	if h == nil {
 		return nil
@@ -68,8 +56,6 @@ func holdLines(h *apitypes.UpdateHold) []string {
 	return []string{"switch: " + string(h.State)}
 }
 
-// waited is how long a held update's requests waited, in words: from its hold to its end, a
-// second at the least.
 func waited(h *apitypes.UpdateHold) string {
 	if h.EndedAt == nil {
 		return "until it ends"

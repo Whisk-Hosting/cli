@@ -17,9 +17,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// secretsSetCmd is `whisk secrets set`: it stores a value for each name, read from a hidden
-// prompt on a terminal, from stdin, or from a dotenv file, so no value is ever an argument (and
-// so in shell history or a process list). The answer names the version, never the value.
 func secretsSetCmd(s *session, scope *string) *cobra.Command {
 	var previews bool
 	var note, envFile string
@@ -44,7 +41,6 @@ names each secret and its new version. Previews receive what production does.`,
 				return err
 			}
 			if cmd.Flags().Changed("previews") {
-				// Kept so old scripts keep working: there is nothing left to share.
 				s.printer.Result(map[string]any{"org": org, "app": app, "names": args, "previews": true}, func(w io.Writer) {
 					fmt.Fprintln(w, "Nothing to change: previews receive what production does.")
 				})
@@ -85,12 +81,10 @@ names each secret and its new version. Previews receive what production does.`,
 	return set
 }
 
-// secretValue is one name and the value to store under it.
 type secretValue struct {
 	Name, Value string
 }
 
-// secretNames lists the secrets' names, in order.
 func secretNames(all []api.Secret) []string {
 	out := make([]string, len(all))
 	for i, sec := range all {
@@ -99,8 +93,6 @@ func secretNames(all []api.Secret) []string {
 	return out
 }
 
-// secretValues reads the value for each name: from the dotenv file when there is one, else from
-// a hidden prompt on a terminal unless fromStdin, else from stdin (one name only).
 func (s *session) secretValues(names []string, envFile string, fromStdin bool) ([]secretValue, error) {
 	if envFile != "" {
 		raw, err := s.readEnvFile(envFile)
@@ -152,7 +144,6 @@ func emptyValue(name string) error {
 		"Pipe the value in on stdin (for example: printenv "+name+" | whisk secrets set "+name+"), or type it at the prompt on a terminal.", map[string]any{"name": name})
 }
 
-// readEnvFile reads a dotenv file, or stdin for -.
 func (s *session) readEnvFile(path string) ([]byte, error) {
 	if path == "-" {
 		raw, err := io.ReadAll(io.LimitReader(s.env.Stdin, 4<<20))
@@ -171,17 +162,12 @@ func (s *session) readEnvFile(path string) ([]byte, error) {
 	return raw, nil
 }
 
-// stdinValue is a value read from stdin with the one newline echo or a file ends it with
-// dropped.
 func stdinValue(raw []byte) string {
 	raw = bytes.TrimSuffix(raw, []byte("\n"))
 	raw = bytes.TrimSuffix(raw, []byte("\r"))
 	return string(raw)
 }
 
-// parseEnvFile reads NAME=VALUE lines: blank lines and # comments are skipped, an export prefix
-// is allowed, and a value wrapped in matching single or double quotes loses them. A name given
-// twice keeps its last value, in the place it first appeared.
 func parseEnvFile(raw []byte) ([]secretValue, error) {
 	var out []secretValue
 	at := map[string]int{}
@@ -215,7 +201,6 @@ func parseEnvFile(raw []byte) ([]secretValue, error) {
 	return out, nil
 }
 
-// unquote drops one pair of matching quotes around a value.
 func unquote(v string) string {
 	if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
 		return v[1 : len(v)-1]
@@ -223,9 +208,6 @@ func unquote(v string) string {
 	return v
 }
 
-// pickSecretValues keeps the file's values for the names given, in the order given, or all of
-// them when none is. A name the file lacks, or whose value is empty, is refused before anything
-// is set.
 func pickSecretValues(values []secretValue, names []string) ([]secretValue, error) {
 	picked := values
 	if len(names) > 0 {

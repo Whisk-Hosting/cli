@@ -7,7 +7,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// mcpCmd serves the CLI as an MCP server on stdio (CLI.md §5.13, CONTRACT.md §12).
 func mcpCmd(s *session) *cobra.Command {
 	var list, all bool
 	c := &cobra.Command{

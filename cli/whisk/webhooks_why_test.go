@@ -27,7 +27,6 @@ func TestDeliveryWhy(t *testing.T) {
 	}
 }
 
-// The API's last_error is {status, error}, as the ingress records a failed attempt.
 func TestWebhookEventDecodesLastError(t *testing.T) {
 	var e api.WebhookEvent
 	if err := json.Unmarshal([]byte(`{"id":"e1","delivery_status":"retrying","attempts":2,"last_error":{"status":502,"error":"bad gateway"}}`), &e); err != nil {

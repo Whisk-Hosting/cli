@@ -72,8 +72,6 @@ func TestExportFailedCarriesTheRecordedError(t *testing.T) {
 	}
 }
 
-// export show reads the export, which signs a new short-lived link, and prints the link with
-// when it stops working; an export with no archive prints its state and no link.
 func TestExportShowPrintsAFreshLinkAndWhenItStops(t *testing.T) {
 	until := time.Date(2026, 10, 8, 12, 5, 0, 0, time.UTC)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

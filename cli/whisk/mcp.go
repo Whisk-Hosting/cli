@@ -20,12 +20,8 @@ import (
 	"github.com/whisk-run/contract/run"
 )
 
-// The CLI as an MCP server (CONTRACT.md §12): the contract documents as resources, the
-// commands of the app loop as tools, and with --all every command. JSON-RPC 2.0 over stdio, one message per line, MCP 2025-06-18.
-
 const mcpProtocolVersion = "2025-06-18"
 
-// mcpResource is one readable document.
 type mcpResource struct {
 	URI         string `json:"uri"`
 	Name        string `json:"name"`
@@ -34,17 +30,14 @@ type mcpResource struct {
 	text        string
 }
 
-// mcpTool is one callable command.
 type mcpTool struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
-	path        []string       // the command words, e.g. runs replay
+	path        []string
 	flagTypes   map[string]string
 }
 
-// mcpResources is the contract as resources: the nine documents, the skill's files and one entry
-// per error code.
 func mcpResources() []mcpResource {
 	docs := []mcpResource{
 		{URI: "whisk://contract/SKILL.md", Name: "SKILL.md", Description: "The skill: what an agent reads first to build and deploy on Whisk", MimeType: "text/markdown", text: contract.Skill},
@@ -68,7 +61,6 @@ func mcpResources() []mcpResource {
 	return docs
 }
 
-// skillFileWhat is a skill file's title, without the prefix every one shares.
 func skillFileWhat(text string) string {
 	title, _, _ := strings.Cut(text, "\n")
 	return "The skill, " + strings.TrimPrefix(title, "# Whisk skill ")
@@ -82,13 +74,8 @@ func firstSentence(s string) string {
 	return s
 }
 
-// mcpExcluded are commands that are not tools: the server itself, shell helpers, and the ones
-// that run until stopped or need a terminal.
 var mcpExcluded = map[string]bool{"mcp": true, "completion": true, "help": true, "dev": true, "db shell": true, "db connect": true}
 
-// mcpCurated are the tools whisk mcp offers by default: the loop of building, deploying and
-// mending one app. A model picks worse from a long list, so the other commands wait behind
-// --all. TestMCPCuratedByDefault holds each name to a command.
 var mcpCurated = map[string]bool{
 	"login": true, "whoami": true, "skill": true, "init": true, "doctor": true, "status": true,
 	"apps_list": true, "apps_info": true, "deploy": true, "deploys_info": true, "deploys_list": true, "deploys_log": true,
@@ -97,7 +84,6 @@ var mcpCurated = map[string]bool{
 	"runs_list": true, "runs_show": true, "runs_replay": true, "feedback_send": true,
 }
 
-// mcpToolsFor is the tools whisk mcp serves: the curated ones, or with all every command.
 func mcpToolsFor(root *cobra.Command, all bool) []mcpTool {
 	tools := mcpTools(root)
 	if all {
@@ -112,7 +98,6 @@ func mcpToolsFor(root *cobra.Command, all bool) []mcpTool {
 	return out
 }
 
-// mcpTools lists every runnable command of the tree as a tool, sorted by name.
 func mcpTools(root *cobra.Command) []mcpTool {
 	var tools []mcpTool
 	var walk func(cmd *cobra.Command, path []string)
@@ -120,8 +105,6 @@ func mcpTools(root *cobra.Command) []mcpTool {
 		if cmd.Hidden || mcpExcluded[strings.Join(path, " ")] {
 			return
 		}
-		// A command that runs on its own is a tool even when it has subcommands (logs and logs
-		// forwarding, traces and traces show).
 		if cmd.Runnable() && len(path) > 0 {
 			tools = append(tools, toolOf(cmd, path))
 		}
@@ -134,7 +117,6 @@ func mcpTools(root *cobra.Command) []mcpTool {
 	return tools
 }
 
-// toolOf describes one command: its flags as properties, its positional words as `args`.
 func toolOf(cmd *cobra.Command, path []string) mcpTool {
 	props := map[string]any{
 		"args": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "positional arguments, as in: whisk " + cmd.UseLine()},
@@ -145,7 +127,7 @@ func toolOf(cmd *cobra.Command, path []string) mcpTool {
 			return
 		}
 		if f.Name == "follow" {
-			return // a stream never ends; a tool call must
+			return
 		}
 		typ, schema := flagSchema(f)
 		types[f.Name] = typ
@@ -168,7 +150,6 @@ func toolOf(cmd *cobra.Command, path []string) mcpTool {
 	}
 }
 
-// flagSchema maps a pflag type to a JSON schema type.
 func flagSchema(f *pflag.Flag) (string, map[string]any) {
 	switch f.Value.Type() {
 	case "bool":
@@ -181,10 +162,6 @@ func flagSchema(f *pflag.Flag) (string, map[string]any) {
 	return "string", map[string]any{"type": "string", "description": f.Usage}
 }
 
-// toolArgv turns a tool call into the argv the CLI runs, always with --json. Unknown
-// properties are an error so a misspelt flag is reported rather than ignored. Every value is
-// attached to its flag and the positional words come after "--", so no value an MCP client
-// sends can become a flag of its own.
 func toolArgv(t mcpTool, arguments map[string]any) ([]string, error) {
 	argv := append([]string{}, t.path...)
 	keys := make([]string, 0, len(arguments))
@@ -233,12 +210,9 @@ func toolArgv(t mcpTool, arguments map[string]any) ([]string, error) {
 	if _, chosen := arguments["no-wait"]; mcpNoWait[strings.Join(t.path, "_")] && t.flagTypes["no-wait"] == "bool" && !chosen {
 		argv = append(argv, "--no-wait")
 	}
-	// The positional words follow "--", so none is read as a flag (--yes, --api=...).
 	argv = append(argv, "--json", "--")
 	return append(argv, positional...), nil
 }
-
-// ---- JSON-RPC --------------------------------------------------------------------------------
 
 type rpcRequest struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -268,8 +242,6 @@ const (
 	rpcInternalError  = -32603
 )
 
-// panicResponse is the answer to a request whose handler panicked: a JSON-RPC internal error
-// carrying the CLI's CLI_ERROR code and its fix, so the agent can report it.
 func panicResponse(id json.RawMessage, value any) rpcResponse {
 	return rpcResponse{JSONRPC: "2.0", ID: id, Error: &rpcError{
 		Code:    rpcInternalError,
@@ -281,7 +253,6 @@ func panicResponse(id json.RawMessage, value any) rpcResponse {
 	}}
 }
 
-// mcpServer answers one client over a pair of streams.
 type mcpServer struct {
 	env       Env
 	resources []mcpResource
@@ -292,10 +263,6 @@ func newMCPServer(env Env, all bool) *mcpServer {
 	return &mcpServer{env: env, resources: mcpResources(), tools: mcpToolsFor(newRoot(&session{env: env}), all)}
 }
 
-// serve reads messages until EOF. Notifications get no answer; requests get exactly one. A
-// tool call runs on its own goroutine, so a long one (login --resume, export --wait, a deploy
-// asked to wait) never holds up ping or another call, and notifications/cancelled stops the
-// call it names. Answers and progress notifications share one writer, one message per line.
 func (m *mcpServer) serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	sc := bufio.NewScanner(in)
 	sc.Buffer(make([]byte, 1<<20), 64<<20)
@@ -338,7 +305,6 @@ func (m *mcpServer) serve(ctx context.Context, in io.Reader, out io.Writer) erro
 			run.Spawn(callCtx, "mcp tools/call", func(callCtx context.Context) (err error) {
 				defer wg.Done()
 				defer cancel()
-				// A call that panics still gets its one answer, and run.Spawn reports the panic.
 				defer func() {
 					if r := recover(); r != nil {
 						if cancelled := calls.end(id); !cancelled {
@@ -348,7 +314,6 @@ func (m *mcpServer) serve(ctx context.Context, in io.Reader, out io.Writer) erro
 					}
 				}()
 				resp, ok := m.handle(callCtx, msg, send)
-				// A cancelled request gets no answer (MCP, cancellation).
 				if cancelled := calls.end(id); ok && !cancelled {
 					send(resp)
 				}
@@ -367,7 +332,6 @@ func (m *mcpServer) serve(ctx context.Context, in io.Reader, out io.Writer) erro
 	return sc.Err()
 }
 
-// mcpCalls is the tool calls in flight, by request id, so a cancellation can stop one.
 type mcpCalls struct {
 	mu        sync.Mutex
 	cancel    map[string]context.CancelFunc
@@ -392,7 +356,6 @@ func (c *mcpCalls) stop(id string) {
 	}
 }
 
-// end forgets a finished call and says whether it was cancelled.
 func (c *mcpCalls) end(id string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -402,8 +365,6 @@ func (c *mcpCalls) end(id string) bool {
 	return was
 }
 
-// handle answers one message; ok is false for a notification. send carries the progress
-// notifications of a tool call made with a progress token.
 func (m *mcpServer) handle(ctx context.Context, line []byte, send func(any)) (rpcResponse, bool) {
 	var req rpcRequest
 	if err := json.Unmarshal(line, &req); err != nil {
@@ -483,10 +444,6 @@ func (m *mcpServer) dispatch(ctx context.Context, method string, params json.Raw
 	return nil, &rpcError{Code: rpcMethodNotFound, Message: "Unknown method " + method + "."}
 }
 
-// call runs one command in the server's environment with its own streams and reports the
-// CLI's JSON as the tool's text; a non-zero exit marks the result an error. With a progress
-// token, every line the command writes while it runs (a deploy's events, what it waits for)
-// is also sent as notifications/progress, so a long call is never silent.
 func (m *mcpServer) call(ctx context.Context, t mcpTool, arguments map[string]any, progress func(n int, message string)) map[string]any {
 	argv, err := toolArgv(t, arguments)
 	if err != nil {
@@ -513,8 +470,6 @@ func (m *mcpServer) call(ctx context.Context, t mcpTool, arguments map[string]an
 	}
 }
 
-// lineTap copies a command's output into its buffer and reports each complete line, numbered,
-// to progress. The command's streams may be written from more than one goroutine.
 type lineTap struct {
 	mu       sync.Mutex
 	n        int
@@ -548,7 +503,4 @@ func (w *tapWriter) Write(p []byte) (int, error) {
 	}
 }
 
-// mcpNoWait are the tools that would otherwise wait for a deploy to finish, which can take many
-// minutes. Through MCP they return as soon as the deploy is queued, unless the call passes
-// no-wait: false; deploys_info follows it.
 var mcpNoWait = map[string]bool{"deploy": true, "rollback": true, "envs_start": true, "apps_restart": true}

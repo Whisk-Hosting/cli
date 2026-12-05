@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// A compose file on disk is run again only when it is exactly the file whisk dev writes; a
-// file that came with the repository carrying a matching inputs line is regenerated.
 func TestReusableOnlyTheCLIsOwnFile(t *testing.T) {
 	m, err := manifest.Parse([]byte("whisk: 1\nname: my-app\nkv: true\n"))
 	if err != nil {
@@ -50,7 +48,6 @@ func TestReusableOnlyTheCLIsOwnFile(t *testing.T) {
 			}
 		})
 	}
-	// A different internal port or manifest makes the file stale too.
 	if _, ok := reusable(own, m, 3003, false); ok {
 		t.Error("reused a file written for another internal port")
 	}
@@ -60,8 +57,6 @@ func TestReusableOnlyTheCLIsOwnFile(t *testing.T) {
 	}
 }
 
-// Down names every service and volume whisk dev can create for the project, whatever the
-// manifest declares now.
 func TestDownPlan(t *testing.T) {
 	cases := []string{"whisk: 1\nname: plain\n", "whisk: 1\nname: plain\nkv: true\nstorage: true\n"}
 	for _, src := range cases {

@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// Fail finds the error object however deep it is wrapped; anything else is CLI_ERROR.
 func TestFailUnwraps(t *testing.T) {
 	cases := []struct {
 		name string

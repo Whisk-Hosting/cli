@@ -13,8 +13,6 @@ import (
 	"github.com/whisk-run/contract/endpoints"
 )
 
-// secretScope resolves where a secrets command acts: the org and, for app scope, the app.
-// --scope org names the org's own secrets; the default is the bound app when there is one.
 func (s *session) secretScope(scope string) (org, app string, err error) {
 	org, err = s.org()
 	if err != nil {
@@ -281,8 +279,6 @@ a business, so share an existing key rather than asking for a new one. No value 
 	return secrets
 }
 
-// holderLabel is who holds a key in the business's list: the app's slug (its id when the apps
-// did not load), or "business" for a key the business shares.
 func holderLabel(appID string, slugs map[string]string) string {
 	if appID == "" {
 		return "business"
@@ -293,9 +289,6 @@ func holderLabel(appID string, slugs map[string]string) string {
 	return appID
 }
 
-// appSlugs is the business's apps' slugs by id, for the list of the business's keys, which
-// names the app that holds each key so a key another app already has is found and reused; none
-// when want is false.
 func (s *session) appSlugs(client *api.Client, org string, want bool) (map[string]string, error) {
 	slugs := map[string]string{}
 	if !want {
@@ -311,7 +304,6 @@ func (s *session) appSlugs(client *api.Client, org string, want bool) (map[strin
 	return slugs, nil
 }
 
-// secretsTable prints whisk secrets list: for the business's keys, with the app that holds each.
 func (s *session) secretsTable(w io.Writer, all []api.Secret, org, app string, slugs map[string]string) {
 	if len(all) == 0 {
 		fmt.Fprintln(w, "No secrets declared. Declare one with whisk secrets declare NAME.")
@@ -340,7 +332,6 @@ func (s *session) secretsTable(w io.Writer, all []api.Secret, org, app string, s
 	}
 }
 
-// heldByApps reports whether any of the keys is an app's own, whose holder the list names.
 func heldByApps(all []api.Secret) bool {
 	for _, sec := range all {
 		if sec.AppID != "" {

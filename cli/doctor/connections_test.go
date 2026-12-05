@@ -9,8 +9,6 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// The connection fixture: erp signs with ERP_ID (sent) and ERP_KEY (only signs); crm and erp
-// both read SHARED_ID.
 func connectionsManifest() manifest.Manifest {
 	return manifest.Manifest{Connections: map[string]connect.Connection{
 		"erp": {URL: "https://api.example-erp.com/v2", Auth: connect.Auth{Headers: map[string]string{
@@ -89,8 +87,6 @@ const erpConnection = `connections:
       - { name: Read stock levels, method: GET, path: "/stock/**" }
 `
 
-// Reading a connection's key is W032, never W030: the connection declares it. Calling the
-// connection's address is neither.
 func TestW032(t *testing.T) {
 	cases := []struct {
 		name     string

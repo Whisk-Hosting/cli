@@ -10,8 +10,6 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
-// An app moving from another host keeps what its Procfile and app.json said, and init answers
-// which files it read and what is left to do.
 func TestInitFromHostFiles(t *testing.T) {
 	store := &memStore{m: map[string]config.Credential{}}
 	dir := filepath.Join(t.TempDir(), "legacy-api")

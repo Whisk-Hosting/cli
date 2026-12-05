@@ -11,27 +11,15 @@ import (
 	"github.com/whisk-run/cli/internal/stack"
 )
 
-// Start-up rules (doctor-rules.md W100 to W103). A sleeping app makes its visitor wait for it to
-// start, so what an app does when it starts is read here: the measured start the platform
-// recorded, and three causes of a slow one that can be seen in the repository.
-
-// SlowStartMS is the typical start past which W100 warns. Most apps start in about a second.
 const SlowStartMS = 3000
 
-// startCommand is one command the app's start runs, as its words on one line: a Dockerfile's
-// CMD or ENTRYPOINT, a package.json script it runs, or a shell script it runs, each split into
-// its simple commands (shellCommands).
 type startCommand struct {
 	File string
 	Line int
 	Text string
-	// env is the variables the command's shell holds, from the Dockerfile's ENV.
-	env map[string]string
+	env  map[string]string
 }
 
-// startCommands is what runs when the app's container starts: with a Dockerfile, its final
-// stage's CMD and ENTRYPOINT; without one, package.json's start script (what Railpack runs).
-// A package script or a shell script the command runs is followed, up to three levels.
 func startCommands(r Repo) []startCommand {
 	var roots []startCommand
 	if names := dockerfiles(r); len(names) > 0 {
@@ -67,8 +55,6 @@ func startCommands(r Repo) []startCommand {
 	return out
 }
 
-// lineCommands is the simple commands of a shell text written on one line of a file (a
-// package.json script, a shell-form CMD), each at that line.
 func lineCommands(file string, line int, text string, env map[string]string) []startCommand {
 	var out []startCommand
 	for _, c := range shellCommands(text, env) {
@@ -77,9 +63,6 @@ func lineCommands(file string, line int, text string, env map[string]string) []s
 	return out
 }
 
-// finalStartInstructions is the commands of the last CMD and the last ENTRYPOINT of a
-// Dockerfile's final stage, in file order. The exec form is one command, its words as written;
-// the shell form is read as the shell reads it, with the stage's ENV for its variables.
 func finalStartInstructions(file string, ins []instruction) []startCommand {
 	stage := finalStage(ins)
 	env := stageEnv(stage)
@@ -109,8 +92,6 @@ func finalStartInstructions(file string, ins []instruction) []startCommand {
 	return out
 }
 
-// execCommands is an exec-form instruction's command: its words as written, or, when they run
-// a shell with -c, the commands of that shell's text.
 func execCommands(file string, line int, args []string, env map[string]string) []startCommand {
 	name := args[0][strings.LastIndex(args[0], "/")+1:]
 	if shells[name] {
@@ -128,15 +109,13 @@ var (
 	reShellFile  = regexp.MustCompile(`[A-Za-z0-9_./-]+\.sh\b`)
 )
 
-// followed is what a command runs that the repository holds: a package.json script (with its
-// pre script) and a shell script, each as its simple commands.
 func followed(r Repo, c startCommand) []startCommand {
 	var out []startCommand
 	scripts, lines := packageScripts(r.Read("package.json"))
 	for _, m := range rePackageRun.FindAllStringSubmatch(c.Text, -1) {
 		name := m[2]
 		if m[1] == "npm" && !strings.Contains(m[0], " run") && name != "start" && name != "test" {
-			continue // npm runs only these without "run"; npm ci, npm install are its own.
+			continue
 		}
 		for _, n := range []string{"pre" + name, name} {
 			if s, ok := scripts[n]; ok {
@@ -156,8 +135,6 @@ func followed(r Repo, c startCommand) []startCommand {
 	return out
 }
 
-// repoPath finds the repository file a path in a command names: relative as written, or an
-// absolute path in the image (/app/scripts/start.sh) by its trailing parts.
 func repoPath(r Repo, p string) (string, bool) {
 	p = strings.TrimPrefix(p, "./")
 	if !strings.HasPrefix(p, "/") {
@@ -176,7 +153,6 @@ func repoPath(r Repo, p string) (string, bool) {
 
 var reScriptKey = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"\s*:`)
 
-// packageScripts reads package.json's scripts and the line each is on.
 func packageScripts(src []byte) (map[string]string, map[string]int) {
 	var pkg struct {
 		Scripts map[string]string `json:"scripts"`
@@ -200,13 +176,8 @@ func packageScripts(src []byte) (map[string]string, map[string]int) {
 	return pkg.Scripts, lines
 }
 
-// tsAtStart finds a tool that compiles TypeScript as the app starts, written as a command word
-// (tsx, ts-node, babel-node, node --import tsx, node -r ts-node/register). A file name ending
-// .tsx is not one.
 var tsAtStart = regexp.MustCompile(`(?:^|[\s"'\[,=;&|(])(tsx|ts-node(?:-dev|-esm)?|babel-node)(?:$|[\s"',\]/;&|)])`)
 
-// migrateCommands are migration tools run as a command. Each names the tool and its migrate
-// verb, so a word like "migrate" alone in a command is never enough.
 var migrateCommands = []*regexp.Regexp{
 	regexp.MustCompile(`\bprisma\s+(?:migrate\s+deploy|db\s+push)\b`),
 	regexp.MustCompile(`\bdrizzle-kit\s+(?:migrate|push)\b`),
@@ -222,8 +193,6 @@ var migrateCommands = []*regexp.Regexp{
 	regexp.MustCompile(`\b(?:node|tsx|ts-node|python3?|bun|deno\s+run)\s+(?:-\S+\s+)*[\w./-]*migrat[\w.-]*\.(?:m?[jt]s|c[jt]s|py)\b`),
 }
 
-// migrateCode is the app's own code migrating as it runs: Drizzle's migrator, Knex, Kysely and
-// Umzug in TypeScript and JavaScript; Alembic's command API and Django's call_command in Python.
 var migrateCode = map[stack.Lang][]*regexp.Regexp{
 	stack.JS: {
 		regexp.MustCompile(`\bmigrate\(\s*\w+\s*,\s*\{\s*migrationsFolder\b`),
@@ -237,9 +206,6 @@ var migrateCode = map[stack.Lang][]*regexp.Regexp{
 	},
 }
 
-// entryFiles are the app's own code files that run first when it starts: the files its start
-// command names (dist/x.js read as src/x.ts, uvicorn app.main:app as app/main.py), package.json's
-// main, and the conventional entry names. Tests and vendored code are never entries.
 func entryFiles(r Repo, cmds []startCommand) []File {
 	var names []string
 	for _, c := range cmds {
@@ -282,12 +248,11 @@ var (
 	buildOutDir = regexp.MustCompile(`^(?:dist|build|out|\.output)/`)
 )
 
-// commandFiles are the code files a start command names, as written.
 func commandFiles(text string) []string {
 	var out []string
 	for _, p := range reCodePath.FindAllString(text, -1) {
 		if strings.Contains(p, "migrat") {
-			continue // a migrate script run before the app is not its entry.
+			continue
 		}
 		out = append(out, p)
 	}
@@ -301,8 +266,6 @@ func commandFiles(text string) []string {
 	return out
 }
 
-// sourceCandidates are the repository paths a file a command names may be: as written, and
-// for built JavaScript (dist/index.js) the source it was built from (src/index.ts).
 func sourceCandidates(p string) []string {
 	p = strings.TrimPrefix(p, "./")
 	for _, prefix := range []string{"/app/", "/srv/", "/usr/src/app/", "/"} {
@@ -321,8 +284,6 @@ func sourceCandidates(p string) []string {
 	return out
 }
 
-// heavyJS and heavyPython are libraries that take a second or more to load, so loading them
-// when the app starts slows every start. Kept short so a finding is worth acting on.
 var heavyJS = map[string]bool{
 	"aws-sdk": true, "googleapis": true, "firebase-admin": true, "puppeteer": true, "playwright": true,
 	"@tensorflow/tfjs-node": true, "@tensorflow/tfjs": true, "@huggingface/transformers": true, "@xenova/transformers": true,
@@ -341,9 +302,6 @@ var (
 	rePyFrom       = regexp.MustCompile(`(?m)^from\s+([\w.]+)\s+import\b`)
 )
 
-// heavyImport is the first heavy library a file loads at its top level: a static import or a
-// top-level require in TypeScript and JavaScript (not import type), an import at column 0 in
-// Python. An import inside a function loads when the function first runs, which is the fix.
 func heavyImport(f File) (hit, bool) {
 	src := blankComments(stack.LangOf(f.Path), f.Content)
 	best := hit{Line: -1}
@@ -384,7 +342,6 @@ func heavyImport(f File) (hit, bool) {
 			}
 		}
 	case stack.GO:
-		// Nothing to do for these.
 	}
 	return best, offset >= 0
 }
@@ -442,7 +399,6 @@ func w102(r Repo, _ Context) outcome {
 		where = "whisk.yaml migrate already runs them once per deploy"
 	}
 	if r.ManifestErr == nil && r.Manifest.Restricted() {
-		// The run login cannot change the schema, so the start fails rather than slows.
 		where += ", and with database_role: restricted the app's login cannot run them, so the app fails to start"
 	}
 	var out outcome
@@ -494,29 +450,18 @@ func w103(r Repo, _ Context) outcome {
 	return out
 }
 
-// reNodeFile is a start command running a JavaScript file with node: node dist/index.js,
-// node --enable-source-maps server.mjs.
 var reNodeFile = regexp.MustCompile(`(?:^|[\s"'/])node\s+(?:-[\w-]+(?:=\S+)?\s+)*[\w@./-]+\.(?:m?js|cjs)\b`)
 
-// reBundler is a build that bundles the app into one file: esbuild, tsup, rollup, webpack,
-// ncc, bun build, or vite build for the server (--ssr).
 var reBundler = regexp.MustCompile(`\b(?:esbuild|tsup|rollup|webpack|ncc)\b|\bbun\s+build\b|\bvite\s+build\b[^&|;\n]*--ssr\b`)
 
-// reInstall is a package install in a Dockerfile RUN.
 var reInstall = regexp.MustCompile(`\b(?:npm\s+(?:ci|install|i)|yarn(?:\s+install)?|pnpm\s+(?:install|i)|bun\s+install)\b`)
 
-// bundlerConfigs are config files only a bundling build has.
 var bundlerConfigs = regexp.MustCompile(`^(?:esbuild|tsup|rollup|webpack)\.config\.[cm]?[jt]s$`)
 
-// reScriptFile is a script file a package.json script runs with node: node build.mjs.
 var reScriptFile = regexp.MustCompile(`\bnode\s+(?:-[\w-]+(?:=\S+)?\s+)*([\w./-]+\.(?:m?js|cjs))\b`)
 
-// reBundlerImport is a build script loading a bundler's API: import { build } from "esbuild".
 var reBundlerImport = regexp.MustCompile(`["'](?:esbuild|rollup|tsup|webpack|@vercel/ncc)["']`)
 
-// bundles reports whether the build bundles the app: a package.json script or a Dockerfile RUN
-// that runs a bundler, a script file a package.json script runs that loads a bundler, or a
-// bundler's config file at the root.
 func bundles(r Repo) bool {
 	scripts, _ := packageScripts(r.Read("package.json"))
 	for _, s := range scripts {
@@ -544,9 +489,6 @@ func bundles(r Repo) bool {
 	return false
 }
 
-// shipsNodeModules reports whether the running image holds node_modules: a Dockerfile whose
-// final stage copies node_modules in or installs packages, or, without a Dockerfile, a
-// package.json with dependencies (the build installs them).
 func shipsNodeModules(r Repo) bool {
 	names := dockerfiles(r)
 	if len(names) == 0 {

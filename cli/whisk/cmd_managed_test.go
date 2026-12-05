@@ -172,11 +172,10 @@ func TestManagedWords(t *testing.T) {
 	}
 }
 
-// managedState is what the fake managed-app routes remember between calls.
 type managedState struct {
 	adds    []map[string]any
 	patches []map[string]any
-	links   []string // "role body.app" of each PUT .../links/:role
+	links   []string
 	paused  bool
 	calls   []string
 }
@@ -194,7 +193,6 @@ func (st *managedState) copyApp() map[string]any {
 	return a
 }
 
-// managedAPI answers the managed-app routes of MANAGED-APPS.md §10 for the acme business.
 func managedAPI(t *testing.T, st *managedState) *httptest.Server {
 	mux := http.NewServeMux()
 	shop := map[string]any{"id": "app_shop", "org_id": "org_acme", "slug": "shop", "name": "shop", "hostname": "shop.acme.whisk.page", "status": "running", "region": "nz"}
@@ -327,14 +325,12 @@ func TestManagedAdd(t *testing.T) {
 		}
 	}
 
-	// A link to an app the business does not have is refused before anything is added.
 	r = runRemote(t, dir, srv.URL, nil, "managed", "add", "erp-link", "--link", "shop=nope", "--json")
 	e, _ := r.JSON["error"].(map[string]any)
 	if r.Code != output.ExitError || e["code"] != "INVALID_REQUEST" || e["fix"] == "" || len(st.adds) != 1 {
 		t.Errorf("unknown link: %+v", r)
 	}
 
-	// Malformed words are refused before any call.
 	before := len(st.calls)
 	for _, args := range [][]string{
 		{"managed", "add", "erp-link", "--link", "shop", "--json"},
@@ -350,7 +346,6 @@ func TestManagedAdd(t *testing.T) {
 		t.Errorf("malformed words reached the API: %v", st.calls[before:])
 	}
 
-	// The platform's refusal passes through with its code and fix.
 	r = runRemote(t, dir, srv.URL, nil, "managed", "add", "payroll", "--json")
 	e, _ = r.JSON["error"].(map[string]any)
 	if r.Code != output.ExitError || e["code"] != "MANAGED_UNAVAILABLE" || !strings.Contains(e["fix"].(string), "billing") {
@@ -414,7 +409,7 @@ func TestPauseResume(t *testing.T) {
 		t.Fatalf("pause: %+v", r)
 	}
 	r = runRemote(t, dir, srv.URL, nil, "apps", "list")
-	shopLine := strings.Split(r.Stdout, "\n")[1] // the header, then shop, which is no copy
+	shopLine := strings.Split(r.Stdout, "\n")[1]
 	if !strings.Contains(r.Stdout, "sleeping, managed, paused") || !strings.HasPrefix(shopLine, "shop ") || strings.Contains(shopLine, "managed") {
 		t.Errorf("apps list marks:\n%s", r.Stdout)
 	}
@@ -460,13 +455,11 @@ func TestManagedLink(t *testing.T) {
 		t.Errorf("link json: %+v", r)
 	}
 
-	// A role the product does not have: the platform's refusal passes through.
 	r = runRemote(t, dir, srv.URL, nil, "managed", "link", "erp-link", "erp=shop", "--json")
 	if e, _ := r.JSON["error"].(map[string]any); r.Code != output.ExitError || e["code"] != "INVALID_REQUEST" || e["fix"] == "" {
 		t.Errorf("unknown role: %+v", r)
 	}
 
-	// An app the business does not have, or a malformed word, never reaches the link route.
 	for _, args := range [][]string{
 		{"managed", "link", "erp-link", "shop=nope", "--json"},
 		{"managed", "link", "erp-link", "shop", "--json"},

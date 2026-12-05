@@ -115,7 +115,6 @@ func TestSpanWordsCLI(t *testing.T) {
 	}
 }
 
-// runRemoteAt is runRemote with the CLI's clock set to now.
 func runRemoteAt(t *testing.T, now time.Time, dir, apiURL string, git gitcmd.Runner, args ...string) result {
 	t.Helper()
 	var out, errb bytes.Buffer
@@ -130,8 +129,6 @@ func runRemoteAt(t *testing.T, now time.Time, dir, apiURL string, git gitcmd.Run
 	return r
 }
 
-// A building deploy of the pushed commit is followed while it is fresh, and named as stuck,
-// with its id, how long it has sat and how to cancel it, once it is past the limit.
 func TestDeployUpToDateWithADeployStillBuilding(t *testing.T) {
 	building := map[string]any{"id": "d-rb", "commit_sha": "abc1234abc", "environment": "production", "status": "building", "branch": "main", "created_at": "2026-09-08T09:59:00Z",
 		"phases": []any{map[string]any{"phase": "queued", "at": "2026-09-08T09:59:00Z"}, map[string]any{"phase": "building", "at": "2026-09-08T10:00:00Z"}}}
@@ -163,8 +160,6 @@ func TestDeployUpToDateWithADeployStillBuilding(t *testing.T) {
 	}
 }
 
-// A push that loses its connection while the environment has a deploy stuck building names
-// that deploy; without one it stays PLATFORM_UNAVAILABLE.
 func TestDeployPushHungUpNamesAStuckDeploy(t *testing.T) {
 	hungUp := gitcmd.Result{ExitCode: 128, Stderr: "error: RPC failed; curl 56 Recv failure: Connection was reset\nsend-pack: unexpected disconnect while reading sideband packet\nfatal: the remote end hung up unexpectedly\n"}
 	stuck := map[string]any{"id": "d-stuck", "commit_sha": "0ld0ld0ld0", "environment": "production", "status": "building", "branch": "main", "created_at": "2026-09-08T09:00:00Z",

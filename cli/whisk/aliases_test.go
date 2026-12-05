@@ -8,11 +8,6 @@ import (
 	"testing"
 )
 
-// The words agents reached for reach the commands that do the work (CLI.md §7): get, info and
-// show name one another's commands, whisk restart is whisk apps restart, whisk usage is whisk
-// billing, whisk cache is whisk cdn, whisk previews is whisk envs, whisk storage is whisk uploads, whisk products is whisk
-// managed, whisk builds is whisk deploys, whisk connection is whisk connections, -q is --quiet,
-// and whisk call takes --body for --data and saves with -o.
 func TestWordsAgentsReachFor(t *testing.T) {
 	root := newRoot(&session{ctx: context.Background()})
 	for typed, want := range map[string]string{
@@ -56,7 +51,6 @@ func TestWordsAgentsReachFor(t *testing.T) {
 	}
 }
 
-// A lookup name another command already has is left to it.
 func TestLookupAliasesNeverShadow(t *testing.T) {
 	root := newRoot(&session{ctx: context.Background()})
 	seen := map[string]string{}
@@ -73,7 +67,6 @@ func TestLookupAliasesNeverShadow(t *testing.T) {
 	}
 }
 
-// whisk call -o saves the body for this user alone and refuses to pass a cut answer off as whole.
 func TestSaveCallAnswer(t *testing.T) {
 	dir := t.TempDir()
 	s := &session{env: Env{Dir: dir, Stdout: &strings.Builder{}, Stderr: &strings.Builder{}}}

@@ -28,8 +28,6 @@ func TestExportFileName(t *testing.T) {
 	}
 }
 
-// whisk account export saves the export only its owner can read; delete needs --yes, then says
-// so, and a last owner hears which business holds them (CLI.md §5.1).
 func TestAccountCommands(t *testing.T) {
 	deleted := 0
 	lastOwner := false

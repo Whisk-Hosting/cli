@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// A repository that commits .whisk as a link cannot make whisk use write app.json elsewhere.
 func TestSaveBindingRefusesALinkedFolder(t *testing.T) {
 	repo, outside := t.TempDir(), t.TempDir()
 	if err := os.Symlink(outside, filepath.Join(repo, ".whisk")); err != nil {
