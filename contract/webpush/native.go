@@ -8,19 +8,11 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 )
 
-// Phone and desktop apps get the same notifications as browsers (CONTRACT.md §8): an Apple app's
-// device through Apple's push service (APNs) and an Android app's through Firebase Cloud
-// Messaging (FCM), each with the business's own key, which Whisk reads from the app's secrets.
-
-// The services a phone or desktop app's device is reached through, as a device lists them.
 const (
 	ServiceAPNs = "apns"
 	ServiceFCM  = "fcm"
 )
 
-// The secrets that hold the business's own keys. APNs takes a token signing key (.p8) made in
-// the Apple Developer account, its key id and the team id; FCM takes a Firebase service account's
-// JSON key.
 const (
 	SecretAPNsKey    = "APNS_KEY"
 	SecretAPNsKeyID  = "APNS_KEY_ID"
@@ -28,7 +20,6 @@ const (
 	SecretFCMAccount = "FCM_SERVICE_ACCOUNT"
 )
 
-// Secrets is the secrets a service needs set before a device of it is taken.
 func Secrets(service string) []string {
 	switch service {
 	case ServiceAPNs:
@@ -39,18 +30,13 @@ func Secrets(service string) []string {
 	return nil
 }
 
-// NativeDevice is a phone or desktop app's device, checked.
 type NativeDevice struct {
 	Service string
 	Token   string
-	// Topic is an Apple app's bundle id and Sandbox whether its token is from a build Xcode
-	// installed; neither is set for FCM.
 	Topic   string
 	Sandbox bool
 }
 
-// Endpoint is the key a device is kept under, unique among an app's devices: the service and the
-// token, which no browser's https endpoint can be.
 func (d NativeDevice) Endpoint() string { return d.Service + ":" + d.Token }
 
 var (
@@ -61,8 +47,6 @@ var (
 	tokenWords = "Send the device token the app was given"
 )
 
-// Device reads which kind of device a request names: a browser's subscription (native false) or
-// a phone or desktop app's, checked.
 func Device(in apitypes.AddPushDeviceRequest) (NativeDevice, bool, *Problem) {
 	browser := in.Subscription.Endpoint != "" || in.Subscription.Keys.P256DH != "" || in.Subscription.Keys.Auth != ""
 	named := len(slices.Collect(func(yield func(bool) bool) {
@@ -114,8 +98,6 @@ func checkFCM(f apitypes.FCMDevice) (NativeDevice, *Problem) {
 	return NativeDevice{Service: ServiceFCM, Token: token}, nil
 }
 
-// KeysMissing is the problem of a device whose service's keys the app has not set: names are the
-// secrets missing.
 func KeysMissing(service string, names []string) *Problem {
 	which := map[bool]string{true: "Firebase Cloud Messaging", false: "Apple's push service"}[service == ServiceFCM]
 	return &Problem{Code: "PUSH_KEYS_MISSING", Message: "The app has no key for " + which + ", so its notifications cannot be sent to this device.",

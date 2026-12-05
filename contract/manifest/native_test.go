@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The app's own phone and desktop apps (CONTRACT.md §4, CADDY.md §5.1 "Phone and desktop apps"): where their
-// sign-in goes back to.
 func TestNative(t *testing.T) {
 	m, err := Parse([]byte("whisk: 1\nname: jobs\nnative:\n  redirect_uris: ['com.example.jobs:/signed-in', 'http://127.0.0.1/callback', 'https://jobs.example.com/app']\n"))
 	if err != nil {

@@ -204,9 +204,6 @@ type MCP struct {
 	ReadTools []string `json:"read_tools,omitempty"`
 }
 
-// Native names where a phone or desktop app of the app's own gets its sign-in back: each
-// redirect URI is a universal or app link (https), a loopback address (http://127.0.0.1/…) or a
-// private-use scheme named for a reverse domain (com.example.jobs:/signed-in).
 type Native struct {
 	RedirectURIs []string `json:"redirect_uris"`
 }

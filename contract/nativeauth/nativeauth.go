@@ -1,10 +1,3 @@
-// Package nativeauth is how a phone or desktop app signs its people in to a Whisk app (CONTRACT.md
-// §4, CADDY.md §5.1 "Phone and desktop apps"): OAuth 2.1 authorization code with PKCE (RFC 8252, native apps),
-// answered by the edge on the app's own address. The person signs in on Whisk's pages in the
-// system browser, the app gets a code at a redirect URI its manifest names, and trades it for an
-// access token it sends as a bearer and a refresh token that renews it. This package decides
-// what a redirect URI may be, whether a request's matches one the manifest names, the PKCE check,
-// the token shapes and the authorization server's metadata.
 package nativeauth
 
 import (
@@ -18,10 +11,6 @@ import (
 	"strings"
 )
 
-// The paths the edge answers on every app's address. The issuer is the app's address with
-// IssuerPath, so its metadata (RFC 8414 §3) sits at MetadataPath, which no app's own
-// authorization server answers, and at MetadataAlias for a client that appends the well-known
-// path to the issuer.
 const (
 	IssuerPath    = "/.whisk/oauth"
 	AuthorizePath = IssuerPath + "/authorize"
@@ -31,22 +20,15 @@ const (
 	MetadataAlias = IssuerPath + "/.well-known/oauth-authorization-server"
 )
 
-// AccessPrefix starts an access token, RefreshPrefix a refresh token. The edge takes an
-// Authorization: Bearer carrying AccessPrefix as the person's sign-in on this address, and never
-// passes it to the app.
 const (
 	AccessPrefix  = "whsk_app_"
 	RefreshPrefix = "whsk_renew_"
 )
 
-// MaxRedirectURIs is how many redirect URIs native.redirect_uris may name.
 const MaxRedirectURIs = 10
 
-// scheme is a private-use URI scheme as RFC 8252 §7.1 asks for one: a reverse domain name the
-// app's developer controls, so it has a dot.
 var scheme = regexp.MustCompile(`^[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+$`)
 
-// isLoopback reports whether a host is the person's own computer (RFC 8252 §7.3).
 func isLoopback(host string) bool {
 	switch strings.ToLower(host) {
 	case "localhost", "127.0.0.1", "[::1]":
@@ -55,14 +37,11 @@ func isLoopback(host string) bool {
 	return false
 }
 
-// uri is a URI split into the parts a redirect URI is judged by (RFC 3986 §3), read without
-// net/url, which reads the environment.
 type uri struct {
 	scheme, authority, host, port, path, query string
 	hasAuthority, hasUser, hasFragment         bool
 }
 
-// split reads raw as a URI. ok is false when it has no scheme.
 func split(raw string) (uri, bool) {
 	scheme, rest, found := strings.Cut(raw, ":")
 	if !found || scheme == "" || scheme != strings.ToLower(scheme) {
@@ -90,7 +69,6 @@ func splitAuthority(afterSlashes string, hasAuthority bool, hier string) (author
 	return afterSlashes[:i], afterSlashes[i:]
 }
 
-// splitPort is an authority's host and port; an IPv6 host keeps its brackets.
 func splitPort(authority string) (host, port string) {
 	if strings.HasPrefix(authority, "[") {
 		end := strings.Index(authority, "]") + 1
@@ -101,10 +79,6 @@ func splitPort(authority string) (host, port string) {
 	return h, p
 }
 
-// ValidRedirectURI says whether a manifest may name this redirect URI: https with a host (a
-// universal link or app link), http on a loopback address (a desktop app listening on the
-// person's computer), or a private-use scheme named for a reverse domain (com.example.jobs:/done).
-// Never a fragment or user information.
 func ValidRedirectURI(raw string) bool {
 	u, ok := split(raw)
 	if !ok || u.hasFragment || u.hasUser || strings.ContainsAny(raw, "# \t\r\n\\") {
@@ -123,9 +97,6 @@ func digits(s string) bool {
 	return strings.Trim(s, "0123456789") == ""
 }
 
-// RedirectMatches says whether the URI a request names is one the manifest names. A loopback URI
-// matches whatever port it names, because a desktop app picks a free port each time (RFC 8252
-// §7.3); every other URI matches exactly.
 func RedirectMatches(registered []string, requested string) bool {
 	req, _ := split(requested)
 	return ValidRedirectURI(requested) && slices.ContainsFunc(registered, func(r string) bool {
@@ -135,7 +106,6 @@ func RedirectMatches(registered []string, requested string) bool {
 	})
 }
 
-// ValidChallenge says whether a code challenge looks like an S256 one: 43 base64url characters.
 func ValidChallenge(c string) bool {
 	if len(c) != 43 {
 		return false
@@ -144,7 +114,6 @@ func ValidChallenge(c string) bool {
 	return err == nil
 }
 
-// VerifyPKCE checks a code verifier against the S256 challenge stored with the code.
 func VerifyPKCE(challenge, verifier string) bool {
 	if len(verifier) < 43 || len(verifier) > 128 {
 		return false
@@ -154,13 +123,11 @@ func VerifyPKCE(challenge, verifier string) bool {
 	return subtle.ConstantTimeCompare([]byte(got), []byte(challenge)) == 1
 }
 
-// Error is an OAuth error as RFC 6749 §5.2 writes it.
 type Error struct {
 	Code        string `json:"error"`
 	Description string `json:"error_description,omitempty"`
 }
 
-// Request is what /.whisk/oauth/authorize is asked.
 type Request struct {
 	ResponseType  string
 	ClientID      string
@@ -170,7 +137,6 @@ type Request struct {
 	State         string
 }
 
-// Parse reads an authorization request's parameters.
 func Parse(q url.Values) Request {
 	return Request{
 		ResponseType:  q.Get("response_type"),
@@ -182,7 +148,6 @@ func Parse(q url.Values) Request {
 	}
 }
 
-// Values writes the request back as parameters, for the return from the sign-in.
 func (a Request) Values() url.Values {
 	return present(url.Values{
 		"response_type": {a.ResponseType}, "client_id": {a.ClientID}, "redirect_uri": {a.RedirectURI},
@@ -190,7 +155,6 @@ func (a Request) Values() url.Values {
 	})
 }
 
-// present is the parameters with a value.
 func present(v url.Values) url.Values {
 	return maps.Collect(func(yield func(string, []string) bool) {
 		for _, k := range slices.Sorted(maps.Keys(v)) {
@@ -212,10 +176,6 @@ func nonEmpty(vs []string) []string {
 	})
 }
 
-// Problem is what is wrong with an authorization request before anyone signs in, or nil: a
-// redirect URI no app could name, or a request that is not authorization code with S256 PKCE.
-// client_id is free: the app is the only client of its own address, so any name the app gives
-// itself is taken. Whether the app names the redirect URI is the control plane's to say.
 func Problem(a Request) *Error {
 	switch {
 	case !ValidRedirectURI(a.RedirectURI):
@@ -230,7 +190,6 @@ func Problem(a Request) *Error {
 	return nil
 }
 
-// RedirectWith is the redirect URI with the parameters added to its query.
 func RedirectWith(redirectURI string, params url.Values) string {
 	base, fragment, _ := strings.Cut(redirectURI, "#")
 	sep := map[bool]string{true: "&", false: "?"}[strings.Contains(base, "?")]
@@ -238,8 +197,6 @@ func RedirectWith(redirectURI string, params url.Values) string {
 	return base + sep + present(params).Encode() + tail
 }
 
-// Access is the bearer value an access token carries after AccessPrefix, and whether it has the
-// prefix at all.
 func Access(bearer string) (string, bool) {
 	rest, ok := strings.CutPrefix(bearer, AccessPrefix)
 	if !ok || rest == "" {
@@ -248,11 +205,8 @@ func Access(bearer string) (string, bool) {
 	return rest, true
 }
 
-// Issuer is the issuer an app's address names.
 func Issuer(origin string) string { return origin + IssuerPath }
 
-// Metadata is the app's authorization server metadata (RFC 8414), its issuer the app's address
-// (origin) with IssuerPath, so an OAuth library finds every endpoint from it.
 func Metadata(origin string) map[string]any {
 	return map[string]any{
 		"issuer":                                         Issuer(origin),
