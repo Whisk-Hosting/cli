@@ -1,15 +1,3 @@
-// Whisk push notifications for a page. Served by Whisk on every app's address at
-// /.whisk/push.js; MIT, part of Whisk's public contract.
-//
-//   await Whisk.push.state()      "unsupported" | "needs-install" | "denied" | "off" | "on"
-//   await Whisk.push.enable({ register })   from a tap: asks, subscribes, hands the device to
-//                                           register(subscription, { label })
-//   await Whisk.push.sync({ register })     on each page load: hands the device over again
-//   await Whisk.push.disable({ unregister })
-//
-// register and unregister are the page's own calls to its server, which keeps the device with
-// POST /v1/orgs/<org>/apps/<app>/push/devices and its service token. Pass { registration } to
-// use the page's own service worker instead, which then imports /.whisk/push-sw.js.
 (function () {
   "use strict";
   var SW = "/.whisk/push-sw.js";
@@ -113,7 +101,6 @@
     }, function () { return "off"; });
   }
 
-  // enable must run from a tap or click: browsers only ask for permission then.
   function enable(opts) {
     if (!supported()) {
       return Promise.reject(apple() && !installed()
@@ -140,7 +127,6 @@
     }).then(function (sub) { return hand(opts, sub); });
   }
 
-  // sync hands an existing device over again, so the app hears of one the browser renewed.
   function sync(opts) {
     return state(opts).then(function (s) {
       if (s !== "on") return null;

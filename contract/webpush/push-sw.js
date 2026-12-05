@@ -1,7 +1,3 @@
-// Whisk push notifications in a service worker. Served by Whisk on every app's address at
-// /.whisk/push-sw.js, which /.whisk/push.js registers at the scope /.whisk/push/; an app with its
-// own service worker imports it instead: importScripts("/.whisk/push-sw.js"). MIT, part of
-// Whisk's public contract.
 (function () {
   "use strict";
   if (self.__whiskPush) return;
@@ -20,8 +16,6 @@
     } catch (e) {
       n = { title: event.data ? event.data.text() : "" };
     }
-    // A Whisk notification always carries its send's id; leave any other push to the app's own
-    // handler.
     if (!n || !n.send) return;
     var options = {
       body: n.body || "",
@@ -52,8 +46,6 @@
     }));
   });
 
-  // A browser that renews a subscription asks for a new one under the same key; the next page
-  // load's Whisk.push.sync hands it to the app.
   self.addEventListener("pushsubscriptionchange", function (event) {
     var old = event.oldSubscription;
     var key = old && old.options && old.options.applicationServerKey;

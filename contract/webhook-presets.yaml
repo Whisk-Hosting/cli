@@ -1,32 +1,3 @@
-# Webhook signature presets. One generic HMAC verifier reads this table; a preset is
-# configuration, not code. The manifest names a preset in webhooks[].preset.
-#
-# Fields:
-#   header             request header carrying the signature
-#   algorithm          sha1 | sha256 | sha512
-#   encoding           hex | base64 (how the provider encodes the MAC)
-#   payload            template of the signed bytes. Placeholders: {body} raw request body;
-#                      {timestamp} and {id} as extracted below; {method} upper case;
-#                      {url} the full URL the provider called, scheme to query string;
-#                      {form_sorted} for form-encoded bodies, every field sorted by name and
-#                      concatenated as name followed by value (Twilio)
-#   timestamp          where the timestamp comes from: {from: header_name, name: X} reads a
-#                      whole header; {from: header, pattern: "re"} extracts group 1 from the
-#                      signature header itself
-#   id                 same shape, for providers that sign a message id
-#   signature_pattern  regex whose group 1 is the MAC, for composite headers (Stripe)
-#   signature_prefix   literal prefix before the MAC (GitHub "sha256=", Slack "v0=")
-#   tolerance_seconds  reject when |now - timestamp| exceeds this; requires timestamp
-#   timestamp_format   unix (default, seconds) | unix_ms | rfc3339
-#
-# Verification is constant-time. When a header carries several signatures (Stripe rotations,
-# Standard Webhooks) each candidate is tested and one match passes.
-#
-# Two names are reserved and carry no fields: hmac (the manifest supplies the same fields
-# inline under webhooks[].hmac) and token (no signature; a long random URL token and an
-# optional IP allowlist). Adding a preset is a pull request with a fixture under
-# fixtures/webhooks/<preset>/ and its expected verdict.
-
 stripe:
   header: Stripe-Signature
   algorithm: sha256
@@ -74,7 +45,6 @@ hubspot:
   tolerance_seconds: 300
 
 twilio:
-  # Twilio signs the full URL followed by the form fields sorted by name, each as name+value.
   header: X-Twilio-Signature
   algorithm: sha1
   encoding: base64
