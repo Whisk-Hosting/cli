@@ -189,6 +189,14 @@ native:
     - com.example.jobs:/signed-in               # a scheme named for a domain you own
     - https://jobs.example.com/app/signed-in    # a universal link or app link
     - http://127.0.0.1/signed-in                # a desktop app listening on any port
+  origins:                                      # web views that call the app's routes
+    - capacitor://localhost
+    - tauri://localhost
+  apple_apps:                                   # open the app's links in the iPhone app
+    - ABCDE12345.com.example.jobs
+  android_apps:                                 # open the app's links in the Android app
+    - package: com.example.jobs
+      sha256: ["14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"]
 ```
 
 Then use the platform's OAuth library rather than writing the flow: AppAuth (iOS and Android),
@@ -212,11 +220,12 @@ desktop), never in a web view: the person's passkeys and saved sign-in are there
    means the person signed out everywhere or was removed: sign them in again.
 5. To sign out, `POST /.whisk/oauth/revoke` with `token=<refresh_token>`.
 
-The app needs no CORS for its phone or desktop app. A web view app (Capacitor, Tauri, Electron
-loading its own files) signs in the same way and sends the bearer: its pages are another site to
-the app's address, so cookies never reach it. For universal links and app links, serve
-`/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from the app as JSON
-and list them under `routes.public`. An installed app keeps calling the routes of the version it
+The app needs no CORS code. A web view app (Capacitor, Tauri, Electron loading its own files)
+signs in the same way and sends the bearer, since cookies never reach a web view's pages. Name its
+origins under `native.origins` and the edge answers their preflights and lets them read every
+answer. With `native.apple_apps` and `native.android_apps` the edge serves
+`/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, so the app's links
+open in its phone app, even while the app sleeps. An installed app keeps calling the routes of the version it
 shipped with for months, so change them only by adding: a new field, a new route or a `/v2`
 path, never a renamed or removed one while old versions are in use. Have the app send its version
 in a header of your own, and answer one too old with 426 and a message telling the person to

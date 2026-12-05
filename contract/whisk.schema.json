@@ -119,10 +119,10 @@
       }
     },
     "native": {
-      "description": "The app's own phone and desktop apps. The edge signs people in for them with OAuth and PKCE at /.whisk/oauth/authorize, and takes the access token as a bearer.",
+      "description": "The app's own phone and desktop apps. The edge signs people in for them with OAuth and PKCE at /.whisk/oauth/authorize, takes the access token as a bearer, answers cross-origin requests from their web views and serves their app-link files.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["redirect_uris"],
+      "minProperties": 1,
       "properties": {
         "redirect_uris": {
           "description": "Where the sign-in goes back to: a universal or app link (https), a loopback address (http://127.0.0.1/callback, any port) or a scheme named for a reverse domain (com.example.jobs:/signed-in).",
@@ -131,6 +131,44 @@
           "maxItems": 10,
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "origins": {
+          "description": "The origins of the app's web views, such as capacitor://localhost, tauri://localhost or http://tauri.localhost. Requests from them may call any route with the access token.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "apple_apps": {
+          "description": "App IDs (team ID, a dot and the bundle ID) that open the app's links, served at /.well-known/apple-app-site-association.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 12, "maxLength": 200 }
+        },
+        "android_apps": {
+          "description": "Android apps that open the app's links, served at /.well-known/assetlinks.json.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package", "sha256"],
+            "properties": {
+              "package": { "type": "string", "minLength": 3, "maxLength": 200 },
+              "sha256": {
+                "description": "SHA-256 fingerprints of the app's signing certificates, as keytool or the Play Console prints them.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 95, "maxLength": 95 }
+              }
+            }
+          }
         }
       }
     },

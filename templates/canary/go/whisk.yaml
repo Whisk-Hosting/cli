@@ -13,6 +13,11 @@ mcp:
 
 native:
   redirect_uris: ["run.whisk.harness:/signed-in"]
+  origins: ["capacitor://localhost"]
+  apple_apps: ["ABCDE12345.run.whisk.harness"]
+  android_apps:
+    - package: run.whisk.harness
+      sha256: ["AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB"]
 
 health:
   path: /health

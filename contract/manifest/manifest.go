@@ -171,7 +171,10 @@ type MCP struct {
 }
 
 type Native struct {
-	RedirectURIs []string `json:"redirect_uris"`
+	RedirectURIs []string                `json:"redirect_uris,omitempty"`
+	Origins      []string                `json:"origins,omitempty"`
+	AppleApps    []string                `json:"apple_apps,omitempty"`
+	AndroidApps  []nativeauth.AndroidApp `json:"android_apps,omitempty"`
 }
 
 type Health struct {
@@ -760,15 +763,61 @@ func checkNative(m Manifest) Problems {
 	if m.Native == nil {
 		return nil
 	}
-	uris := m.Native.RedirectURIs
-	if len(uris) == 0 || len(uris) > nativeauth.MaxRedirectURIs {
-		return Problems{{Path: "/native/redirect_uris", Message: "name one to ten redirect URIs", Code: "MANIFEST_INVALID"}}
-	}
-	return slices.Collect(func(yield func(Problem) bool) {
-		for i, u := range uris {
-			if !nativeauth.ValidRedirectURI(u) && !yield(Problem{Path: fmt.Sprintf("/native/redirect_uris/%d", i), Code: "MANIFEST_INVALID",
-				Message: u + " must be https (a universal or app link), http on 127.0.0.1 or [::1], or a scheme named for a reverse domain such as com.example.jobs:/signed-in, with no fragment"}) {
+	n := *m.Native
+	return slices.Concat(
+		nativeListed(n),
+		nativeEach("redirect_uris", n.RedirectURIs, nativeauth.ValidRedirectURI,
+			" must be https (a universal or app link), http on 127.0.0.1 or [::1], or a scheme named for a reverse domain such as com.example.jobs:/signed-in, with no fragment"),
+		nativeEach("origins", n.Origins, nativeauth.ValidOrigin,
+			" must be a web view's origin with no path, such as capacitor://localhost, tauri://localhost or http://tauri.localhost"),
+		nativeEach("apple_apps", n.AppleApps, nativeauth.ValidAppleApp,
+			" must be an app ID: the 10-character team ID, a dot and the bundle ID, such as ABCDE12345.com.example.jobs"),
+		nativeAndroid(n.AndroidApps),
+	)
+}
+
+type nativeCount struct {
+	key string
+	n   int
+}
+
+func nativeListed(n Native) Problems {
+	counts := []nativeCount{{"redirect_uris", len(n.RedirectURIs)}, {"origins", len(n.Origins)}, {"apple_apps", len(n.AppleApps)}, {"android_apps", len(n.AndroidApps)}}
+	named := slices.ContainsFunc(counts, func(c nativeCount) bool { return c.n > 0 })
+	over := slices.Collect(func(yield func(Problem) bool) {
+		for _, c := range counts {
+			if c.n > nativeauth.MaxListed && !yield(Problem{Path: "/native/" + c.key, Message: "name at most ten", Code: "MANIFEST_INVALID"}) {
 				return
+			}
+		}
+	})
+	none := map[bool]Problems{false: {{Path: "/native", Message: "name redirect_uris, origins, apple_apps or android_apps", Code: "MANIFEST_INVALID"}}}[named]
+	return slices.Concat(none, over)
+}
+
+func nativeEach(key string, values []string, valid func(string) bool, rule string) Problems {
+	return slices.Collect(func(yield func(Problem) bool) {
+		for i, v := range values {
+			if !valid(v) && !yield(Problem{Path: fmt.Sprintf("/native/%s/%d", key, i), Code: "MANIFEST_INVALID", Message: v + rule}) {
+				return
+			}
+		}
+	})
+}
+
+func nativeAndroid(apps []nativeauth.AndroidApp) Problems {
+	return slices.Collect(func(yield func(Problem) bool) {
+		for i, a := range apps {
+			base := fmt.Sprintf("/native/android_apps/%d", i)
+			bad := slices.Concat(
+				map[bool]Problems{false: {{Path: base + "/package", Code: "MANIFEST_INVALID", Message: a.Package + " must be an Android package name such as com.example.jobs"}}}[nativeauth.ValidAndroidPackage(a.Package)],
+				map[bool]Problems{true: {{Path: base + "/sha256", Code: "MANIFEST_INVALID", Message: "name one to ten signing certificate fingerprints"}}}[len(a.Fingerprints) == 0 || len(a.Fingerprints) > nativeauth.MaxListed],
+				nativeEach(fmt.Sprintf("android_apps/%d/sha256", i), a.Fingerprints, nativeauth.ValidFingerprint, " must be a SHA-256 fingerprint as keytool or the Play Console prints it, 32 hex pairs split by colons"),
+			)
+			for _, p := range bad {
+				if !yield(p) {
+					return
+				}
 			}
 		}
 	})
