@@ -3183,6 +3183,67 @@
       ],
       "type": "object"
     },
+    "apitypes.ConnectionCallRequest": {
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ],
+      "type": "object"
+    },
+    "apitypes.ConnectionCallResult": {
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "body",
+        "bytes",
+        "encoding",
+        "headers",
+        "status",
+        "truncated"
+      ],
+      "type": "object"
+    },
     "apitypes.ConnectionGrant": {
       "properties": {
         "calls_today": {
@@ -14577,6 +14638,14 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.CdnPurgeRequest"
+      }
+    },
+    "POST /v1/orgs/{org}/apps/{app}/connections/{name}/call": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ConnectionCallResult"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ConnectionCallRequest"
       }
     },
     "POST /v1/orgs/{org}/apps/{app}/connections/{name}/grant": {

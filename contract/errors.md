@@ -1263,6 +1263,35 @@ Fix: Declare the connection under `connections` and deploy, or call one the app 
 {"error":{"code":"CONNECTION_UNKNOWN","message":"This app declares no connection named billing.","fix":"Declare billing under connections in whisk.yaml and deploy.","docs":"https://skill.whisk.run/errors/CONNECTION_UNKNOWN","details":{"connection":"billing"}}}
 ```
 
+## CONNECTION_CALL_INVALID
+
+Status: 400 · Surface: api
+
+When: a one-off call through a connection (`call_connection`) names a
+method a connection does not use, a path that does not start with `/` or carries a query or
+fragment, a body on a GET, a body over 1 MiB, or a header Whisk sets itself, such as
+`Authorization`. `details.field` names which.
+
+Fix: Send a method, a path that starts with / below the connection's address, the query without
+its ?, and only the headers the outside system asks for.
+
+```json
+{"error":{"code":"CONNECTION_CALL_INVALID","message":"Authorization is set by Whisk, never by the call: the connection signs the call itself.","fix":"Send a method, a path that starts with / below the connection's address, the query without its ?, and only the headers the outside system asks for.","docs":"https://skill.whisk.run/errors/CONNECTION_CALL_INVALID","details":{"field":"headers"}}}
+```
+
+## CONNECTION_CALL_NOT_LIVE
+
+Status: 409 · Surface: api
+
+When: a one-off call through a connection names an app with no live production version. A call
+is made as the live version, under its grant.
+
+Fix: Deploy the app, then call again.
+
+```json
+{"error":{"code":"CONNECTION_CALL_NOT_LIVE","message":"crm has no live production deploy to make the call as.","fix":"Deploy the app, then call again: a call is made as the live version, under its grant.","docs":"https://skill.whisk.run/errors/CONNECTION_CALL_NOT_LIVE","details":{"app":"crm"}}}
+```
+
 ## CONNECTION_NOT_GRANTED
 
 Status: 403 · Surface: container

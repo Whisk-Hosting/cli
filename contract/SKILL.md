@@ -229,7 +229,7 @@ In a chat with no shell, the person signs in once to Whisk's assistant connector
 (`https://chatgpt.com/plugins/plugin_asdk_app_6ae909fd241881918c30131837a57030`); in Claude they
 add the address as a custom connector. Its tools cover deploying (`deploy_app`
 takes the files themselves), rolling back, logs, runs (and replaying one), the database's tables
-and queries, access and feedback; `whisk_build_guide` names which command each one stands for and
+and queries, one-off calls through the apps' connections, access and feedback; `whisk_build_guide` names which command each one stands for and
 what a chat cannot do (cron runs on demand, webhook deliveries, errors and traces, restores,
 previews, domains, export), which needs the dashboard or a developer with the CLI.
 
