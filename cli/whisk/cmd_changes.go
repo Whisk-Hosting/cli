@@ -216,7 +216,7 @@ func runChangesDraft(s *session, name, asked string, checks []string) error {
 
 // drafted is the record c with the files no record names added to what it touches, what was asked
 // when --asked says it, and the checks given; a record with no check yet takes the tests among
-// those files. Pure.
+// those files.
 func drafted(c custom.Change, uncovered []string, asked string, checks []string) custom.Change {
 	out := custom.Change{Name: c.Name, Asked: c.Asked, Touches: appendNew(slices.Clone(c.Touches), uncovered), Checks: appendNew(slices.Clone(c.Checks), checks)}
 	if asked != "" {

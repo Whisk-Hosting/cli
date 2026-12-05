@@ -389,7 +389,7 @@ var (
 )
 
 // routePattern turns a route's written path into a pattern of the paths it matches, and says
-// whether any segment is written out. tail is a concatenation after the literal. Pure.
+// whether any segment is written out. tail is a concatenation after the literal.
 func routePattern(written string, tail bool) (string, bool) {
 	var b strings.Builder
 	static := false
@@ -421,7 +421,7 @@ func routePattern(written string, tail bool) (string, bool) {
 	return b.String(), static
 }
 
-// routeTemplates is every route the files register, with the prefixes they mount. Pure.
+// routeTemplates is every route the files register, with the prefixes they mount.
 func routeTemplates(files []File) []routeTemplate {
 	var out []routeTemplate
 	for _, f := range files {
@@ -463,7 +463,7 @@ func routeTemplates(files []File) []routeTemplate {
 
 // templateFiles is each file with a route that matches the path for the method, alone or
 // under a prefix some file mounts. A route with no segment written out counts only under a
-// prefix that has one, so a catch-all does not stand for every route. Pure.
+// prefix that has one, so a catch-all does not stand for every route.
 func templateFiles(templates []routeTemplate, routePath, method string) []string {
 	var out []string
 	matchesPath := func(pattern string) bool {
@@ -505,7 +505,7 @@ var (
 	}
 )
 
-// builtNames is each name a file builds at runtime, as its text. Pure.
+// builtNames is each name a file builds at runtime, as its text.
 func builtNames(f File) []string {
 	lang := stack.LangOf(f.Path)
 	re := map[stack.Lang]*regexp.Regexp{stack.JS: reBuiltJS, stack.PY: reBuiltPY, stack.GO: reBuiltGO}[lang]
@@ -521,7 +521,7 @@ func builtNames(f File) []string {
 
 // builtNameCovers reports whether a name built at runtime stands for an id: the id is what the
 // name is with each hole filled, or what is written before the first hole, without the
-// separator that joins the hole on (send-orders for `send-orders-${id}`). Pure.
+// separator that joins the hole on (send-orders for `send-orders-${id}`).
 func builtNameCovers(lang stack.Lang, built, id string) bool {
 	holes := builtHoles[lang]
 	if holes == nil {

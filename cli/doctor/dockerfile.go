@@ -28,7 +28,7 @@ type instruction struct {
 }
 
 // instructionLines is a Dockerfile's instructions in order, none when it does not parse (the
-// build fails on it with the parser's own message). Pure.
+// build fails on it with the parser's own message).
 func instructionLines(src []byte) []instruction {
 	res, err := parser.Parse(bytes.NewReader(src))
 	if err != nil || res.AST == nil {
@@ -94,7 +94,7 @@ func unquoted(v string) string {
 }
 
 // mountsSecret reports whether a RUN of the Dockerfile mounts the named build secret: a
-// --mount flag of type secret whose id or env is the name. Pure.
+// --mount flag of type secret whose id or env is the name.
 func mountsSecret(dockerfile, name string) bool {
 	for _, in := range instructionLines([]byte(dockerfile)) {
 		if in.Keyword != "RUN" {

@@ -22,13 +22,12 @@ import (
 const transcodeWindow = 6 * time.Hour
 
 // isMediaType is whether a file of this type is video or sound, which --transcode-locally makes copies of.
-// Pure.
 func isMediaType(contentType string) bool {
 	ct := strings.ToLower(strings.TrimSpace(contentType))
 	return strings.HasPrefix(ct, "video/") || strings.HasPrefix(ct, "audio/")
 }
 
-// copyNames are the names of a file's copies in mediaplan.Files' order. Pure.
+// copyNames are the names of a file's copies in mediaplan.Files' order.
 func copyNames(copies map[string]string) []string {
 	var out []string
 	for _, n := range mediaplan.Files() {
@@ -102,7 +101,7 @@ func ffmpegHere() (string, string, error) {
 	return found[0], found[1], nil
 }
 
-// ffmpegSaid is the last line FFmpeg wrote, or the error when it wrote nothing. Pure.
+// ffmpegSaid is the last line FFmpeg wrote, or the error when it wrote nothing.
 func ffmpegSaid(out []byte, err error) string {
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {

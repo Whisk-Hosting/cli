@@ -85,7 +85,7 @@ type mergeJoin struct {
 
 // mergePlan joins released, the files the release changed, and notes, its notes on what it moved,
 // with the branch's records, the business's own lines in the files they name, and the files the
-// branch changed that no record names (doctor.Changes.Uncovered). Pure.
+// branch changed that no record names (doctor.Changes.Uncovered).
 func mergePlan(changes []custom.Change, uncovered, released []string, notes []custom.Moved, lines map[string][]custom.Line) mergeJoin {
 	j := mergeJoin{Met: []metChange{}, Carried: []string{}, Checks: []string{}, Unrecorded: []string{}}
 	for _, c := range changes {
@@ -108,7 +108,7 @@ func mergePlan(changes []custom.Change, uncovered, released []string, notes []cu
 }
 
 // notesMet is each of notes, with the lines of the change's own files that use a name it says
-// moved, when there are any. Pure.
+// moved, when there are any.
 func notesMet(c custom.Change, notes []custom.Moved, lines map[string][]custom.Line) []metNote {
 	own := map[string][]custom.Line{}
 	for _, p := range custom.Meets(c, slices.Sorted(maps.Keys(lines))) {
@@ -144,7 +144,7 @@ type returnedChange struct {
 // returnedOf is each of changes whose newest suggestion, in suggestions newest first, Whisk took
 // into a release no later than number, with the files of changed, the paths that differ from the
 // release the branch holds, that it names; sentAsIs reports whether those files are the ones the
-// suggestion sent, as they were sent. Pure when sentAsIs is.
+// suggestion sent, as they were sent.
 func returnedOf(changes []custom.Change, changed []string, suggestions []apitypes.ForkSuggestion, number int, sentAsIs func(apitypes.ForkSuggestion, []string) bool) []returnedChange {
 	newest := map[string]apitypes.ForkSuggestion{}
 	for _, sg := range suggestions {
@@ -174,7 +174,7 @@ func returnedOf(changes []custom.Change, changed []string, suggestions []apitype
 	return out
 }
 
-// swappedOut is changes but those returned swaps for Whisk's version. Pure.
+// swappedOut is changes but those returned swaps for Whisk's version.
 func swappedOut(changes []custom.Change, returned []returnedChange) []custom.Change {
 	return slices.DeleteFunc(slices.Clone(changes), func(c custom.Change) bool {
 		return slices.ContainsFunc(returned, func(r returnedChange) bool { return r.Swapped && r.Name == c.Name })
@@ -197,7 +197,7 @@ type conflict struct {
 
 // conflictsOf names each conflicted file with the changes it belongs to, each with the notes the
 // join found its lines use. A file conflicts only when the branch changed it too, so one no record
-// names is a change of the branch's without one. Pure.
+// names is a change of the branch's without one.
 func conflictsOf(files []string, changes []custom.Change, j mergeJoin) []conflict {
 	out := make([]conflict, 0, len(files))
 	for _, f := range files {

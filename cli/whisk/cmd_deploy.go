@@ -228,7 +228,7 @@ func (s *session) doctorGate(org, app string, client *api.Client) error {
 
 // observeLine names what the app does not send yet, from doctor's W140 and W141, so a deploy
 // says it outright rather than inside the warning count (SKILL.md §3 "Errors and traces"); ""
-// when it sends both. Pure.
+// when it sends both.
 func observeLine(findings []doctor.Finding) string {
 	var missing []string
 	for _, f := range findings {
@@ -247,7 +247,7 @@ func observeLine(findings []doctor.Finding) string {
 
 // staffLine names, at deploy, the routes named for staff that every signed-in customer can open
 // (W180), since a count of warnings hides the one that leaks a business's data; "" when there are
-// none. Pure.
+// none.
 func staffLine(findings []doctor.Finding) string {
 	var where []string
 	for _, f := range findings {
@@ -384,7 +384,7 @@ func (s *session) prepareRepo(opts deployOptions) (repoState, error) {
 var stagePathspec = []string{"--", ":(top)", ":(top,exclude,glob)**/.whisk/dev/**"}
 
 // splitLocal separates git status paths into those whisk deploy may commit and whisk dev's
-// local files under a .whisk/dev/ folder, which it never commits. Pure.
+// local files under a .whisk/dev/ folder, which it never commits.
 func splitLocal(paths []string) (commit, local []string) {
 	for _, p := range paths {
 		if localOnly(p) {
@@ -397,7 +397,7 @@ func splitLocal(paths []string) (commit, local []string) {
 }
 
 // localOnly reports whether a git status path (possibly quoted, possibly "old -> new") lies
-// under a .whisk/dev/ folder at any depth. Pure.
+// under a .whisk/dev/ folder at any depth.
 func localOnly(p string) bool {
 	for _, part := range strings.Split(p, " -> ") {
 		part = "/" + strings.Trim(strings.TrimSpace(part), `"`)
@@ -409,7 +409,7 @@ func localOnly(p string) bool {
 }
 
 // commitMessage is the message whisk deploy commits with: the one given, trimmed, or
-// "whisk deploy". Pure.
+// "whisk deploy".
 func commitMessage(given string) string {
 	if m := strings.TrimSpace(given); m != "" {
 		return m
@@ -628,7 +628,7 @@ func (s *session) push(token string, plan pushPlan, gitURL string) (gitcmd.Sideb
 }
 
 // pushFailed is the error for a failed push that carried no whisk error, classified from
-// git's words. Pure.
+// git's words.
 func pushFailed(res gitcmd.Result, outcome gitcmd.PushOutcome, summary string, tail []string, details map[string]any, gitURL, goos string, retried bool, took time.Duration) error {
 	switch gitcmd.Failure(res.Stderr, outcome) {
 	case "tls":
@@ -644,8 +644,7 @@ func pushFailed(res gitcmd.Result, outcome gitcmd.PushOutcome, summary string, t
 }
 
 // withRequestID names the platform's request in a failed push's error, as the message's last
-// sentence and details.request_id, so whoever reports the failure can quote it. Pure apart from
-// adding to e's details.
+// sentence and details.request_id, so whoever reports the failure can quote it.
 func withRequestID(err error, id string) error {
 	if id == "" {
 		return err
@@ -697,7 +696,7 @@ var pushRetries = []time.Duration{2 * time.Second, 5 * time.Second}
 
 // pushRetry says whether a failed push is tried again, and after how long: only a network
 // failure, only within slowPush (a long upload that dropped is the upload's to fix), and at most
-// len(pushRetries) times. Pure.
+// len(pushRetries) times.
 func pushRetry(stderr string, outcome gitcmd.PushOutcome, took time.Duration, attempt int) (time.Duration, bool) {
 	if attempt > len(pushRetries) || took >= slowPush || gitcmd.Failure(stderr, outcome) != "network" {
 		return 0, false
@@ -711,7 +710,7 @@ const slowPush = 2 * time.Minute
 
 // pushUnreachable is PLATFORM_UNAVAILABLE for a push whose connection failed. One that ran for
 // slowPush or longer was a large upload on a slow link, which a dropped connection or a platform
-// release ends part-way, so the fix is about the upload rather than retrying with backoff. Pure.
+// release ends part-way, so the fix is about the upload rather than retrying with backoff.
 func pushUnreachable(line string, took time.Duration, details map[string]any) *output.Error {
 	if took < slowPush {
 		return output.New("PLATFORM_UNAVAILABLE", "git push could not reach the platform: "+line, "Retry with backoff. Check WHISK_API if you meant another endpoint.", details)
@@ -1178,7 +1177,7 @@ func withRehearsal(e *output.Error, r *apitypes.Rehearsal) {
 }
 
 // rehearsalLines are a deploy's rehearsal in whisk deploys info: how it ended, the release it
-// rehearsed, what it changed and the copy kept to look at. Pure.
+// rehearsed, what it changed and the copy kept to look at.
 func rehearsalLines(r *apitypes.Rehearsal) []string {
 	if r == nil {
 		return nil
@@ -1550,14 +1549,14 @@ func (s *session) dataSettled(client *api.Client, org, app string, d api.Deploy)
 }
 
 // dataRollbackNamed refuses a deploy named with --data, which always goes back to the version
-// before the live one. Pure.
+// before the live one.
 func dataRollbackNamed(id string) error {
 	return &output.Error{Code: "INVALID_REQUEST", Message: "whisk rollback --data goes back to the version before the live one, so it takes no deploy id (" + id + ").",
 		Fix: "Run whisk rollback --data alone, or whisk rollback " + id + " without --data.", Docs: werrors.DocsBase + "INVALID_REQUEST", Exit: output.ExitValidation}
 }
 
 // dataLines is what a rollback with its data did, for a person: where the data went back to and
-// where the database it replaced is kept. Pure.
+// where the database it replaced is kept.
 func dataLines(r *api.DataRollback) []string {
 	if r == nil {
 		return nil
@@ -1593,7 +1592,7 @@ func dataLines(r *api.DataRollback) []string {
 	return out
 }
 
-// clip shortens s to at most n characters for a table cell, ending a cut one with "…". Pure.
+// clip shortens s to at most n characters for a table cell, ending a cut one with "…".
 func clip(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
@@ -1603,7 +1602,7 @@ func clip(s string, n int) string {
 }
 
 // errorLines is the log a deploy error's details carry, under log (or log_tail on a deploy
-// recorded before details.log), as strings. Pure.
+// recorded before details.log), as strings.
 func errorLines(details map[string]any) []string {
 	raw, ok := details["log"].([]any)
 	if !ok {
@@ -1666,7 +1665,7 @@ func deployToLog(ctx context.Context, client *api.Client, org, app string, args 
 	return d, wrap(err)
 }
 
-// latestDeployID is the newest of deploys listed newest first. Pure.
+// latestDeployID is the newest of deploys listed newest first.
 func latestDeployID(recent []api.Deploy) (string, error) {
 	if len(recent) == 0 {
 		return "", output.New("NOT_FOUND", "This app has no deploys yet, so there is no log to print.", "Deploy it with whisk deploy, then run whisk deploys log.", nil)

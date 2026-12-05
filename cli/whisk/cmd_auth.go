@@ -214,9 +214,9 @@ func (s *session) replaceOthers(allOrgs bool) []string {
 	return replaced
 }
 
-// replacedBy is which stored sign-ins a new one in profile current replaces (pure): for a login
-// for the whole account, every other profile holding a sign-in for the same platform, sorted; a
-// narrower login replaces only its own profile's, which storing it already did.
+// replacedBy is which stored sign-ins a new one in profile current replaces : for a login for the
+// whole account, every other profile holding a sign-in for the same platform, sorted; a narrower
+// login replaces only its own profile's, which storing it already did.
 func replacedBy(allOrgs bool, current, api string, held map[string]config.Credential) []string {
 	out := []string{}
 	if !allOrgs {
@@ -252,8 +252,8 @@ func (s *session) loginContext() (org, app string) {
 	return pickLoginContext(s.orgFlag, s.appFlag, b, ok)
 }
 
-// pickLoginContext is the decision for loginContext (pure): flags win over the binding, and an
-// app with no business to name it in is dropped.
+// pickLoginContext is the decision for loginContext : flags win over the binding, and an app with
+// no business to name it in is dropped.
 func pickLoginContext(orgFlag, appFlag string, b config.Binding, bound bool) (org, app string) {
 	org, app = orgFlag, appFlag
 	if bound {
@@ -271,7 +271,7 @@ func pickLoginContext(orgFlag, appFlag string, b config.Binding, bound bool) (or
 }
 
 // contextRefused reports whether a platform from before login context refused the code request
-// because of the context fields (pure): its strict decoder names the unknown field.
+// because of the context fields : its strict decoder names the unknown field.
 func contextRefused(req api.DeviceCodeRequest, err error) bool {
 	var ae *api.Error
 	if req.Org == "" || !errors.As(err, &ae) || ae.Code != "INVALID_REQUEST" {
@@ -282,7 +282,7 @@ func contextRefused(req api.DeviceCodeRequest, err error) bool {
 
 // loginWaits decides whether a fresh login waits for the approval: at a terminal a person is
 // there to approve, anywhere else (an agent's shell, whisk mcp) the code goes back at once as
-// NEEDS_HUMAN, so a shell timeout never swallows it. --no-wait and --wait override. Pure.
+// NEEDS_HUMAN, so a shell timeout never swallows it. --no-wait and --wait override.
 func loginWaits(terminal, noWait, wait bool) bool {
 	switch {
 	case noWait:
@@ -294,7 +294,7 @@ func loginWaits(terminal, noWait, wait bool) bool {
 }
 
 // resumeDeadline is when a resumed code stops being worth polling: the expiry its login kept,
-// or the platform's ten minutes from now for a code kept before expiries were. Pure.
+// or the platform's ten minutes from now for a code kept before expiries were.
 func resumeDeadline(kept, now time.Time) time.Time {
 	if kept.IsZero() {
 		return now.Add(10 * time.Minute)
@@ -308,8 +308,8 @@ func codeHash(deviceCode string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// agentName is the name the coding agent goes by on the approval page (pure over getenv):
-// --agent, else WHISK_AGENT, else Claude Code when its shell says so (CLAUDECODE=1), else "".
+// agentName is the name the coding agent goes by on the approval page: --agent, else WHISK_AGENT,
+// else Claude Code when its shell says so (CLAUDECODE=1), else "".
 func agentName(flag string, getenv func(string) string) string {
 	if name := strings.TrimSpace(flag); name != "" {
 		return name
@@ -537,7 +537,7 @@ func valueOf[T any](p *T) T {
 }
 
 // orgsArgs takes whisk orgs as typed, and whisk orgs list as agents also type it; any other word
-// gets the commands that do what it may mean. Pure.
+// gets the commands that do what it may mean.
 func orgsArgs(_ *cobra.Command, args []string) error {
 	if len(args) == 0 || (len(args) == 1 && args[0] == "list") {
 		return nil

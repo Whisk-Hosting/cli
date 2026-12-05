@@ -1,6 +1,6 @@
 // Package dev is `whisk dev`: the stub from the contract with Postgres, PgBouncer, the Inngest
 // dev server and, when the manifest asks, Valkey and object storage managed through Docker
-// Compose in .whisk/dev/. Planning is pure; the shell runs docker and the stub.
+// Compose in .whisk/dev/. The shell runs docker and the stub.
 package dev
 
 import (
@@ -168,7 +168,7 @@ func composeYAML(m manifest.Manifest, ports Ports, internalPort int, hostNetwork
 }
 
 // postgresImage is the local Postgres image: pgvector's when the app names vector, since the
-// official image has only contrib. Pure.
+// official image has only contrib.
 func postgresImage(m manifest.Manifest) string {
 	if slices.Contains(m.Extensions, "vector") {
 		return imagePgvector
@@ -177,7 +177,7 @@ func postgresImage(m manifest.Manifest) string {
 }
 
 // extensionsSQL makes the app's extensions. The manifest allows only the names Whisk makes, so
-// each is a plain identifier. Pure.
+// each is a plain identifier.
 func extensionsSQL(names []string) string {
 	stmts := make([]string, len(names))
 	for i, n := range names {
@@ -186,7 +186,7 @@ func extensionsSQL(names []string) string {
 	return strings.Join(stmts, " ")
 }
 
-// kvPolicy is the maxmemory-policy of the app's cache on Whisk (SKILL.md §9). Pure.
+// kvPolicy is the maxmemory-policy of the app's cache on Whisk (SKILL.md §9).
 func kvPolicy(m manifest.Manifest) string {
 	if m.KeepsKVKeys() {
 		return "noeviction"

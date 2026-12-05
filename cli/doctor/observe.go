@@ -31,7 +31,7 @@ func w141(r Repo, _ Context) outcome {
 	return observeRule(r, "W141", tracesStarted, "Nothing in the app starts an OpenTelemetry SDK, so its requests never reach the Traces page or whisk traces.")
 }
 
-// observeRule is W140 and W141: one finding when no file the app runs from carries a mark. Pure.
+// observeRule is W140 and W141: one finding when no file the app runs from carries a mark.
 func observeRule(r Repo, id string, marks *regexp.Regexp, message string) outcome {
 	if why := observeSkip(r); why != "" {
 		return skip(id, why)
@@ -47,7 +47,7 @@ func observeRule(r Repo, id string, marks *regexp.Regexp, message string) outcom
 
 // observeAt is where W140 and W141 are reported: the app's start command, where a Node app loads
 // its instrument file (node --import ./instrument.mjs) and where a doctor: allow comment goes;
-// whisk.yaml when doctor finds no start command. Pure.
+// whisk.yaml when doctor finds no start command.
 func observeAt(r Repo) (string, int) {
 	for _, c := range startCommands(r) {
 		if c.File != "" && c.Line > 0 {

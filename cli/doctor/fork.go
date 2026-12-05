@@ -75,7 +75,7 @@ func ReadFork(ctx context.Context, dir string) (*Fork, error) {
 
 // newestRelease is the newest release among the commits git log printed as %H%x00%cn%x00%s, one a
 // line: the commit Whisk made whose subject names the highest number, and that subject; "" for
-// none. A line's numbers go on through a rename of its product. Pure.
+// none. A line's numbers go on through a rename of its product.
 func newestRelease(log string) (base, subject string) {
 	newest := 0
 	for _, line := range strings.Split(log, "\n") {
@@ -197,7 +197,7 @@ func forkRecords(r Repo) ([]custom.Change, map[string][]custom.Problem) {
 
 // recordContent is a file of custom/changes as Whisk reads a record, byte for byte, where Load
 // kept only its text: a file too big to be a record stands in as one, and one Load found binary
-// or decoded from UTF-16 as one that is not UTF-8 text. Pure.
+// or decoded from UTF-16 as one that is not UTF-8 text.
 func recordContent(f File) []byte {
 	switch {
 	case f.Size > custom.RecordMax:

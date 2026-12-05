@@ -13,7 +13,7 @@ import (
 	"github.com/whisk-run/cli/scaffold"
 )
 
-// Safe fixes, doctor-rules.md: planned as file edits by pure functions, then applied.
+// Safe fixes, doctor-rules.md: planned as file edits by functions, then applied.
 
 // Edit is one file doctor will write.
 type Edit struct {

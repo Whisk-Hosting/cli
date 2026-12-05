@@ -111,7 +111,7 @@ func printHeldEmail(w io.Writer, m apitypes.HeldEmail, html bool) {
 	fmt.Fprintf(w, "\n%s\n", body)
 }
 
-// emailSendSays is the sentence a person reads for each status. Pure.
+// emailSendSays is the sentence a person reads for each status.
 var emailSendSays = map[apitypes.EmailSendStatus]string{
 	apitypes.EmailSendSent:       "sent: the provider took it and has said nothing since",
 	apitypes.EmailSendDelayed:    "delayed: the receiving server has not accepted it yet; the provider keeps trying",

@@ -1,6 +1,6 @@
 // Package gitcmd runs the git binary for whisk deploy and parses what it says. The Runner
-// interface is the only effect; everything else is a pure function over git's output, so the
-// deploy flow is testable with a fake runner and the parsers with strings.
+// interface is the only effect; everything else is a function over git's output, so the deploy flow
+// is testable with a fake runner and the parsers with strings.
 package gitcmd
 
 import (
@@ -129,7 +129,7 @@ func HelperValues(exe string) []string {
 
 // HelperPlan is the git config arguments, in order, that make key's values in one config file
 // equal want, given its current values there: none when they already are, else remove every
-// value and add want's in order. Pure.
+// value and add want's in order.
 func HelperPlan(key string, current, want []string) [][]string {
 	if slices.Equal(current, want) {
 		return nil
@@ -145,7 +145,7 @@ func HelperPlan(key string, current, want []string) [][]string {
 }
 
 // ConfigValues splits the output of git config --get-all into its values, one per line, an
-// empty value kept as "". Pure.
+// empty value kept as "".
 func ConfigValues(stdout string) []string {
 	trimmed := strings.TrimSuffix(strings.ReplaceAll(stdout, "\r\n", "\n"), "\n")
 	if stdout == "" {
@@ -297,7 +297,7 @@ func ParsePush(stdout string) (outcome PushOutcome, summary string) {
 // Behind reports whether git refused a pushed ref because the remote branch has commits the
 // local one lacks, from the ref's summary in git push --porcelain output: "[rejected] (fetch
 // first)" when the commits are unknown here, "[rejected] (non-fast-forward)" when they are. A
-// refusal by the server's hooks reads "[remote rejected]" and is not this. Pure.
+// refusal by the server's hooks reads "[remote rejected]" and is not this.
 func Behind(summary string) bool {
 	return strings.HasPrefix(summary, "[rejected]") &&
 		(strings.Contains(summary, "fetch first") || strings.Contains(summary, "non-fast-forward"))
@@ -370,7 +370,7 @@ func TraceEnv(path string) []string {
 var reRequestID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 // RequestID is the X-Whisk-Request-Id of the last response a GIT_TRACE_CURL trace received,
-// or "" when none carried one. Pure.
+// or "" when none carried one.
 func RequestID(trace string) string {
 	id := ""
 	for _, line := range strings.Split(trace, "\n") {

@@ -47,7 +47,7 @@ func askedPerson(p api.PersonRequest) *output.Error {
 
 // requestOutcome is what a decided request means for the command: nil once approved, the
 // change's own refusal once failed, REQUEST_CLOSED once declined or expired, and NEEDS_HUMAN
-// while pending. Pure.
+// while pending.
 func requestOutcome(p api.PersonRequest) error {
 	switch p.Status {
 	case apitypes.PersonRequestApproved:

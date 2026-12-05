@@ -15,7 +15,7 @@ import (
 )
 
 // emailDomainName is a sending domain as a person typed it: trimmed, lower case, without a
-// leading @ or a trailing dot. Pure.
+// leading @ or a trailing dot.
 func emailDomainName(raw string) string {
 	name := strings.TrimSpace(raw)
 	name = strings.TrimPrefix(name, "@")
@@ -24,7 +24,7 @@ func emailDomainName(raw string) string {
 }
 
 // findEmailDomain is the business's sending domain with exactly the name given, never a near
-// match: a business holds a name once, so the name alone picks the id to act on. Pure.
+// match: a business holds a name once, so the name alone picks the id to act on.
 func findEmailDomain(all []api.EmailDomain, name string) (api.EmailDomain, bool) {
 	want := emailDomainName(name)
 	for _, d := range all {
@@ -36,7 +36,7 @@ func findEmailDomain(all []api.EmailDomain, name string) (api.EmailDomain, bool)
 }
 
 // emailDomainRecords is the JSON form of the records a sending domain still needs: the API's
-// own list while the domain is pending, nothing once it is verified or paused. Pure.
+// own list while the domain is pending, nothing once it is verified or paused.
 func emailDomainRecords(d api.EmailDomain) []map[string]string {
 	if d.Status != apitypes.EmailDomainPending {
 		return []map[string]string{}
@@ -52,7 +52,7 @@ func emailDomainRecords(d api.EmailDomain) []map[string]string {
 }
 
 // emailDomainSays is the sentence a person reads for a sending domain that needs no records
-// published. Pure.
+// published.
 func emailDomainSays(d api.EmailDomain) string {
 	who := "the business's apps send"
 	if d.App != "" {

@@ -17,9 +17,8 @@ type appRef struct{ org, app string }
 // deleteTarget is an app the platform found for a name, kept by its ID.
 type deleteTarget struct{ org, id, slug, name string }
 
-// parseAppRefs reads the names given to whisk apps delete (pure but for org, which is asked only
-// when a name has no org of its own): <org>/<app> names its org, a bare <app> is in the org the
-// command acts on.
+// parseAppRefs reads the names given to whisk apps delete: <org>/<app> names its org, a bare <app>
+// is in the org the command acts on.
 func parseAppRefs(args []string, org func() (string, error)) ([]appRef, error) {
 	out := make([]appRef, 0, len(args))
 	var current string

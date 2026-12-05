@@ -208,7 +208,7 @@ func unknownInput(err error) error {
 }
 
 // unknownFlag is the flag cobra named in an unknown flag error, as typed: --output, or -o for
-// "unknown shorthand flag: 'o' in -ojson". "" for any other error. Pure.
+// "unknown shorthand flag: 'o' in -ojson". "" for any other error.
 func unknownFlag(msg string) string {
 	if rest, ok := strings.CutPrefix(msg, "unknown flag: "); ok {
 		name, _, _ := strings.Cut(strings.TrimSpace(rest), "=")
@@ -224,7 +224,7 @@ func unknownFlag(msg string) string {
 
 // flagHint is the fix for a flag the command does not take when agents reach for it meaning
 // something whisk spells another way, or "" when the flag is not one of those. A command that
-// took the flag would not have failed, so the command only shapes the sentence. Pure.
+// took the flag would not have failed, so the command only shapes the sentence.
 func flagHint(command, flag string) string {
 	switch {
 	case flag == "--output" || flag == "--format" || flag == "-o":
@@ -447,10 +447,10 @@ func (s *session) target() (org, app string, err error) {
 
 // wrap turns an API transport failure into the platform-unavailable error and passes
 // platform errors through with their code.
-// needsHumanLogin turns BUSINESS_NOT_IN_LOGIN into the NEEDS_HUMAN block (pure): the login is
-// used in a business it does not cover, and only the person, signed in, adds it, at the link the
-// platform sent. The block keeps that link as details.url, so it prints plainly, and names the
-// platform's code as details.reason. nil for any other error, or one without a link.
+// needsHumanLogin turns BUSINESS_NOT_IN_LOGIN into the NEEDS_HUMAN block : the login is used in a
+// business it does not cover, and only the person, signed in, adds it, at the link the platform
+// sent. The block keeps that link as details.url, so it prints plainly, and names the platform's
+// code as details.reason. nil for any other error, or one without a link.
 func needsHumanLogin(ae *api.Error) *output.Error {
 	if ae.Code != "BUSINESS_NOT_IN_LOGIN" {
 		return nil

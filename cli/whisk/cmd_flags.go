@@ -141,7 +141,7 @@ func (s *session) setFlag(name string, change func(*apitypes.AppFlagRequest)) er
 	return nil
 }
 
-// requestOfFlag is a flag as it is set, as the body that sets it again. Pure.
+// requestOfFlag is a flag as it is set, as the body that sets it again.
 func requestOfFlag(f apitypes.AppFlag) apitypes.AppFlagRequest {
 	groups := make([]string, 0, len(f.Groups))
 	for _, g := range f.Groups {
@@ -150,7 +150,7 @@ func requestOfFlag(f apitypes.AppFlag) apitypes.AppFlagRequest {
 	return apitypes.AppFlagRequest{People: append([]string{}, f.People...), Groups: groups, Team: f.Team, Percent: f.Percent, Previews: f.Previews}
 }
 
-// splitFlagList is a list option's entries, trimmed, without empty ones. Pure.
+// splitFlagList is a list option's entries, trimmed, without empty ones.
 func splitFlagList(in []string) []string {
 	out := []string{}
 	for _, v := range in {
@@ -161,7 +161,7 @@ func splitFlagList(in []string) []string {
 	return out
 }
 
-// flagReach is who a flag is on for, in a few words. Pure.
+// flagReach is who a flag is on for, in a few words.
 func flagReach(f apitypes.AppFlag) string {
 	if f.Percent >= 100 {
 		return "everyone"

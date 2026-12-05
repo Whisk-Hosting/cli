@@ -84,7 +84,7 @@ func functionsCmd(s *session) *cobra.Command {
 	return functions
 }
 
-// newestRuns is the first n of runs listed newest first, or all of them when n is 0. Pure.
+// newestRuns is the first n of runs listed newest first, or all of them when n is 0.
 func newestRuns(runs []api.Run, n uint) []api.Run {
 	if n == 0 || n >= uint(len(runs)) {
 		return runs

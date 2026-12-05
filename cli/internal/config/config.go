@@ -99,9 +99,9 @@ type Credential struct {
 // left renews it first, so an agent at work is never stopped by a login that lapses mid-task.
 const RenewWithin = 7 * 24 * time.Hour
 
-// RenewDue (pure) reports whether the CLI renews the credential before the request it is about
-// to make: a login bound to this computer (only those renew, on a signed request), still live,
-// with less than RenewWithin left. A lapsed login cannot renew; its person signs in again.
+// RenewDue reports whether the CLI renews the credential before the request it is about to make: a
+// login bound to this computer (only those renew, on a signed request), still live, with less than
+// RenewWithin left. A lapsed login cannot renew; its person signs in again.
 func RenewDue(c Credential, now time.Time) bool {
 	if c.Token == "" || c.PrivateKey == "" || c.PendingCode != "" || c.ExpiresAt.IsZero() {
 		return false
@@ -251,8 +251,8 @@ func (k keyringStore) index(change func([]string) []string) error {
 	return keyringSet(keyringService, keyringIndex, string(raw))
 }
 
-// withProfile adds a profile to a list of profiles (pure): sorted, without repeats, and never a
-// login waiting for --resume.
+// withProfile adds a profile to a list of profiles : sorted, without repeats, and never a login
+// waiting for --resume.
 func withProfile(names []string, profile string) []string {
 	if strings.HasSuffix(profile, ":pending") {
 		return withoutProfile(names, "")
@@ -260,7 +260,7 @@ func withProfile(names []string, profile string) []string {
 	return withoutProfile(append(slices.Clone(names), profile), "")
 }
 
-// withoutProfile takes a profile off a list of profiles (pure), with the rules of withProfile.
+// withoutProfile takes a profile off a list of profiles , with the rules of withProfile.
 func withoutProfile(names []string, profile string) []string {
 	out := []string{}
 	for _, n := range names {

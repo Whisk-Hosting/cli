@@ -243,7 +243,7 @@ func readCapped(path string, limit int64) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// composeMessage writes a plain message, with one attachment when file is set. Pure.
+// composeMessage writes a plain message, with one attachment when file is set.
 func composeMessage(from, to, subject, text, filename string, file []byte, now time.Time) []byte {
 	var b strings.Builder
 	header := func(k, v string) {
@@ -271,7 +271,7 @@ func composeMessage(from, to, subject, text, filename string, file []byte, now t
 	return []byte(b.String())
 }
 
-// base64Lines is data in base64, in lines of 76 characters as MIME asks. Pure.
+// base64Lines is data in base64, in lines of 76 characters as MIME asks.
 func base64Lines(data []byte) string {
 	enc := base64.StdEncoding.EncodeToString(data)
 	var b strings.Builder

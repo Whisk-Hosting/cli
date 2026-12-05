@@ -29,7 +29,7 @@ const (
 const maxStartup = 10000
 
 // Local is the connection string a tool uses through the tunnel: the remote one's login and
-// database at addr, without TLS, which the tunnel adds. Pure.
+// database at addr, without TLS, which the tunnel adds.
 func Local(remote, addr string) (string, error) {
 	u, err := url.Parse(remote)
 	if err != nil {
@@ -40,7 +40,7 @@ func Local(remote, addr string) (string, error) {
 	return u.String(), nil
 }
 
-// Remote is the proxy's address and name in a connection string. Pure.
+// Remote is the proxy's address and name in a connection string.
 func Remote(remote string) (addr, name string, err error) {
 	u, err := url.Parse(remote)
 	if err != nil {

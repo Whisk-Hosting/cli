@@ -141,7 +141,7 @@ func printAnalytics(s *session, w io.Writer, a api.AppAnalytics) {
 // under --page, reaching that page from the app's own pages.
 const unreferred = "(direct or own pages)"
 
-// noVisits is what an empty reading says: why it may be empty. Pure.
+// noVisits is what an empty reading says: why it may be empty.
 func noVisits(f api.AnalyticsFilters) string {
 	if f.Source != "" || f.Page != "" || f.Event != "" {
 		return "No visits in that period match the filters."
@@ -150,7 +150,7 @@ func noVisits(f api.AnalyticsFilters) string {
 }
 
 // breakdownTable is a breakdown's header and rows: views and visitors for a breakdown by time, a
-// count for the rest. Pure.
+// count for the rest.
 func breakdownTable(by string, rows []api.AnalyticsRow) ([]string, [][]string) {
 	out := make([][]string, len(rows))
 	if by == "hour" || by == "day" || by == "month" {
@@ -222,7 +222,7 @@ as they do for whisk analytics. whisk analytics visitor <id> shows what one of t
 	return c
 }
 
-// place is a visitor's country and city as one. Pure.
+// place is a visitor's country and city as one.
 func place(country, city string) string {
 	if city == "" {
 		return country
@@ -269,7 +269,7 @@ from whisk analytics visitors. At most the latest 500 steps are listed.`,
 	return c
 }
 
-// stepRows are a visitor's steps as a table, each visit numbered from 1 in order. Pure.
+// stepRows are a visitor's steps as a table, each visit numbered from 1 in order.
 func stepRows(steps []api.AnalyticsStep) [][]string {
 	visits := map[string]int{}
 	rows := make([][]string, len(steps))
@@ -309,7 +309,7 @@ func printCrawlers(s *session, w io.Writer, crawlers []api.AnalyticsCrawler) {
 	s.printer.Table(w, []string{"CRAWLER", "KIND", "REQUESTS"}, rows)
 }
 
-// visitLength is an average visit's length: 42s, 2m, 1m 35s. Pure.
+// visitLength is an average visit's length: 42s, 2m, 1m 35s.
 func visitLength(seconds int) string {
 	if seconds < 60 {
 		return strconv.Itoa(max(seconds, 0)) + "s"

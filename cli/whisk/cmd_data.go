@@ -261,7 +261,7 @@ One run puts back up to 2000 files; when more remain it says so, and running it 
 	return c
 }
 
-// filesRestoredLine says what a restore of deleted files did. Pure.
+// filesRestoredLine says what a restore of deleted files did.
 func filesRestoredLine(r api.FilesRestored) string {
 	line := fmt.Sprintf("Put back %d deleted file%s.", r.Restored, plural(r.Restored))
 	if r.Restored == 0 {
@@ -277,7 +277,7 @@ func filesRestoredLine(r api.FilesRestored) string {
 }
 
 // restoreTo is the moment whisk restore goes back to with --at, or zero with --before, which
-// names a deploy instead; exactly one of the two is given. Pure.
+// names a deploy instead; exactly one of the two is given.
 func restoreTo(atFlag, beforeFlag string, now time.Time) (time.Time, error) {
 	if (atFlag == "") == (beforeFlag == "") {
 		return time.Time{}, output.New("INVALID_REQUEST", "Name what to restore to with --at or with --before, one of them.", "Pass --at with an RFC 3339 time, for example --at 2026-09-07T14:13:00Z, or a duration ago like 2h; or --before with a deploy id from whisk deploys list.", nil)
@@ -303,7 +303,7 @@ func startRestore(ctx context.Context, client *api.Client, org, app, environment
 // restorePoll is how often --wait asks how a restore is going.
 var restorePoll = 3 * time.Second
 
-// restoreEnded is whether a restore status is final. Pure.
+// restoreEnded is whether a restore status is final.
 func restoreEnded(status string) bool { return status == "done" || status == "failed" }
 
 // followRestore reads the restore until it ends, naming each new status on log.
@@ -330,7 +330,7 @@ func followRestore(ctx context.Context, client *api.Client, org, app, id string,
 }
 
 // restoreFailed is the error a failed restore recorded, with its id, so an agent branches on what
-// stopped it. Pure.
+// stopped it.
 func restoreFailed(r api.Restore) error {
 	e := api.RestoreError(r)
 	if e == nil {
@@ -345,7 +345,6 @@ func restoreFailed(r api.Restore) error {
 }
 
 // restoreSource is what a restore loads: a point in the app's history, or an imported dump.
-// Pure.
 func restoreSource(r api.Restore) string {
 	switch {
 	case r.Import != "":
@@ -358,7 +357,7 @@ func restoreSource(r api.Restore) string {
 	return "to " + r.At.UTC().Format(time.RFC3339)
 }
 
-// restoreRow is one line of whisk restore list. Pure.
+// restoreRow is one line of whisk restore list.
 func restoreRow(r api.Restore) string {
 	line := fmt.Sprintf("%s  %-8s %s %s", r.ID, r.Status, r.Environment, restoreSource(r))
 	if r.TargetDatabase != "" {
@@ -394,7 +393,7 @@ func printRestore(w io.Writer, r api.Restore) {
 	}
 }
 
-// undoLine says how to return to a restore point, or that this plan cannot. Pure.
+// undoLine says how to return to a restore point, or that this plan cannot.
 func undoLine(snap api.Snapshot) string {
 	if !snap.Restorable {
 		return "This plan has no self-service restore, so this point cannot be returned to with whisk restore; copy rows you may need first with whisk db query \"select ...\" --json."

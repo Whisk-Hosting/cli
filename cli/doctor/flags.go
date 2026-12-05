@@ -12,7 +12,7 @@ import (
 // §3.3).
 func w150(r Repo, _ Context) outcome { return w150On(r, time.Now().UTC().Format(time.DateOnly)) }
 
-// w150On (pure) is w150 on the given day, as YYYY-MM-DD.
+// w150On is w150 on the given day, as YYYY-MM-DD.
 func w150On(r Repo, today string) outcome {
 	var out outcome
 	for _, name := range slices.Sorted(maps.Keys(r.Manifest.Flags)) {

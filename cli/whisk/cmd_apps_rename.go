@@ -118,7 +118,6 @@ var manifestName = regexp.MustCompile(`(?m)^name:([ \t]*)("[^"\n]*"|'[^'\n]*'|[^
 
 // renameManifest sets whisk.yaml's top-level name from slug to next, keeping the rest of the
 // file as it is, and reports whether it changed anything: a name that is not slug is left alone.
-// Pure.
 func renameManifest(src []byte, slug, next string) ([]byte, bool) {
 	loc := manifestName.FindSubmatchIndex(src)
 	if loc == nil {

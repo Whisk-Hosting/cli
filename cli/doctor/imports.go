@@ -24,7 +24,7 @@ var (
 // bundler or TypeScript tries them.
 var jsExts = []string{".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 
-// fileSet is the repository's paths, for resolving imports. Pure.
+// fileSet is the repository's paths, for resolving imports.
 func fileSet(files []File) map[string]bool {
 	set := make(map[string]bool, len(files))
 	for _, f := range files {
@@ -36,7 +36,7 @@ func fileSet(files []File) map[string]bool {
 // importedPaths is every file of the repository that f imports directly, as the language
 // resolves it: relative JavaScript and TypeScript imports (with the extension or index file left
 // out, or .js written for a .ts file), @/ and ~/ for src/, a bare path that is a file of the
-// repository, and Python modules, relative or from the root or src/. Pure.
+// repository, and Python modules, relative or from the root or src/.
 func importedPaths(f File, set map[string]bool) []string {
 	src := blankComments(stack.LangOf(f.Path), f.Content)
 	var out []string
@@ -76,7 +76,6 @@ func importedPaths(f File, set map[string]bool) []string {
 }
 
 // resolveJS is the repository file a JavaScript or TypeScript import specifier names, or "".
-// Pure.
 func resolveJS(from, spec string, set map[string]bool) string {
 	var base string
 	switch {
@@ -114,7 +113,7 @@ func resolveJS(from, spec string, set map[string]bool) string {
 }
 
 // resolvePy is the repository file a Python module names, or "": relative to the importing
-// file for leading dots, otherwise from the root or from src/. Pure.
+// file for leading dots, otherwise from the root or from src/.
 func resolvePy(from, mod string, set map[string]bool) string {
 	if mod == "" {
 		return ""
@@ -147,7 +146,7 @@ func resolvePy(from, mod string, set map[string]bool) string {
 }
 
 // importClosure is every file reachable through imports from the starting files, the starting
-// files included. Pure.
+// files included.
 func importClosure(files []File, start []string) map[string]bool {
 	byPath := make(map[string]File, len(files))
 	for _, f := range files {

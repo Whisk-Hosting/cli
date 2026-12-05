@@ -44,7 +44,7 @@ const agentCredentialPrefix = "whsk_agent_"
 var callMethods = map[string]bool{"GET": true, "HEAD": true, "OPTIONS": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true}
 
 // callTarget joins the app's address and a path, refusing anything that would leave the
-// address: a full URL, a scheme-relative path or a host of its own. Pure.
+// address: a full URL, a scheme-relative path or a host of its own.
 func callTarget(base, path string) (*url.URL, error) {
 	invalid := func(why string) error {
 		return output.New("INVALID_REQUEST", why, "Pass a path on the app that starts with /, such as /cms/api/pages?limit=5.", map[string]any{"path": path})
@@ -74,7 +74,7 @@ func callTarget(base, path string) (*url.URL, error) {
 	return u, nil
 }
 
-// callHeaders reads --header values, refusing ones the CLI sets itself. Pure.
+// callHeaders reads --header values, refusing ones the CLI sets itself.
 func callHeaders(raw []string) (http.Header, error) {
 	h := http.Header{}
 	for _, line := range raw {
@@ -92,7 +92,7 @@ func callHeaders(raw []string) (http.Header, error) {
 	return h, nil
 }
 
-// isJSONType reports whether a Content-Type is JSON. Pure.
+// isJSONType reports whether a Content-Type is JSON.
 func isJSONType(ct string) bool {
 	ct = strings.ToLower(strings.TrimSpace(strings.SplitN(ct, ";", 2)[0]))
 	return ct == "application/json" || strings.HasSuffix(ct, "+json")
@@ -121,7 +121,7 @@ func (a callAnswer) bodyValue() any {
 
 // platformRefusal reads a Whisk error the edge answered in front of the app (an agent not let
 // in, an app that cannot wake): the standard body with a catalogued code and its docs link.
-// nil for anything the app itself answered. Pure.
+// nil for anything the app itself answered.
 func platformRefusal(a callAnswer) *output.Error {
 	if a.Status < 400 || !isJSONType(a.ContentType) {
 		return nil
@@ -137,7 +137,7 @@ func platformRefusal(a callAnswer) *output.Error {
 }
 
 // callOutcome is what an answer means for the command: nil for a 2xx, the edge's refusal as
-// itself, and CALL_FAILED with the app's answer for anything else. Pure.
+// itself, and CALL_FAILED with the app's answer for anything else.
 func callOutcome(method string, u *url.URL, a callAnswer) error {
 	if a.Status >= 200 && a.Status < 300 {
 		return nil
@@ -376,7 +376,7 @@ func callHTTPClient(timeout time.Duration) *http.Client {
 }
 
 // unreached reports whether a request failed before anything reached the address: its name did
-// not resolve, nothing accepted the connection, or the certificate was for another name. Pure.
+// not resolve, nothing accepted the connection, or the certificate was for another name.
 func unreached(err error) bool {
 	var dns *net.DNSError
 	var op *net.OpError

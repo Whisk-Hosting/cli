@@ -49,7 +49,7 @@ type callBatchItem struct {
 }
 
 // parseCallBatchLine reads one line of a batch file as a request, checking it as whisk call
-// checks its arguments. Pure.
+// checks its arguments.
 func parseCallBatchLine(n int, raw []byte) callBatchItem {
 	it := callBatchItem{Line: n}
 	var r callBatchRequest
@@ -100,7 +100,7 @@ func parseCallBatchLine(n int, raw []byte) callBatchItem {
 	return it
 }
 
-// callBatchResult is what one request came to, as the JSON line printed for it. Pure.
+// callBatchResult is what one request came to, as the JSON line printed for it.
 func callBatchResult(it callBatchItem, a callAnswer, err error) map[string]any {
 	out := map[string]any{"line": it.Line, "method": it.Method, "path": it.Path}
 	if err == nil {

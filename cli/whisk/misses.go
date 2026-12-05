@@ -21,7 +21,7 @@ import (
 // Whisk its shape: the command it reached, the unknown word or flag names, the names of the
 // flags given, how many arguments, the CLI version and whether an agent ran it. No argument or
 // flag value goes, nor anything a command did. WHISK_NO_TELEMETRY=1 or DO_NOT_TRACK=1 turns it
-// off. The pure half is missOf, agentOf and reportsOff; reportMiss is the shell that sends.
+// off. The decisions are missOf, agentOf and reportsOff; reportMiss is the shell that sends.
 
 // missDeadline bounds the whole report, so a failed command line never waits on it for long.
 const missDeadline = 2 * time.Second
@@ -71,7 +71,7 @@ var (
 
 // groupArgs is the Args of a group that runs its list when given no subcommand (whisk
 // deploys): any word is a subcommand it lacks, refused as cobra refuses one at the root, so it
-// is UNKNOWN_COMMAND and reported as one. Pure.
+// is UNKNOWN_COMMAND and reported as one.
 func groupArgs(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		return nil
@@ -80,7 +80,7 @@ func groupArgs(cmd *cobra.Command, args []string) error {
 }
 
 // missOf is the report for a command line that failed with err, or false when err is not one
-// the command line caused. Pure: it reads the command tree and the arguments, never a value.
+// the command line caused.
 func missOf(err error, root *cobra.Command, args []string) (apitypes.CLIMiss, bool) {
 	kind, word, cmd := classify(err)
 	if kind == "" {
@@ -103,7 +103,7 @@ func missOf(err error, root *cobra.Command, args []string) (apitypes.CLIMiss, bo
 // helpMiss is the report for a command line that printed a command's help instead of running
 // one: a word after a command that only groups others (whisk deploys lst), which cobra answers
 // with that command's help. args is what the help was shown for; nil when none was. Asking for
-// help (--help, -h) is not a miss. Pure.
+// help (--help, -h) is not a miss.
 func helpMiss(root *cobra.Command, args []string) (apitypes.CLIMiss, bool) {
 	if args == nil || slices.Contains(args, "--help") || slices.Contains(args, "-h") {
 		return apitypes.CLIMiss{}, false
@@ -305,7 +305,7 @@ var knownAgents = []struct{ env, name string }{
 var notAgentChar = regexp.MustCompile(`[^a-z0-9-]+`)
 
 // agentOf names the coding agent running the CLI: WHISK_AGENT as a short lower-case name, else
-// one of knownAgents, else "". Pure over getenv.
+// one of knownAgents, else "".
 func agentOf(getenv func(string) string) string {
 	if v := strings.Trim(notAgentChar.ReplaceAllString(strings.ToLower(strings.TrimSpace(getenv("WHISK_AGENT"))), "-"), "-"); v != "" {
 		if len(v) > 32 {
@@ -322,7 +322,7 @@ func agentOf(getenv func(string) string) string {
 }
 
 // reportsOff reports whether the person turned the reports off: WHISK_NO_TELEMETRY or the
-// common DO_NOT_TRACK set to anything but 0 or false. Pure over getenv.
+// common DO_NOT_TRACK set to anything but 0 or false.
 func reportsOff(getenv func(string) string) bool {
 	return on(getenv("WHISK_NO_TELEMETRY")) || on(getenv("DO_NOT_TRACK"))
 }

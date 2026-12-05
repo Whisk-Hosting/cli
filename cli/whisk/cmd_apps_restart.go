@@ -53,7 +53,7 @@ func restartCmd(s *session) *cobra.Command {
 }
 
 // restartDeploy is the deploy a restart queued: the newest production deploy, the deploys
-// listed newest first. Pure.
+// listed newest first.
 func restartDeploy(recent []api.Deploy) (api.Deploy, bool) {
 	for _, d := range recent {
 		if d.Environment == "" || d.Environment == "production" {

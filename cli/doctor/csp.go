@@ -78,7 +78,6 @@ var cspFallback = map[string][]string{
 type policy map[string][]string
 
 // parsePolicy reads a policy's text. A directive named twice keeps its first, as a browser does.
-// Pure.
 func parsePolicy(text string) policy {
 	p := policy{}
 	for _, part := range strings.Split(text, ";") {
@@ -94,7 +93,7 @@ func parsePolicy(text string) policy {
 	return p
 }
 
-// allows reports whether the policy lets directive d reach scheme://host. Pure.
+// allows reports whether the policy lets directive d reach scheme://host.
 func (p policy) allows(d, scheme, host string) bool {
 	for _, name := range cspFallback[d] {
 		if sources, ok := p[name]; ok {
@@ -111,7 +110,7 @@ func (p policy) allows(d, scheme, host string) bool {
 
 // sourceAllows is CSP Level 3 source matching for another site's host: *, a scheme, or a host
 // with an optional scheme, a leading *. wildcard, a port and a path. https upgrades http and
-// covers wss. Keywords such as 'self' never match another site. Pure.
+// covers wss. Keywords such as 'self' never match another site.
 func sourceAllows(src, scheme, host string) bool {
 	s := strings.ToLower(strings.TrimSpace(src))
 	schemeOK := func(want string) bool {
@@ -160,7 +159,7 @@ var cspText = regexp.MustCompile("[\"'`]([^\"'`]*(?:default-src|script-src|conne
 
 // policyIn is the policy a file sets, its text joined from every string in it that holds a
 // directive, and the line of the first; "" when the file names no Content-Security-Policy or
-// only one that reports. Pure.
+// only one that reports.
 func policyIn(content []byte) (string, int) {
 	if !bytes.Contains(bytes.ToLower(content), []byte("content-security-policy")) {
 		return "", 0
@@ -189,7 +188,7 @@ var cspFiles = map[string]bool{
 }
 
 // blocked is what a policy lacks for the trackers in use: per tool, the directives and the
-// sources to add, in the order trackers lists them. Pure.
+// sources to add, in the order trackers lists them.
 func blocked(p policy, used []tracker) []string {
 	var out []string
 	for _, t := range used {
@@ -222,7 +221,7 @@ func blocked(p policy, used []tracker) []string {
 	return out
 }
 
-// trackersIn is the analytics tools a repository's code loads. Pure.
+// trackersIn is the analytics tools a repository's code loads.
 func trackersIn(files []File) []tracker {
 	var used []tracker
 	for _, t := range trackers {

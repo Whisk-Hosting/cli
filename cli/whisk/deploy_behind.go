@@ -26,7 +26,7 @@ type behind struct {
 const neverForce = " Never force-push: it deletes the other person's work."
 
 // pushBehind is PUSH_BEHIND for b: what happened in one or two sentences and the git commands
-// that bring this copy up to date. Pure.
+// that bring this copy up to date.
 func pushBehind(b behind) *output.Error {
 	msg := fmt.Sprintf("Someone else pushed to %s on Whisk since this copy last pulled", b.Branch)
 	if b.Remote != "" {
@@ -82,7 +82,7 @@ func isBehind(err error) *output.Error {
 }
 
 // parseLeftRight reads git rev-list --left-right --count A...B: the commits only in A, then
-// those only in B. Pure.
+// those only in B.
 func parseLeftRight(out string) (left, right int, ok bool) {
 	f := strings.Fields(out)
 	if len(f) != 2 {

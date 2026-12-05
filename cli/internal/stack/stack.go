@@ -135,7 +135,7 @@ func pyFramework(set map[string]bool, pyproject, requirements []byte) (framework
 // pyDependencies is the packages a Python app says it depends on, by their normalised names
 // (PEP 503: lower case, runs of -, _ and . as one -): pyproject.toml's project.dependencies,
 // its optional and group dependencies and Poetry's table, and each line of requirements.txt.
-// A package only named in a comment, a description or another package's name is not one. Pure.
+// A package only named in a comment, a description or another package's name is not one.
 func pyDependencies(pyproject, requirements []byte) map[string]bool {
 	out := map[string]bool{}
 	add := func(spec string) {
@@ -185,7 +185,7 @@ func pyDependencies(pyproject, requirements []byte) map[string]bool {
 }
 
 // pyName is the normalised name a requirement starts with ("Django>=5" is django,
-// "uvicorn[standard]" is uvicorn), "" when it starts with none. Pure.
+// "uvicorn[standard]" is uvicorn), "" when it starts with none.
 func pyName(spec string) string {
 	spec = strings.TrimSpace(spec)
 	end := strings.IndexFunc(spec, func(r rune) bool {
@@ -199,7 +199,7 @@ func pyName(spec string) string {
 }
 
 // goFramework is the router a Go app requires itself: a module go.mod requires directly, at any
-// major version. One a dependency brought in (// indirect) is not the app's router. Pure.
+// major version. One a dependency brought in (// indirect) is not the app's router.
 func goFramework(gomod []byte) string {
 	f, err := modfile.ParseLax("go.mod", gomod, nil)
 	if err != nil {

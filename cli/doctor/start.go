@@ -31,7 +31,7 @@ type startCommand struct {
 
 // startCommands is what runs when the app's container starts: with a Dockerfile, its final
 // stage's CMD and ENTRYPOINT; without one, package.json's start script (what Railpack runs).
-// A package script or a shell script the command runs is followed, up to three levels. Pure.
+// A package script or a shell script the command runs is followed, up to three levels.
 func startCommands(r Repo) []startCommand {
 	var roots []startCommand
 	if names := dockerfiles(r); len(names) > 0 {
@@ -176,7 +176,7 @@ func repoPath(r Repo, p string) (string, bool) {
 
 var reScriptKey = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"\s*:`)
 
-// packageScripts reads package.json's scripts and the line each is on. Pure.
+// packageScripts reads package.json's scripts and the line each is on.
 func packageScripts(src []byte) (map[string]string, map[string]int) {
 	var pkg struct {
 		Scripts map[string]string `json:"scripts"`
@@ -239,7 +239,7 @@ var migrateCode = map[stack.Lang][]*regexp.Regexp{
 
 // entryFiles are the app's own code files that run first when it starts: the files its start
 // command names (dist/x.js read as src/x.ts, uvicorn app.main:app as app/main.py), package.json's
-// main, and the conventional entry names. Tests and vendored code are never entries. Pure.
+// main, and the conventional entry names. Tests and vendored code are never entries.
 func entryFiles(r Repo, cmds []startCommand) []File {
 	var names []string
 	for _, c := range cmds {
@@ -516,7 +516,7 @@ var reBundlerImport = regexp.MustCompile(`["'](?:esbuild|rollup|tsup|webpack|@ve
 
 // bundles reports whether the build bundles the app: a package.json script or a Dockerfile RUN
 // that runs a bundler, a script file a package.json script runs that loads a bundler, or a
-// bundler's config file at the root. Pure.
+// bundler's config file at the root.
 func bundles(r Repo) bool {
 	scripts, _ := packageScripts(r.Read("package.json"))
 	for _, s := range scripts {
@@ -546,7 +546,7 @@ func bundles(r Repo) bool {
 
 // shipsNodeModules reports whether the running image holds node_modules: a Dockerfile whose
 // final stage copies node_modules in or installs packages, or, without a Dockerfile, a
-// package.json with dependencies (the build installs them). Pure.
+// package.json with dependencies (the build installs them).
 func shipsNodeModules(r Repo) bool {
 	names := dockerfiles(r)
 	if len(names) == 0 {

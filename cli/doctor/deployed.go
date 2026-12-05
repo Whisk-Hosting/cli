@@ -39,7 +39,7 @@ var deployScripts = []string{
 var reNpmRun = regexp.MustCompile(`\b(?:npm\s+run|yarn(?:\s+run)?|pnpm(?:\s+run)?|bun\s+run)\s+([\w:.-]+)`)
 
 // deployTexts is the text of everything that says what a deploy builds and runs: whisk.yaml, the
-// Dockerfile, a Procfile and the package.json scripts a deploy runs, following npm run. Pure.
+// Dockerfile, a Procfile and the package.json scripts a deploy runs, following npm run.
 func deployTexts(r Repo) []string {
 	out := []string{string(r.ManifestSrc), r.Manifest.Migrate}
 	for _, w := range r.Manifest.Workers {
@@ -79,7 +79,7 @@ func deployTexts(r Repo) []string {
 	return out
 }
 
-// topFolders is each top-level folder that holds a file, sorted. Pure.
+// topFolders is each top-level folder that holds a file, sorted.
 func topFolders(files []File) []string {
 	set := map[string]bool{}
 	for _, f := range files {
@@ -98,7 +98,7 @@ func topFolders(files []File) []string {
 // shippedByDockerfile reports whether a Dockerfile's build would carry a top-level folder: its
 // COPY and ADD instructions from the build context name it, or the whole context, and
 // .dockerignore does not leave it out. A Dockerfile that copies nothing from the context ships
-// everything as far as doctor can tell. Pure.
+// everything as far as doctor can tell.
 func shippedByDockerfile(dockerfile, dockerignore []byte, dir string) bool {
 	if dockerignore != nil {
 		ign := gitignore.CompileIgnoreLines(strings.Split(string(dockerignore), "\n")...)
@@ -140,14 +140,14 @@ func shippedByDockerfile(dockerfile, dockerignore []byte, dir string) bool {
 }
 
 // namedIn reports whether text names a top-level folder as a path: dev/stack.mjs, ./dev or
-// "dev" followed by a separator. Pure.
+// "dev" followed by a separator.
 func namedIn(text, dir string) bool {
 	re := regexp.MustCompile(`(?:^|[\s"'=:(,\[{])(?:\./)?` + regexp.QuoteMeta(dir) + `(?:/|[\s"',)\]}]|$)`)
 	return re.MatchString(text)
 }
 
 // reachedFrom reports whether code outside a top-level folder imports a file in it or names a
-// path in it as a string (a folder loaded by a glob or a dynamic import). Pure.
+// path in it as a string (a folder loaded by a glob or a dynamic import).
 func reachedFrom(files []File, set map[string]bool, dir string) bool {
 	prefix := dir + "/"
 	lit := regexp.MustCompile("[\"'`](?:\\./|\\.\\./)*" + regexp.QuoteMeta(dir) + `/`)
@@ -176,7 +176,7 @@ func reachedFrom(files []File, set map[string]bool, dir string) bool {
 	return false
 }
 
-// undeployedFolders is each top-level folder whose code the deployed app does not run. Pure.
+// undeployedFolders is each top-level folder whose code the deployed app does not run.
 func undeployedFolders(r Repo) []string {
 	var dockerfile []byte
 	if names := dockerfiles(r); len(names) > 0 {
@@ -205,7 +205,7 @@ func undeployedFolders(r Repo) []string {
 	return out
 }
 
-// undeployed reports whether a path is in a folder the deployed app does not run. Pure.
+// undeployed reports whether a path is in a folder the deployed app does not run.
 func undeployed(p string, folders []string) bool {
 	first, _, ok := strings.Cut(p, "/")
 	return ok && slices.Contains(folders, first)
@@ -219,7 +219,7 @@ var (
 	reBrowserJS  = regexp.MustCompile(`(?m)^\s*["']use client["']|\bdocument\.\w|\bwindow\.\w|\blocalStorage\.|\buse(?:Effect|LayoutEffect|State)\s*\(`)
 )
 
-// bundlerConfig reports whether a file is a browser bundler's configuration. Pure.
+// bundlerConfig reports whether a file is a browser bundler's configuration.
 func bundlerConfig(p string) bool {
 	base := path.Base(p)
 	for _, name := range []string{"vite.config.", "webpack.config.", "rollup.config.", "parcel.config.", "svelte.config."} {
@@ -232,7 +232,7 @@ func bundlerConfig(p string) bool {
 
 // browserFolders is each folder that holds a browser bundle's source, whose code runs in the
 // browser: a folder below the root with a bundler's configuration or an index.html that loads a
-// script, and the folder a root bundler configuration names as its root. Pure.
+// script, and the folder a root bundler configuration names as its root.
 func browserFolders(files []File) []string {
 	var out []string
 	add := func(d string) {
@@ -259,7 +259,7 @@ func browserFolders(files []File) []string {
 
 // browserFile reports whether a JavaScript or TypeScript file is written for the browser: it
 // says "use client", or uses the page (document, window, localStorage) or React's state and
-// effect hooks. Pure.
+// effect hooks.
 func browserFile(f File) bool {
 	return stack.LangOf(f.Path) == stack.JS && reBrowserJS.Match(blankComments(stack.JS, f.Content))
 }

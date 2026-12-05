@@ -40,7 +40,7 @@ const OtherAppsFix = "Run whisk scan --all to list each package and the version 
 
 // SummariseOtherApps folds the other apps' serious findings into one line per app, leaving out
 // the app doctor is checking and apps with nothing to upgrade, most critical packages first, then
-// most packages, then by name. Nil when nothing is left. Pure.
+// most packages, then by name. Nil when nothing is left.
 func SummariseOtherApps(apps []OtherApp, org, app string) *OtherApps {
 	out := OtherApps{List: []OtherAppLine{}, Fix: OtherAppsFix}
 	for _, a := range apps {
@@ -81,7 +81,7 @@ func SummariseOtherApps(apps []OtherApp, org, app string) *OtherApps {
 const otherAppsShown = 5
 
 // Sentence is the summary in words: "2 other apps you work on have 5 packages to upgrade
-// (1 critical): acme/shop 4, beta/site 1." Pure.
+// (1 critical): acme/shop 4, beta/site 1."
 func (o OtherApps) Sentence() string {
 	critical := 0
 	names := []string{}

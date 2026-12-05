@@ -26,10 +26,10 @@ import (
 // engineDownload bounds one download of the engine, tens of megabytes on a slow link.
 const engineDownload = 10 * time.Minute
 
-// engineName is the commerce engine's file on this platform. Pure.
+// engineName is the commerce engine's file on this platform.
 func engineName(goos string) string { return engineFile("engine", goos) }
 
-// engineFile is an engine's file on this platform: .exe on Windows. Pure.
+// engineFile is an engine's file on this platform: .exe on Windows.
 func engineFile(name, goos string) string {
 	if goos == "windows" {
 		return name + ".exe"

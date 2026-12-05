@@ -68,7 +68,7 @@ func mcpResources() []mcpResource {
 	return docs
 }
 
-// skillFileWhat is a skill file's title, without the prefix every one shares. Pure.
+// skillFileWhat is a skill file's title, without the prefix every one shares.
 func skillFileWhat(text string) string {
 	title, _, _ := strings.Cut(text, "\n")
 	return "The skill, " + strings.TrimPrefix(title, "# Whisk skill ")
@@ -269,7 +269,7 @@ const (
 )
 
 // panicResponse is the answer to a request whose handler panicked: a JSON-RPC internal error
-// carrying the CLI's CLI_ERROR code and its fix, so the agent can report it. Pure.
+// carrying the CLI's CLI_ERROR code and its fix, so the agent can report it.
 func panicResponse(id json.RawMessage, value any) rpcResponse {
 	return rpcResponse{JSONRPC: "2.0", ID: id, Error: &rpcError{
 		Code:    rpcInternalError,

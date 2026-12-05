@@ -172,7 +172,7 @@ func (s *session) readEnvFile(path string) ([]byte, error) {
 }
 
 // stdinValue is a value read from stdin with the one newline echo or a file ends it with
-// dropped. Pure.
+// dropped.
 func stdinValue(raw []byte) string {
 	raw = bytes.TrimSuffix(raw, []byte("\n"))
 	raw = bytes.TrimSuffix(raw, []byte("\r"))
@@ -181,7 +181,7 @@ func stdinValue(raw []byte) string {
 
 // parseEnvFile reads NAME=VALUE lines: blank lines and # comments are skipped, an export prefix
 // is allowed, and a value wrapped in matching single or double quotes loses them. A name given
-// twice keeps its last value, in the place it first appeared. Pure.
+// twice keeps its last value, in the place it first appeared.
 func parseEnvFile(raw []byte) ([]secretValue, error) {
 	var out []secretValue
 	at := map[string]int{}
@@ -215,7 +215,7 @@ func parseEnvFile(raw []byte) ([]secretValue, error) {
 	return out, nil
 }
 
-// unquote drops one pair of matching quotes around a value. Pure.
+// unquote drops one pair of matching quotes around a value.
 func unquote(v string) string {
 	if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
 		return v[1 : len(v)-1]
@@ -225,7 +225,7 @@ func unquote(v string) string {
 
 // pickSecretValues keeps the file's values for the names given, in the order given, or all of
 // them when none is. A name the file lacks, or whose value is empty, is refused before anything
-// is set. Pure.
+// is set.
 func pickSecretValues(values []secretValue, names []string) ([]secretValue, error) {
 	picked := values
 	if len(names) > 0 {

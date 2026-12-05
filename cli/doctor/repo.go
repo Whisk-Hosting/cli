@@ -36,7 +36,7 @@ type File struct {
 	UTF16 bool
 }
 
-// Repo is everything the rules look at, loaded once. The rules are pure functions of it.
+// Repo is everything the rules look at, loaded once. The rules are functions of it.
 type Repo struct {
 	Dir   string
 	Files []File

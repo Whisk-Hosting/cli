@@ -24,7 +24,7 @@ var shells = map[string]bool{"sh": true, "bash": true, "dash": true, "ash": true
 // function, and the command a shell runs with -c. A command that only prints (echo, printf) is
 // left out, so words inside its text are never read as a command. A variable is its value in
 // env when env has it, and is kept as written when not. Text that is not shell (it does not
-// parse) is one command as written. Pure.
+// parse) is one command as written.
 func shellCommands(text string, env map[string]string) []shellCommand {
 	return shellCommandsAt(text, env, 0, 0)
 }

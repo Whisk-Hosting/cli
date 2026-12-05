@@ -46,7 +46,7 @@ type partsState struct {
 }
 
 // partsStatePath is where the upload of this file, as it is now, to this app is remembered: a
-// file changed since is a new upload. Pure.
+// file changed since is a new upload.
 func partsStatePath(cfgDir, org, app, file string, size int64, modified time.Time) string {
 	sum := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s\x00%s\x00%d\x00%d", org, app, file, size, modified.UnixNano()))
 	return filepath.Join(cfgDir, "uploads", hex.EncodeToString(sum[:16])+".json")
@@ -143,7 +143,7 @@ func addInParts(s *session, client *api.Client, org, app string, f uploadFile, v
 	return u, nil
 }
 
-// storedParts is how many parts the store already holds. Pure.
+// storedParts is how many parts the store already holds.
 func storedParts(p api.UploadParts) int {
 	n := 0
 	for _, pt := range p.Parts {

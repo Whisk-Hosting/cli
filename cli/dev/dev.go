@@ -197,7 +197,7 @@ func runningPorts(ctx context.Context, file, project string, m manifest.Manifest
 // reusable reports whether an on-disk compose file may be run as it is: only when it is,
 // byte for byte, the file the CLI would write now for the ports it names. A file that differs
 // in any way (an edited service, a mount, a forged inputs line committed to the repository) is
-// regenerated, never run. Pure.
+// regenerated, never run.
 func reusable(src string, m manifest.Manifest, internal int, hostNet bool) (Ports, bool) {
 	ports, ok := portsFromCompose(src)
 	if !ok || BuildPlan(m, ports, internal, hostNet).Compose != src {
@@ -207,7 +207,7 @@ func reusable(src string, m manifest.Manifest, internal int, hostNet bool) (Port
 }
 
 // usedPorts keeps only the ports of services the manifest runs, so the file written from them
-// reads back to the same ports and a restart can recognise it. Pure.
+// reads back to the same ports and a restart can recognise it.
 func usedPorts(m manifest.Manifest, p Ports) Ports {
 	if !m.KV {
 		p.Valkey = 0
@@ -297,7 +297,7 @@ func Down(ctx context.Context, appDir string, m manifest.Manifest, wipe bool, lo
 
 // DownPlan is the stack Down names: the manifest's project with every optional service on, so
 // a stack started before kv or storage was taken out of whisk.yaml is stopped whole. Ports do
-// not matter to down. Pure.
+// not matter to down.
 func DownPlan(m manifest.Manifest) Plan {
 	m.KV, m.Storage = true, true
 	return BuildPlan(m, Ports{Postgres: 1, PgBouncer: 2, Inngest: 3, Valkey: 4, Storage: 5, Console: 6}, 7, false)

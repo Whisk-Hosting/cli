@@ -52,7 +52,7 @@ func (s *session) setupGitHelper(gitURL string) {
 }
 
 // gitURLOf is the address of the platform's git host for its API address: the API is served at
-// api.<domain> and git at git.<domain>. Empty when the API address does not follow that. Pure.
+// api.<domain> and git at git.<domain>. Empty when the API address does not follow that.
 func gitURLOf(api string) string {
 	u, err := url.Parse(api)
 	if err != nil || u.Scheme != "https" || u.Port() != "" {

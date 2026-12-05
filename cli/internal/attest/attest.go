@@ -1,7 +1,7 @@
 // Package attest writes what a CLI release says about itself beside its programs (CLI.md §2):
 // a CycloneDX software bill of materials of the Go modules in every program, and SLSA build
 // provenance naming every file of the release, signed with the CLI release key as a DSSE
-// envelope. Both are listed in the signed SHA256SUMS too. Every function here is pure.
+// envelope. Both are listed in the signed SHA256SUMS too.
 package attest
 
 import (

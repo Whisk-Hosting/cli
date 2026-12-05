@@ -46,7 +46,7 @@ func displayNameCmd(s *session) *cobra.Command {
 	}
 }
 
-// displayNameProblem says what is wrong with a display name, "" when nothing is. Pure.
+// displayNameProblem says what is wrong with a display name, "" when nothing is.
 func displayNameProblem(name string) string {
 	switch {
 	case name == "":

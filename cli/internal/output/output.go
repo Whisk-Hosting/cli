@@ -355,7 +355,7 @@ func SortedKeys[V any](m map[string]V) []string {
 
 // Seconds writes a duration in milliseconds as seconds with one decimal, the way start times
 // are shown ("7.3 s"), rounded to the nearest tenth; under a tenth it is "0.1 s", never
-// "0.0 s". Pure.
+// "0.0 s".
 func Seconds(ms int64) string {
 	tenths := max((ms+50)/100, 1)
 	return fmt.Sprintf("%d.%d s", tenths/10, tenths%10)

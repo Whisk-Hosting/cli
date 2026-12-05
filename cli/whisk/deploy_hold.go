@@ -38,14 +38,13 @@ func (s *session) followed(client *api.Client, org, app, deployID string, result
 }
 
 // unsettled reports whether a failed deploy is still putting back what it changed: a rollback's
-// data, or a held update's. Pure.
+// data, or a held update's.
 func unsettled(d api.Deploy) bool {
 	return (d.Data != nil && d.Data.EndedAt == nil) || (d.Hold != nil && d.Hold.EndedAt == nil)
 }
 
 // holdLines is how an update switched with the app's requests held, for a person: how long they
 // waited, or, for an update that did not go live, what the version that was live answers on.
-// Pure.
 func holdLines(h *apitypes.UpdateHold) []string {
 	if h == nil {
 		return nil
@@ -70,7 +69,7 @@ func holdLines(h *apitypes.UpdateHold) []string {
 }
 
 // waited is how long a held update's requests waited, in words: from its hold to its end, a
-// second at the least. Pure.
+// second at the least.
 func waited(h *apitypes.UpdateHold) string {
 	if h.EndedAt == nil {
 		return "until it ends"

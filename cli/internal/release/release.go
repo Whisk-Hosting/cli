@@ -1,6 +1,6 @@
-// Package release is the pure half of `whisk update` and of the release signing that `make
-// cli-dist` does: asset names, the SHA256SUMS format, its ML-DSA-65 signature line and the
-// Ed25519 detached signature over the whole file.
+// Package release is the half of `whisk update` and of the release signing that `make cli-dist`
+// does: asset names, the SHA256SUMS format, its ML-DSA-65 signature line and the Ed25519 detached
+// signature over the whole file.
 package release
 
 import (

@@ -11,7 +11,7 @@ import (
 // It reads string literals as it goes, so "*/3 * * * *", "src/**" or "https://x" in code is
 // text, not the start of a comment. Python: # comments; '…', "…" and their triple-quoted forms.
 // TypeScript, JavaScript and Go: // and /* */ comments; '…', "…" and `…`, and in TypeScript and
-// JavaScript a regular expression literal after an operator or an opening bracket. Pure.
+// JavaScript a regular expression literal after an operator or an opening bracket.
 func blankComments(lang stack.Lang, content []byte) []byte {
 	var out strings.Builder
 	out.Grow(len(content))

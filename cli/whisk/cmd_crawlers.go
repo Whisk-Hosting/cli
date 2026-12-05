@@ -53,7 +53,7 @@ Single requests are kept as long as the plan keeps analytics, at most 90 days.`,
 
 // crawlerView is what the crawlers command prints of an answer: the crawlers' rows (every one, or
 // only the one --crawler names), the line above the pages, answers and journeys, and, when there
-// is nothing to show, the one line that says so instead. Pure.
+// is nothing to show, the one line that says so instead.
 func crawlerView(a api.AppCrawlers) (crawlers []api.CrawlerSummary, heading, empty string) {
 	if len(a.Crawlers) == 0 {
 		return nil, "", "No crawlers in that period."
@@ -180,7 +180,7 @@ agent, address, host and referrer.`,
 	}
 }
 
-// placeWords is a country and a network owner as one phrase: "US, Google LLC". Pure.
+// placeWords is a country and a network owner as one phrase: "US, Google LLC".
 func placeWords(country, asn string) string {
 	switch {
 	case country == "":
@@ -192,7 +192,7 @@ func placeWords(country, asn string) string {
 	}
 }
 
-// crawlerKind is a crawler kind as the tables show it. Pure.
+// crawlerKind is a crawler kind as the tables show it.
 func crawlerKind(kind string) string {
 	if k := crawlerKinds[kind]; k != "" {
 		return k
@@ -200,7 +200,7 @@ func crawlerKind(kind string) string {
 	return kind
 }
 
-// span is how long a journey lasted: 0s, 42s, 12m, 2h 5m. Pure.
+// span is how long a journey lasted: 0s, 42s, 12m, 2h 5m.
 func span(d time.Duration) string {
 	switch {
 	case d < time.Minute:

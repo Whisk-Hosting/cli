@@ -36,7 +36,6 @@ var refLeftOut = map[string]bool{"operator": true, "completion": true, "help": t
 
 // Reference is the public CLI reference from the command tree: every visible top-level command in
 // name order with each runnable command under it, its usage line, its words and its own flags.
-// Pure: it reads the tree and changes nothing.
 func Reference(root *cobra.Command) []RefGroup {
 	var groups []RefGroup
 	for _, top := range root.Commands() {

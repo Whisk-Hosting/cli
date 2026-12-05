@@ -251,7 +251,7 @@ func CodeFiles(dir string) ([]string, error) {
 var agentFiles = map[string]bool{"CLAUDE.md": true, "AGENTS.md": true, "GEMINI.md": true, "CLAUDE.local.md": true}
 
 // Ignorable reports whether a top-level name is not the app's code: a dot-file or folder (.git,
-// .claude, .cursor, .vscode, .gitignore) or an agent's instruction file. Pure.
+// .claude, .cursor, .vscode, .gitignore) or an agent's instruction file.
 func Ignorable(name string) bool { return strings.HasPrefix(name, ".") || agentFiles[name] }
 
 // ListFiles returns the top-level and one-level-deep file names, for stack detection.

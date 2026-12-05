@@ -21,7 +21,7 @@ var (
 
 // migrationPath reports whether a file is part of the app's migrations, which run as the owner
 // in the migrate step: anything under a folder or named for migrations, Alembic or Drizzle, or
-// Prisma's migrations folder. Pure.
+// Prisma's migrations folder.
 func migrationPath(p string) bool {
 	lower := strings.ToLower(p)
 	return strings.Contains(lower, "migrat") || strings.Contains(lower, "alembic") || strings.HasPrefix(lower, "drizzle/") || strings.Contains(lower, "/drizzle/") || strings.HasSuffix(lower, ".sql")
@@ -30,7 +30,7 @@ func migrationPath(p string) bool {
 // migrationFiles is every code file that runs in the migrate step: the files migrationPath
 // names, the file the manifest's migrate command runs (src/migrate.ts for "node
 // dist/migrate.js"), and every file those import, whose statements the migration runs as the
-// owner. Pure.
+// owner.
 func migrationFiles(files []File, migrate string) map[string]bool {
 	var start []string
 	for _, f := range files {
@@ -42,7 +42,7 @@ func migrationFiles(files []File, migrate string) map[string]bool {
 }
 
 // commandNames reports whether a command runs a code file, by the file's name without its
-// extension or the folders built output adds: "node dist/setup.js" runs src/setup.ts. Pure.
+// extension or the folders built output adds: "node dist/setup.js" runs src/setup.ts.
 func commandNames(command, p string) bool {
 	if command == "" {
 		return false
@@ -58,7 +58,7 @@ func commandNames(command, p string) bool {
 }
 
 // runLoginHits are the places in server code that a run login cannot run: a role switch, and the
-// first schema change in each file outside the migrations. Comments are not read. Pure.
+// first schema change in each file outside the migrations. Comments are not read.
 func runLoginHits(files []File, migrations map[string]bool) (roles, ddl []hit) {
 	for _, f := range files {
 		src := blankComments(stack.LangOf(f.Path), f.Content)

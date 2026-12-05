@@ -113,7 +113,7 @@ var (
 )
 
 // ownedTables maps each table that has an owner column to that column, read from SQL
-// migrations, Drizzle schemas and Alembic migrations. Pure.
+// migrations, Drizzle schemas and Alembic migrations.
 func ownedTables(files []File) map[string]string {
 	out := map[string]string{}
 	for _, f := range files {
@@ -145,7 +145,7 @@ func ownedTables(files []File) map[string]string {
 }
 
 // unscopedRead reports whether a SQL statement reads or changes rows of table without naming
-// the owner column, and not one row by its id (which the app then checks with canSee). Pure.
+// the owner column, and not one row by its id (which the app then checks with canSee).
 func unscopedRead(stmt, table, owner string) bool {
 	s := strings.ToLower(stmt)
 	t := regexp.QuoteMeta(table)
@@ -192,7 +192,7 @@ func w098(r Repo, _ Context) outcome {
 	return out
 }
 
-// schemaFile is a migration or a schema definition, which names tables on purpose. Pure.
+// schemaFile is a migration or a schema definition, which names tables on purpose.
 func schemaFile(p string) bool {
 	l := strings.ToLower(p)
 	return migrationFile(p) || strings.HasPrefix(l, "drizzle/") || strings.Contains(l, "/drizzle/") || strings.HasPrefix(path.Base(l), "schema.")
@@ -209,7 +209,7 @@ var writeRoute = map[stack.Lang][]*regexp.Regexp{
 }
 
 // routeGlob turns a router's path parameters (:id, {id}, <id>) into the manifest's * so the
-// route can be matched against routes.public. Pure.
+// route can be matched against routes.public.
 func routeGlob(p string) string {
 	segs := strings.Split(p, "/")
 	for i, s := range segs {

@@ -28,7 +28,7 @@ type orgPackages struct {
 // ship a fix.
 var deployRoles = map[apitypes.Role]bool{apitypes.RoleOwner: true, apitypes.RoleAdmin: true, apitypes.RoleDeveloper: true}
 
-// fixingOrgs is the businesses whose apps the person can deploy, by slug, in the order given. Pure.
+// fixingOrgs is the businesses whose apps the person can deploy, by slug, in the order given.
 func fixingOrgs(orgs []apitypes.Org) []string {
 	out := []string{}
 	for _, o := range orgs {
@@ -81,7 +81,7 @@ func packagesEverywhere(ctx context.Context, client *api.Client) ([]orgPackages,
 	return out, errors.Join(errs...)
 }
 
-// otherApps is the businesses' apps as doctor summarises them. Pure.
+// otherApps is the businesses' apps as doctor summarises them.
 func otherApps(orgs []orgPackages) []doctor.OtherApp {
 	out := []doctor.OtherApp{}
 	for _, o := range orgs {
@@ -131,7 +131,7 @@ type scanAllResult struct {
 }
 
 // scanAllView is the businesses' answers as whisk scan --all shows them: each app with a serious
-// finding, most to fix first. Pure.
+// finding, most to fix first.
 func scanAllView(orgs []orgPackages) scanAllResult {
 	out := scanAllResult{Apps: []scanAllApp{}, NotIncluded: []string{}}
 	for _, o := range orgs {

@@ -27,7 +27,7 @@ const (
 )
 
 // errorsArgOf reads the argument of whisk errors: a code from errors.md, a group id (32 hex, as
-// Whisk's error store names them), or neither. Pure.
+// Whisk's error store names them), or neither.
 func errorsArgOf(arg string) errorsArg {
 	if _, ok := werrors.Lookup(strings.ToUpper(arg)); ok {
 		return errorsArgCode
@@ -76,7 +76,7 @@ often it happened, its newest occurrence with the stack that threw, the request 
 }
 
 // errorShowJSON is whisk errors show --json: the group, its newest occurrence with the stack,
-// the request it was in, and its recent occurrences, never null. Pure.
+// the request it was in, and its recent occurrences, never null.
 func errorShowJSON(org, app, id string, s api.ErrorSample) map[string]any {
 	group := any(map[string]any{"id": id})
 	if s.Group != nil {
@@ -95,7 +95,7 @@ func errorShowJSON(org, app, id string, s api.ErrorSample) map[string]any {
 }
 
 // errorShowLines is whisk errors show for a person: what the group is, the newest occurrence's
-// request and stack, the recent occurrences, and what to do with the group. Pure.
+// request and stack, the recent occurrences, and what to do with the group.
 func errorShowLines(id string, s api.ErrorSample, now time.Time) []string {
 	title, status := s.Message, ""
 	var out []string
@@ -154,7 +154,7 @@ func errorShowLines(id string, s api.ErrorSample, now time.Time) []string {
 	return out
 }
 
-// frameText is one frame as a stack trace reads: the function and where it is. Pure.
+// frameText is one frame as a stack trace reads: the function and where it is.
 func frameText(f api.ErrorFrame) string {
 	where := f.File
 	if where != "" && f.Line > 0 {
@@ -171,7 +171,7 @@ func frameText(f api.ErrorFrame) string {
 	return "(a frame with no name)"
 }
 
-// stamp is a time in UTC to the second, or - when there is none. Pure.
+// stamp is a time in UTC to the second, or - when there is none.
 func stamp(t time.Time) string {
 	if t.IsZero() {
 		return "-"
@@ -179,7 +179,7 @@ func stamp(t time.Time) string {
 	return t.UTC().Format("2006-01-02 15:04:05Z")
 }
 
-// orWord is s, or the word for nothing when it is empty. Pure.
+// orWord is s, or the word for nothing when it is empty.
 func orWord(s, none string) string {
 	if s == "" {
 		return none

@@ -159,7 +159,7 @@ func appendNew(list []string, more []string) []string {
 	return list
 }
 
-// Check applies the rules to a loaded repository. It is pure: a function of the repo and the
+// Check applies the rules to a loaded repository. It is such that a function of the repo and the
 // platform's answers.
 func Check(r Repo, c Context) Report {
 	var report Report
@@ -204,7 +204,7 @@ func Check(r Repo, c Context) Report {
 
 // allowedAt reports whether the code at a 1-based line, or the line above it, carries a
 // "doctor: allow <rule>" comment, which keeps a warning the author meant out of the report. One
-// comment may name several rules ("doctor: allow W140 W141 why"). Errors cannot be allowed. Pure.
+// comment may name several rules ("doctor: allow W140 W141 why"). Errors cannot be allowed.
 func allowedAt(content []byte, line int, rule string) bool {
 	lines := strings.Split(string(content), "\n")
 	for _, n := range []int{line, line - 1} {
@@ -218,7 +218,7 @@ func allowedAt(content []byte, line int, rule string) bool {
 // reAllow is a "doctor: allow" comment's rule list.
 var reAllow = regexp.MustCompile(`doctor: allow((?:[ ,]+W\d{3}\b)+)`)
 
-// allowsRule reports whether a line's "doctor: allow" comment names rule. Pure.
+// allowsRule reports whether a line's "doctor: allow" comment names rule.
 func allowsRule(line, rule string) bool {
 	for _, m := range reAllow.FindAllStringSubmatch(line, -1) {
 		for _, id := range strings.FieldsFunc(m[1], func(r rune) bool { return r == ' ' || r == ',' }) {

@@ -25,7 +25,7 @@ type setupItem struct {
 
 // setupLeft is what the app's answer says is left: ready, and each item not done, required
 // ones first, in the app's own order otherwise. ok is false for an answer that is not a setup
-// list. Pure.
+// list.
 func setupLeft(body []byte) (ready bool, left []setupItem, ok bool) {
 	var list struct {
 		Ready *bool       `json:"ready"`
@@ -52,7 +52,7 @@ func setupLeft(body []byte) (ready bool, left []setupItem, ok bool) {
 	return *list.Ready, left, true
 }
 
-// setupLines is the list for a person. Pure.
+// setupLines is the list for a person.
 func setupLines(path string, ready bool, left []setupItem) []string {
 	if len(left) == 0 {
 		return nil

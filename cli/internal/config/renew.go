@@ -13,8 +13,8 @@ import (
 // token it renewed. Another whisk may have signed in again or out meanwhile, and a renewal never
 // puts back a token that replaced or forgotten.
 
-// renewed is the credential to store after renewing token to expires (pure): the stored one with
-// the later expiry, when the profile still holds that token. ok is false when nothing changes.
+// renewed is the credential to store after renewing token to expires : the stored one with the
+// later expiry, when the profile still holds that token. ok is false when nothing changes.
 func renewed(stored Credential, held bool, token string, expires time.Time) (Credential, bool) {
 	if !held || token == "" || stored.Token != token || !expires.After(stored.ExpiresAt) {
 		return stored, false

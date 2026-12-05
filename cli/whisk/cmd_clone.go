@@ -181,7 +181,6 @@ func excludeBinding(target string) error {
 }
 
 // withExcluded is a list of excluded files with line among them, and whether it had to be added.
-// Pure.
 func withExcluded(existing, line string) (string, bool) {
 	for _, l := range strings.Split(existing, "\n") {
 		if strings.TrimSpace(l) == line {
@@ -254,7 +253,7 @@ var unpackSigns = []string{
 }
 
 // unpackFailed reports whether a failed clone's stderr says the computer, not the platform,
-// failed: the copy arrived and git could not unpack or write it. Pure.
+// failed: the copy arrived and git could not unpack or write it.
 func unpackFailed(stderr string) bool {
 	if gitcmd.Failure(stderr, gitcmd.PushUnknown) != "other" {
 		return false
@@ -263,7 +262,7 @@ func unpackFailed(stderr string) bool {
 	return slices.ContainsFunc(unpackSigns, func(sign string) bool { return strings.Contains(low, sign) })
 }
 
-// unpackFix is GIT_UNPACK_FAILED's fix for the computer's operating system. Pure.
+// unpackFix is GIT_UNPACK_FAILED's fix for the computer's operating system.
 func unpackFix(goos string) string {
 	fix := "The platform's side worked; the fault is on this computer. Clone into a folder on a local disk with free space, outside any synced folder, then run whisk clone again."
 	if goos == "windows" {
@@ -275,7 +274,7 @@ func unpackFix(goos string) string {
 // cloneRetry is how a failed clone is tried once more, as git -c arguments to put first, and
 // the sentence that says why; nil when retrying would not help. A dropped connection is tried
 // again as it was. A copy the computer failed to unpack is tried with index-pack on one thread,
-// which steps around git's threaded unpacking when that is what crashed. Pure.
+// which steps around git's threaded unpacking when that is what crashed.
 func cloneRetry(stderr string) ([]string, string) {
 	switch {
 	case gitcmd.Failure(stderr, gitcmd.PushUnknown) == "network":
@@ -338,7 +337,7 @@ func (s *session) gitSecret(client *api.Client, cred config.Credential) (string,
 }
 
 // credentialRefusal is what whisk git-credential says on stderr when it has no password for
-// git: the error's code, sentence and fix, each line marked as whisk's. Pure.
+// git: the error's code, sentence and fix, each line marked as whisk's.
 func credentialRefusal(err error) string {
 	var e *output.Error
 	if !errors.As(err, &e) {

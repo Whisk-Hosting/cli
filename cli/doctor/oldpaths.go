@@ -30,7 +30,7 @@ type oldLink struct {
 	Line        int
 }
 
-// oldLinks finds the links to old addresses in a file's content, in order. Pure.
+// oldLinks finds the links to old addresses in a file's content, in order.
 func oldLinks(content []byte) []oldLink {
 	var out []oldLink
 	for i, line := range bytes.Split(content, []byte("\n")) {
@@ -42,7 +42,7 @@ func oldLinks(content []byte) []oldLink {
 }
 
 // servedFrom reports whether a file of the repository answers an address: one whose path ends
-// with it, as public/wp-content/uploads/logo.jpg answers /wp-content/uploads/logo.jpg. Pure.
+// with it, as public/wp-content/uploads/logo.jpg answers /wp-content/uploads/logo.jpg.
 func servedFrom(files []File, address string) bool {
 	for _, f := range files {
 		if "/"+f.Path == address || strings.HasSuffix("/"+f.Path, address) {

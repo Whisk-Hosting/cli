@@ -155,7 +155,7 @@ func anySitePath(files []uploadFile) bool {
 }
 
 // alreadyThere is the upload that already answers a file's site path with a file of its size,
-// seen by the same people and stored whole: the file need not go up again. Pure.
+// seen by the same people and stored whole: the file need not go up again.
 func alreadyThere(f uploadFile, visibility string, held []api.Upload) (api.Upload, bool) {
 	if f.sitePath == "" {
 		return api.Upload{}, false
@@ -393,7 +393,7 @@ func folderFiles(root string) ([]string, error) {
 
 // uploadScanNote is the line said before a file the virus scan will not read goes up, "" for
 // one it reads: limit is what the platform's authorisation says the scan reads, scanMaxBytes
-// when it says nothing. Pure.
+// when it says nothing.
 func uploadScanNote(f uploadFile, limit int64) string {
 	if limit <= 0 {
 		limit = scanMaxBytes
@@ -535,7 +535,7 @@ func followUpload(ctx context.Context, client *api.Client, org, app, id string, 
 
 // uploadSettled is whether nothing more will happen to an upload by itself: its scan has a
 // verdict and, for video and audio, the conversion is ready, failed or held for the month. A
-// file not seen yet (missing) is still on its way. Pure.
+// file not seen yet (missing) is still on its way.
 func uploadSettled(u api.Upload) bool {
 	switch u.Status {
 	case "infected":
@@ -556,7 +556,7 @@ func uploadSettled(u api.Upload) bool {
 	return false
 }
 
-// uploadStage is an upload's state in a few words: the scan's, then the conversion's. Pure.
+// uploadStage is an upload's state in a few words: the scan's, then the conversion's.
 func uploadStage(u api.Upload) string {
 	stage := map[string]string{
 		"authorised": "waiting for its scan", "missing": "waiting for the file to arrive",
@@ -574,7 +574,7 @@ func uploadStage(u api.Upload) string {
 	return strings.TrimSuffix(stage, ", ")
 }
 
-// uploadQuarantined is the error for a file the virus scan rejected. Pure.
+// uploadQuarantined is the error for a file the virus scan rejected.
 func uploadQuarantined(u api.Upload) error {
 	why := u.Detail
 	if why == "" {
@@ -616,7 +616,7 @@ func printUpload(w io.Writer, u api.Upload) {
 }
 
 // uploadType is a file's content type from its name, by mime-db's list (contract/mimetypes), or
-// failing that from its first bytes. Pure.
+// failing that from its first bytes.
 func uploadType(name string, head []byte) string {
 	if t := mimetypes.ByName(name); t != "" {
 		return t
@@ -624,7 +624,7 @@ func uploadType(name string, head []byte) string {
 	return http.DetectContentType(head)
 }
 
-// sizeMB is a size for a person, in MB, or GB from a thousand MB. Pure.
+// sizeMB is a size for a person, in MB, or GB from a thousand MB.
 func sizeMB(n int64) string {
 	mb := float64(n) / (1 << 20)
 	if mb >= 1000 {
@@ -636,7 +636,7 @@ func sizeMB(n int64) string {
 	return fmt.Sprintf("%.0f MB", mb)
 }
 
-// firstOf is the first of the strings that is not empty. Pure.
+// firstOf is the first of the strings that is not empty.
 func firstOf(ss ...string) string {
 	for _, s := range ss {
 		if s != "" {

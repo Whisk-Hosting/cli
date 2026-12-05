@@ -21,7 +21,7 @@ var (
 )
 
 // tableName is a table reference as Postgres resolves it within the app's own schema: the last
-// part of a qualified name, quotes removed, lower case. Pure.
+// part of a qualified name, quotes removed, lower case.
 func tableName(ref string) string {
 	parts := strings.Split(ref, ".")
 	return strings.ToLower(strings.Trim(strings.TrimSpace(parts[len(parts)-1]), `"`))
@@ -40,7 +40,7 @@ func migrationSources(r Repo) []File {
 }
 
 // unprotectedTables are the tables created in files that no file forces row-level security
-// on, each at its first create. Pure.
+// on, each at its first create.
 func unprotectedTables(files []File) []hit {
 	forced := map[string]bool{}
 	for _, h := range matchesAll(files, []*regexp.Regexp{reForceRLS}, 1) {

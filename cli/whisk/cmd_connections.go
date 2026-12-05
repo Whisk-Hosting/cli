@@ -258,7 +258,7 @@ func connectionsURL(dash, org, app string) string {
 	return appPage(dash, org, app, "/secrets")
 }
 
-// connectionURL is the Keys page opened at one connection, its Grant button in view. Pure.
+// connectionURL is the Keys page opened at one connection, its Grant button in view.
 func connectionURL(dash, org, app, name string) string {
 	return connectionsURL(dash, org, app) + "#system-" + name
 }
@@ -417,7 +417,7 @@ func secretWarnings(uses []connect.Use) []string {
 
 // grantBlock is grant's answer: the NEEDS_HUMAN block with the connection's place on the Keys
 // page, exit 2. A key another app of the business already holds (elsewhere) comes first as the
-// command that shares it, so the person is never asked for a value the business has. Pure.
+// command that shares it, so the person is never asked for a value the business has.
 func grantBlock(name, org, app, page string, elsewhere map[string][]string) *output.Error {
 	fix := fmt.Sprintf("Ask an owner or admin to open %s and tap Grant (and previews, if a preview needs it). Tell them plainly what each operation lets the app do (whisk connections show %s). A deploy waiting on it starts when it is granted.", page, name)
 	details := map[string]any{"url": page, "name": name, "org": org, "app": app}
@@ -459,7 +459,7 @@ func keysElsewhere(ctx context.Context, client *api.Client, org, app, name strin
 	return c.Elsewhere, nil
 }
 
-// shareCommands is the command that shares each key another app holds, by name. Pure.
+// shareCommands is the command that shares each key another app holds, by name.
 func shareCommands(elsewhere map[string][]string) []string {
 	names := slices.Sorted(maps.Keys(elsewhere))
 	out := make([]string, 0, len(names))
@@ -493,7 +493,7 @@ func pausePlan(args []string, all bool, env string) (string, apitypes.Connection
 }
 
 // limitPlan checks limit's flags: call limits, a spending limit or both, each within bounds,
-// and an environment. spend is whether any spending window was given. Pure.
+// and an environment. spend is whether any spending window was given.
 func limitPlan(lim connect.SpendCap, spend bool, perMinute, perDay int, env string) (apitypes.ConnectionEnvironment, error) {
 	calls := perMinute != 0 || perDay != 0
 	switch {
@@ -518,7 +518,7 @@ func limitPlan(lim connect.SpendCap, spend bool, perMinute, perDay int, env stri
 		"Pass --env production or --env previews.", map[string]any{"env": env})
 }
 
-// callsSentence says what a grant's call limits are now. Pure.
+// callsSentence says what a grant's call limits are now.
 func callsSentence(name string, env apitypes.ConnectionEnvironment, g api.ConnectionGrant) string {
 	return fmt.Sprintf("%s may now make up to %s calls a minute and %s a day in %s.", name, thousands(g.LimitPerMinute), thousands(g.LimitPerDay), env)
 }
@@ -652,7 +652,7 @@ func grantsNeededBlock(deployID string, grants []api.GrantNeeded, unset []string
 
 // allower is who may allow what a deploy waits on: the person who set every key it would let the
 // app use, when the deploy waits only on keys one person set, or an owner; else an owner or admin
-// (CONTROL-PLANE.md §6.5 "Reusing your own keys never waits"). Pure.
+// (CONTROL-PLANE.md §6.5 "Reusing your own keys never waits").
 func allower(grants []api.GrantNeeded) string {
 	name := ""
 	for _, g := range grants {

@@ -73,7 +73,7 @@ func (c *Client) postForm(ctx context.Context, url string, fields map[string]str
 }
 
 // formParts is a multipart form's bytes before and after the file: every field, in a stable
-// order, then the file part's header; and the closing boundary. Pure apart from the boundary.
+// order, then the file part's header; and the closing boundary.
 func formParts(fields map[string]string, filename, fileType string) (head, tail []byte, contentType string, err error) {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)

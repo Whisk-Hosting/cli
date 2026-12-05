@@ -445,7 +445,7 @@ func memoryLines(m *api.AppMemory, now time.Time) []string {
 }
 
 // templateFix is the fix for a template that could not be written: a file of the template
-// already exists (a .gitignore, a README.md), or the template name is unknown. Pure.
+// already exists (a .gitignore, a README.md), or the template name is unknown.
 func templateFix(err error) string {
 	if strings.Contains(err.Error(), " exists;") {
 		return "Move that file aside (the template writes its own), run whisk init --template again, then merge anything you need back."
@@ -497,7 +497,7 @@ func (s *session) writeTemplate(dir, name, slug string) ([]string, error) {
 	return templates.WriteFiles(dir, tf, slug)
 }
 
-// namesList is up to five names, then how many more. Pure.
+// namesList is up to five names, then how many more.
 func namesList(names []string) string {
 	if len(names) <= 5 {
 		return strings.Join(names, ", ")

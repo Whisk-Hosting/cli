@@ -45,7 +45,7 @@ func cdnReasonText(reason string) string {
 
 // cdnBareText says how the bare domains held off the CDN by their A records join it: pointed at
 // the app's address, "" when it could not be read, by a record that follows it. "" when there
-// are none. Pure.
+// are none.
 func cdnBareText(hostnames []api.CDNHostname, address string) string {
 	var bare []string
 	for _, h := range hostnames {

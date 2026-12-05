@@ -21,7 +21,7 @@ func (t terminal) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// Clean is the pure filter Terminal applies to one write.
+// Clean is the filter Terminal applies to one write.
 func Clean(p []byte) []byte {
 	out := make([]byte, 0, len(p))
 	for i := 0; i < len(p); {

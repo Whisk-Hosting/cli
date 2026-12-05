@@ -275,7 +275,7 @@ func w011(r Repo, _ Context) outcome {
 	return out
 }
 
-// localDevFile reports whether a path is under .whisk/dev/, whisk dev's local folder. Pure.
+// localDevFile reports whether a path is under .whisk/dev/, whisk dev's local folder.
 func localDevFile(p string) bool { return strings.HasPrefix(p, ".whisk/dev/") }
 
 // carried says how a file reaches a commit: tracked by git, or, outside a repository, not
@@ -405,7 +405,7 @@ func w031(r Repo, _ Context) outcome {
 }
 
 // connectionKeyOwners maps each secret a connection's recipe reads to the connections that
-// read it, sorted (CONTRACT.md §3.1). Pure.
+// read it, sorted (CONTRACT.md §3.1).
 func connectionKeyOwners(m manifest.Manifest) map[string][]string {
 	names := make([]string, 0, len(m.Connections))
 	for name := range m.Connections {
@@ -421,7 +421,7 @@ func connectionKeyOwners(m manifest.Manifest) map[string][]string {
 	return out
 }
 
-// connectionKeyReads is the first read of each connection secret among hits, in order. Pure.
+// connectionKeyReads is the first read of each connection secret among hits, in order.
 func connectionKeyReads(owners map[string][]string, hits []hit) []hit {
 	seen := map[string]bool{}
 	var out []hit
@@ -557,7 +557,6 @@ func w050(r Repo, _ Context) outcome {
 type deliveryRoute struct{ what, handler, pointer string }
 
 // deliveryRoutes is every route a manifest has the platform deliver to, in manifest order.
-// Pure.
 func deliveryRoutes(m manifest.Manifest) []deliveryRoute {
 	out := []deliveryRoute{}
 	for i, w := range m.Webhooks {
@@ -1088,7 +1087,7 @@ func ownSignin(r Repo) bool {
 }
 
 // catchAllPointer is where in whisk.yaml routes.public makes every route public: the first
-// entry that does so alone, or the list when only the entries together do. Pure.
+// entry that does so alone, or the list when only the entries together do.
 func catchAllPointer(public []string) string {
 	for i, p := range public {
 		if routes.CoversAll([]string{p}) {

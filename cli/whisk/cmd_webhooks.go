@@ -338,7 +338,7 @@ func verifiedText(e api.WebhookEvent) string {
 }
 
 // deliveryWhy is why the event's latest delivery failed, cut to 80 characters for the table:
-// the handler's status and answer, or the connection error; empty when none failed. Pure.
+// the handler's status and answer, or the connection error; empty when none failed.
 func deliveryWhy(e api.WebhookEvent) string {
 	if e.LastError == nil {
 		return ""

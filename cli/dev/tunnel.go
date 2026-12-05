@@ -113,8 +113,8 @@ func Tunnel(ctx context.Context, o TunnelOptions) (int, error) {
 const tunnelRun = 10 * time.Minute
 
 // NewDeliveries is the verified deliveries the tunnel has not forwarded yet, oldest first so
-// the app sees them in the order the provider sent them. It is pure, which is where the
-// tunnel's one real decision lives.
+// the app sees them in the order the provider sent them. The tunnel's one real decision lives
+// here.
 func NewDeliveries(list []Delivery, seen map[string]bool) []Delivery {
 	var out []Delivery
 	for _, d := range list {

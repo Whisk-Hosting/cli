@@ -23,8 +23,8 @@ import (
 // whisk scan --fix (CLI.md §5): the newest check's serious findings in the app's own lockfiles,
 // moved to the version that fixes each, with the package managers the lockfiles belong to. A fixed
 // version published under the week every deploy waits for is let through by a line naming the
-// advisory in .whisk/new-packages/security-fixes, the one reason the wait allows. Planning is pure
-// and table-tested; running the commands is the shell.
+// advisory in .whisk/new-packages/security-fixes, the one reason the wait allows. Planning is
+// table-tested; running the commands is the shell.
 
 // fixStep is one package manager run in one folder.
 type fixStep struct {
@@ -47,7 +47,6 @@ type fixPackage struct {
 // planScanFix groups the serious findings found in the app's own lockfiles by lockfile and plans
 // each package manager's commands. A finding in the image, with no fixed version, not called by
 // the app's code or in a lockfile no package manager here reads is left for a person, in skipped.
-// Pure.
 func planScanFix(fs []api.PackageFinding) (steps []fixStep, skipped []api.PackageFinding) {
 	byLock := map[string]*fixStep{}
 	for _, f := range fs {
@@ -85,7 +84,7 @@ func planScanFix(fs []api.PackageFinding) (steps []fixStep, skipped []api.Packag
 
 // fixableAt is the ecosystem and lockfile a finding is fixed in, when a package manager here
 // can move it: npm's package-lock.json, Go's go.mod (and its go.sum) and uv's uv.lock. Go's own
-// standard library is moved by a newer Go, which no lockfile names. Pure.
+// standard library is moved by a newer Go, which no lockfile names.
 func fixableAt(f api.PackageFinding) (ecosystem, lockfile string, ok bool) {
 	if f.Where != "source" || f.Path == "" || f.Fixed == "" {
 		return "", "", false
@@ -110,7 +109,7 @@ func fixableAt(f api.PackageFinding) (ecosystem, lockfile string, ok bool) {
 
 // fixCommands is what a step runs in its folder. npm moves each package to the newest version its
 // dependents' ranges allow, which reaches the fix whenever a range takes it; a fix outside every
-// range needs a person to raise the dependent. No install script runs. Pure.
+// range needs a person to raise the dependent. No install script runs.
 func fixCommands(s fixStep) [][]string {
 	names := make([]string, len(s.Packages))
 	for i, p := range s.Packages {
@@ -135,7 +134,7 @@ func fixCommands(s fixStep) [][]string {
 	return nil
 }
 
-// goVersion is a fixed version as go get takes it, with its v. Pure.
+// goVersion is a fixed version as go get takes it, with its v.
 func goVersion(v string) string {
 	if strings.HasPrefix(v, "v") {
 		return v
@@ -144,12 +143,12 @@ func goVersion(v string) string {
 }
 
 // newerVersion reports whether a is a later version than b, comparing them as semantic versions
-// (npm's, Go's and most of PyPI's). Pure.
+// (npm's, Go's and most of PyPI's).
 func newerVersion(a, b string) bool {
 	return semver.Compare(goVersion(a), goVersion(b)) > 0
 }
 
-// reachesFix reports whether an installed version is the fixed one or later. Pure.
+// reachesFix reports whether an installed version is the fixed one or later.
 func reachesFix(installed, fixed string) bool {
 	return semver.Compare(goVersion(installed), goVersion(fixed)) >= 0
 }
@@ -159,7 +158,7 @@ const allowFile = supply.AllowDir + "/security-fixes"
 
 // allowLines is the exception file after a fix: each version under the week that a step moved a
 // package to, named with the advisories it fixes, kept in name order beside the lines already
-// there, which a newer line for the same package replaces. Pure.
+// there, which a newer line for the same package replaces.
 func allowLines(existing string, tooNew []supply.Package, why map[string]string) string {
 	lines := map[string]string{}
 	for _, l := range strings.Split(existing, "\n") {
@@ -182,7 +181,7 @@ func allowLines(existing string, tooNew []supply.Package, why map[string]string)
 	return out
 }
 
-// packageOf is the name in NAME@VERSION, scoped npm names included. Pure.
+// packageOf is the name in NAME@VERSION, scoped npm names included.
 func packageOf(key string) string {
 	if i := strings.LastIndex(key, "@"); i > 0 {
 		return key[:i]
@@ -192,8 +191,8 @@ func packageOf(key string) string {
 
 // gitignoreKeepsAllow rewrites a .gitignore that ignores the whole of .whisk/ so that
 // .whisk/new-packages/ is committed: git cannot take back a file inside an ignored folder, so the
-// folder line becomes its contents, then the exception. Unchanged when nothing ignores .whisk/
-// whole. Pure.
+// folder line becomes its contents, then the exception. Unchanged when nothing ignores
+// .whisk/whole.
 func gitignoreKeepsAllow(gi string) (string, bool) {
 	lines := strings.Split(gi, "\n")
 	changed := false
@@ -277,7 +276,7 @@ func runFixStep(ctx context.Context, dir string, s fixStep, progress func(string
 }
 
 // oldestInstalled is the oldest version of a package a lockfile installs: every copy must reach
-// the fix, so the oldest decides. "" when it installs none. Pure.
+// the fix, so the oldest decides. "" when it installs none.
 func oldestInstalled(installed []supply.Package, name string) string {
 	got := ""
 	for _, q := range installed {
@@ -335,7 +334,7 @@ func keepAllowCommitted(dir string) error {
 }
 
 // installedIn is the file a step's packages are read back from: go.sum for Go, whose go.mod
-// names only what the module asks for, the lockfile otherwise. Pure.
+// names only what the module asks for, the lockfile otherwise.
 func installedIn(s fixStep) string {
 	if s.Ecosystem == supply.Go {
 		return path.Join(s.Dir, "go.sum")

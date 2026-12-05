@@ -10,7 +10,7 @@ import (
 )
 
 // Decode turns text bytes into UTF-8: a UTF-8 byte-order mark is dropped and UTF-16 with a
-// byte-order mark is converted. Anything else is returned as it is. Pure.
+// byte-order mark is converted. Anything else is returned as it is.
 func Decode(b []byte) []byte {
 	switch {
 	case bytes.HasPrefix(b, []byte{0xEF, 0xBB, 0xBF}):

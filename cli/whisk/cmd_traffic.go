@@ -137,7 +137,7 @@ func printTraffic(s *session, w io.Writer, t api.AppTraffic) {
 }
 
 // trafficTable is a reading's header and rows, a column for each group, then the requests and
-// addresses. Pure.
+// addresses.
 func trafficTable(by []string, rows []api.TrafficRow) ([]string, [][]string) {
 	head := make([]string, 0, len(by)+2)
 	for _, b := range by {
@@ -155,7 +155,7 @@ func trafficTable(by []string, rows []api.TrafficRow) ([]string, [][]string) {
 	return head, out
 }
 
-// trafficValue is a group's value as a person reads it. Pure.
+// trafficValue is a group's value as a person reads it.
 func trafficValue(by, v string) string {
 	switch {
 	case by == "cached" && v == "true":
@@ -179,7 +179,7 @@ func printTrafficRequests(s *session, w io.Writer, t api.AppTrafficRequests) {
 	s.printer.Table(w, []string{"AT (UTC)", "METHOD", "PATH", "STATUS", "MS", "FROM", "AGENT", "ADDRESS", "COUNTRY", "NETWORK"}, requestRows(t.Requests))
 }
 
-// requestRows are requests as table rows. Pure.
+// requestRows are requests as table rows.
 func requestRows(reqs []api.TrafficRequest) [][]string {
 	out := make([][]string, len(reqs))
 	for i, r := range reqs {

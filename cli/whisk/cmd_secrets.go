@@ -282,7 +282,7 @@ a business, so share an existing key rather than asking for a new one. No value 
 }
 
 // holderLabel is who holds a key in the business's list: the app's slug (its id when the apps
-// did not load), or "business" for a key the business shares. Pure.
+// did not load), or "business" for a key the business shares.
 func holderLabel(appID string, slugs map[string]string) string {
 	if appID == "" {
 		return "business"
@@ -340,7 +340,7 @@ func (s *session) secretsTable(w io.Writer, all []api.Secret, org, app string, s
 	}
 }
 
-// heldByApps reports whether any of the keys is an app's own, whose holder the list names. Pure.
+// heldByApps reports whether any of the keys is an app's own, whose holder the list names.
 func heldByApps(all []api.Secret) bool {
 	for _, sec := range all {
 		if sec.AppID != "" {

@@ -388,7 +388,7 @@ it was in, and its recent occurrences.`,
 // ago is a last-seen time in words.
 func ago(t time.Time) string { return agoAt(t, time.Now()) }
 
-// agoAt is how long before now t was, in words. Pure.
+// agoAt is how long before now t was, in words.
 func agoAt(t, now time.Time) string {
 	if t.IsZero() {
 		return "never"

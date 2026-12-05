@@ -1,8 +1,8 @@
 // Package hostfiles reads what an app's previous host was told about it (a Procfile, Heroku's
 // app.json, render.yaml, railway.json or railway.toml, fly.toml) so whisk init can write a
 // whisk.yaml that runs the same app the same way: its migrate step, its workers, its health path,
-// its Dockerfile, the names of its secrets and its plain settings. Everything here is pure; the
-// caller passes the file list and a reader.
+// its Dockerfile, the names of its secrets and its plain settings. The caller passes the file list
+// and a reader.
 package hostfiles
 
 import (

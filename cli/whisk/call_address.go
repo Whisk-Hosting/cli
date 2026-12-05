@@ -27,13 +27,13 @@ type callAddress struct {
 	Saved       time.Time `json:"saved"`
 }
 
-// callAddressPath is where the address of this platform's org/app/env is remembered. Pure.
+// callAddressPath is where the address of this platform's org/app/env is remembered.
 func callAddressPath(cfgDir, apiBase, org, app, env string) string {
 	sum := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s\x00%s\x00%s", apiBase, org, app, env))
 	return filepath.Join(cfgDir, "addresses", hex.EncodeToString(sum[:16])+".json")
 }
 
-// usable reports whether a remembered address may be used at now. Pure.
+// usable reports whether a remembered address may be used at now.
 func (a callAddress) usable(now time.Time) bool {
 	return a.URL != "" && a.Environment != "" && !a.Saved.After(now) && now.Sub(a.Saved) < callAddressFor
 }
@@ -44,7 +44,7 @@ func (a callAddress) usable(now time.Time) bool {
 // one for that name (421). A request that timed out or broke after it was sent is not one: it
 // may have been made, so it is never sent again. The caller asks the platform again and sends
 // once more only when the address has changed, so a real 404 from the app costs one lookup and
-// is never sent twice. Pure.
+// is never sent twice.
 func callAddressStale(a callAnswer, unreached bool, sendErr error) bool {
 	return unreached || (sendErr == nil && (a.Status == 404 || a.Status == 421))
 }

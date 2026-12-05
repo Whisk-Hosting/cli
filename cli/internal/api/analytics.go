@@ -45,7 +45,7 @@ type AnalyticsQuery struct {
 	Limit                int
 }
 
-// reading is q with the last 7 days when it names no period, from or to. Pure.
+// reading is q with the last 7 days when it names no period, from or to.
 func (q AnalyticsQuery) reading() AnalyticsQuery {
 	if q.Period == "" && q.From == "" && q.To == "" {
 		q.Period = "7d"
@@ -53,7 +53,7 @@ func (q AnalyticsQuery) reading() AnalyticsQuery {
 	return q
 }
 
-// declared is q as the declared traffic query; a filter the API does not take is left out. Pure.
+// declared is q as the declared traffic query; a filter the API does not take is left out.
 func (q TrafficQuery) declared() endpoints.TrafficQuery {
 	r := q.Reading.reading()
 	out := endpoints.TrafficQuery{Period: r.Period, From: r.From, To: r.To, Tz: r.TZ, By: q.By, Cached: q.Cached,

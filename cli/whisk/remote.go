@@ -127,7 +127,7 @@ func (s *session) onlyOrg() (string, error) {
 	return pickOrg(names)
 }
 
-// pickOrg is the decision for onlyOrg (pure): the one org, or an error naming them all.
+// pickOrg is the decision for onlyOrg : the one org, or an error naming them all.
 func pickOrg(names []string) (string, error) {
 	switch len(names) {
 	case 0:

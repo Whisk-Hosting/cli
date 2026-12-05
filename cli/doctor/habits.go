@@ -45,7 +45,7 @@ func w004(r Repo, _ Context) outcome {
 }
 
 // staticProblem says what is wrong with a static folder for a deploy, or "" when the commit
-// will hold files in it: in a git repository a tracked file under it, elsewhere any file. Pure.
+// will hold files in it: in a git repository a tracked file under it, elsewhere any file.
 func staticProblem(files []File, dir string, git, onDisk bool) string {
 	prefix := dir + "/"
 	for _, f := range files {
@@ -70,7 +70,7 @@ func w005(r Repo, c Context) outcome {
 	return one("W005", manifestFile, line, fmt.Sprintf("health.timeout is %d seconds, but a sleeping app has %d seconds to answer when a visitor wakes it.", r.Manifest.Health.Timeout, WakeLimitSeconds))
 }
 
-// yamlHas reports whether the manifest writes the key at the path of mapping keys. Pure.
+// yamlHas reports whether the manifest writes the key at the path of mapping keys.
 func yamlHas(root *yaml.Node, keys ...string) bool {
 	if root == nil {
 		return false
@@ -120,7 +120,7 @@ func timers(f File) []hit {
 
 // pageCode reports whether a code file is served to the browser rather than run by the
 // server: under a static folder, a browser bundle's folder (browserFolders) or a public/ or
-// client/ folder. Pure.
+// client/ folder.
 func pageCode(p string, static []string) bool {
 	for _, dir := range static {
 		if dir != "" && strings.HasPrefix(p, strings.Trim(dir, "/")+"/") {
@@ -183,7 +183,7 @@ func w024(r Repo, _ Context) outcome {
 }
 
 // migrationFile reports whether a path is a migration or the migrate command's script, which
-// runs on the direct connection rather than the pool. Pure.
+// runs on the direct connection rather than the pool.
 func migrationFile(p string) bool {
 	return strings.Contains(strings.ToLower(p), "migrat") || strings.HasPrefix(p, "alembic/") || strings.Contains(p, "/alembic/")
 }
@@ -191,7 +191,7 @@ func migrationFile(p string) bool {
 // directWorkerFile reports whether a path is a Promoted app's worker code with a direct
 // connection (CONTRACT.md §3.2): only when a worker says database: direct, a path naming a
 // worker, job or queue, or a file a direct worker's command names (src/listen.ts for
-// "node dist/listen.js"). Pure.
+// "node dist/listen.js").
 func directWorkerFile(m manifest.Manifest, p string) bool {
 	if !m.DirectWorkers() {
 		return false
@@ -307,7 +307,7 @@ func w092(r Repo, _ Context) outcome {
 }
 
 // assigns reports whether the match is the left side of an assignment (headers["Authorization"]
-// = ...), which sets an outgoing header rather than reading the caller's. Pure.
+// = ...), which sets an outgoing header rather than reading the caller's.
 func assigns(content []byte, h hit) bool {
 	lines := strings.Split(string(content), "\n")
 	if h.Line < 1 || h.Line > len(lines) {
@@ -375,7 +375,7 @@ var customerScopePatterns = []*regexp.Regexp{
 }
 
 // helperModule reports whether a file is the template's own whisk module, whose helpers call
-// each other and so say nothing about whether the app uses them. Pure.
+// each other and so say nothing about whether the app uses them.
 func helperModule(p string) bool {
 	switch path.Base(p) {
 	case "whisk.ts", "whisk.js", "whisk.py", "whisk.go":
