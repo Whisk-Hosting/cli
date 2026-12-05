@@ -13,6 +13,10 @@ mcp:
   path: /mcp
   read_tools: [list_notes]
 
+# Where its phone app's sign-in goes back to (H219).
+native:
+  redirect_uris: ["run.whisk.harness:/signed-in"]
+
 health:
   path: /health
   timeout: 60

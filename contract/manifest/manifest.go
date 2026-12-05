@@ -24,6 +24,7 @@ import (
 
 	"github.com/whisk-run/contract"
 	"github.com/whisk-run/contract/connect"
+	"github.com/whisk-run/contract/nativeauth"
 	"github.com/whisk-run/contract/redirects"
 	"github.com/whisk-run/contract/routes"
 	"github.com/whisk-run/contract/webhook"
@@ -39,6 +40,7 @@ type Manifest struct {
 	Health           Health                        `json:"health"`
 	Admin            *Admin                        `json:"admin,omitempty"`
 	MCP              *MCP                          `json:"mcp,omitempty"`
+	Native           *Native                       `json:"native,omitempty"`
 	Database         string                        `json:"database"`
 	Migrate          string                        `json:"migrate,omitempty"`
 	DatabaseRole     string                        `json:"database_role"`
@@ -200,6 +202,13 @@ type Admin struct {
 type MCP struct {
 	Path      string   `json:"path"`
 	ReadTools []string `json:"read_tools,omitempty"`
+}
+
+// Native names where a phone or desktop app of the app's own gets its sign-in back: each
+// redirect URI is a universal or app link (https), a loopback address (http://127.0.0.1/…) or a
+// private-use scheme named for a reverse domain (com.example.jobs:/signed-in).
+type Native struct {
+	RedirectURIs []string `json:"redirect_uris"`
 }
 
 type Health struct {
@@ -803,6 +812,24 @@ func checkMCP(m Manifest) Problems {
 	return nil
 }
 
+func checkNative(m Manifest) Problems {
+	if m.Native == nil {
+		return nil
+	}
+	uris := m.Native.RedirectURIs
+	if len(uris) == 0 || len(uris) > nativeauth.MaxRedirectURIs {
+		return Problems{{Path: "/native/redirect_uris", Message: "name one to ten redirect URIs", Code: "MANIFEST_INVALID"}}
+	}
+	return slices.Collect(func(yield func(Problem) bool) {
+		for i, u := range uris {
+			if !nativeauth.ValidRedirectURI(u) && !yield(Problem{Path: fmt.Sprintf("/native/redirect_uris/%d", i), Code: "MANIFEST_INVALID",
+				Message: u + " must be https (a universal or app link), http on 127.0.0.1 or [::1], or a scheme named for a reverse domain such as com.example.jobs:/signed-in, with no fragment"}) {
+				return
+			}
+		}
+	})
+}
+
 func checkWorkers(m Manifest) Problems {
 	var ps Problems
 	add := func(path, msg string) { ps = append(ps, Problem{Path: path, Message: msg, Code: "MANIFEST_INVALID"}) }
@@ -831,7 +858,7 @@ func checkRules(m Manifest) Problems {
 }
 
 var manifestRules = []func(Manifest) Problems{
-	checkChallengeRoutes, checkDeviceHeader, checkSecretNames, checkAppRoutes, checkAdmin, checkSignIn, checkMCP, checkKV, checkExtensions,
+	checkChallengeRoutes, checkDeviceHeader, checkSecretNames, checkAppRoutes, checkAdmin, checkSignIn, checkMCP, checkNative, checkKV, checkExtensions,
 	checkWorkers, checkManaged, checkBuildSecretNames, checkEnvNames, checkFunctions, checkRestricted,
 	checkWebhooks, checkConnections, checkInbox, checkCallers, checkRedirects, checkFlags,
 }

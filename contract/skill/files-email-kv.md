@@ -268,6 +268,20 @@ routing in place without a reload), add your `notificationclick` listener before
 `importScripts` line and call `event.stopImmediatePropagation()` in it. Under `whisk dev` notifications are kept, not sent: `GET …/push/sent` lists
 them.
 
+An iPhone, iPad, Mac or Android app built with Xcode, Android Studio, React Native or Flutter
+takes the same sends. Whisk posts to Apple's push service (APNs) and Firebase Cloud Messaging
+with the business's own keys: declare `APNS_KEY` (the .p8 key's text), `APNS_KEY_ID` and
+`APNS_TEAM_ID` from the Apple Developer account, or `FCM_SERVICE_ACCOUNT` (the Firebase service
+account's JSON key), under `secrets`, and give the owner the secrets link to set them. The app
+gets its device token from the system and posts it to a route of yours, which calls `POST
+…/push/devices` with `{user, apns: {token, topic, environment}, label}` (the token as hex, the
+bundle id as `topic`, `environment` `sandbox` for a build Xcode installed and `production`
+otherwise) or `{user, fcm: {token}, label}`. Register on every launch, since tokens change. Until
+the keys are set it answers `PUSH_KEYS_MISSING`. The device shows `title` and `body`; a tap hands
+the app `url`, `data` and `send`, under `userInfo["whisk"]` on Apple and as the message's data
+(`url`, `data` as JSON, `whisk_send`) on Android. Remove one with `?endpoint=apns:<token>` or
+`fcm:<token>`. Sign the person in with the phone and desktop flow in identity.md.
+
 **PDFs** (invoices, statements, reports). Typeset them with Typst, one static binary and no
 browser: download one exact release in a build stage and copy the binary into the final image,
 so an upgrade never changes a document. Not headless Chrome (`puppeteer`, `playwright`), which

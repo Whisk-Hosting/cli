@@ -11,9 +11,23 @@ type PushSubscription struct {
 }
 
 type AddPushDeviceRequest struct {
-	User         string           `json:"user"`
+	User string `json:"user"`
+	// Subscription is a browser's; APNs an iPhone, iPad or Mac app's; FCM an Android app's. A
+	// request names exactly one.
 	Subscription PushSubscription `json:"subscription"`
+	APNs         *APNsDevice      `json:"apns,omitempty"`
+	FCM          *FCMDevice       `json:"fcm,omitempty"`
 	Label        string           `json:"label,omitempty"`
+}
+
+type APNsDevice struct {
+	Token       string `json:"token"`
+	Topic       string `json:"topic"`
+	Environment string `json:"environment,omitempty"`
+}
+
+type FCMDevice struct {
+	Token string `json:"token"`
 }
 
 type PushDevice struct {
@@ -74,5 +88,5 @@ type PushSend struct {
 	Deliveries []PushDelivery `json:"deliveries"`
 }
 
-var _ = more.addWire(PushSubscription{}, AddPushDeviceRequest{}, PushDevice{}, PushDeviceQuery{}, PushDevicesRemoved{},
+var _ = more.addWire(PushSubscription{}, APNsDevice{}, FCMDevice{}, AddPushDeviceRequest{}, PushDevice{}, PushDeviceQuery{}, PushDevicesRemoved{},
 	PushDeviceRemoveQuery{}, SendPushRequest{}, PushSent{}, PushDelivery{}, PushSend{})

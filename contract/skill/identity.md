@@ -1,6 +1,6 @@
 # Whisk skill §4: Identity in full
 
-The rest of §4 of the Whisk skill (https://skill.whisk.run/), which an agent reads first. Read it when the app signs in its own customers, is a Promoted app, has public pages, serves MCP, or uses feature flags or roles.
+The rest of §4 of the Whisk skill (https://skill.whisk.run/), which an agent reads first. Read it when the app signs in its own customers, is the backend of a phone or desktop app, is a Promoted app, has public pages, serves MCP, or uses feature flags or roles.
 
 **Using an app as your person.** To change what lives in a deployed app (its pages, records,
 settings), call the app's own API rather than writing to its database:
@@ -175,6 +175,55 @@ that person may, and records changes as theirs, made by it. Give every tool `ann
 read may call those and no other, and any tool not listed counts as a change. Keep the server
 stateless (answer each request on its own, ignore `Mcp-Session-Id`), because the app can sleep
 and restart between requests.
+
+**Phone and desktop apps.** An app on Whisk is the backend for the business's own iPhone,
+Android, Mac, Windows or Linux app, with no backend of its own and no sign-in code: the edge signs
+people in for it with OAuth 2.1 and PKCE, as native apps do everywhere (RFC 8252), and the app's
+routes answer the phone exactly as they answer a page, with the same `X-Whisk-*` headers. Its
+customers sign in when the app has `customer_identity: app` or `org`; otherwise the business's
+team does. Name where the sign-in may go back to:
+
+```yaml
+native:
+  redirect_uris:
+    - com.example.jobs:/signed-in               # a scheme named for a domain you own
+    - https://jobs.example.com/app/signed-in    # a universal link or app link
+    - http://127.0.0.1/signed-in                # a desktop app listening on any port
+```
+
+Then use the platform's OAuth library rather than writing the flow: AppAuth (iOS and Android),
+`expo-auth-session`, `flutter_appauth`, or `oauth4webapi` in Electron or Tauri. The issuer is
+`https://<app address>/.whisk/oauth`, and the library finds every endpoint in its metadata.
+`client_id` is any name you give the app, PKCE is `S256`, and there is no client secret. Open the sign-in in the system browser
+(`ASWebAuthenticationSession`, Custom Tabs, or the default browser with a loopback redirect on a
+desktop), never in a web view: the person's passkeys and saved sign-in are there.
+
+1. `GET /.whisk/oauth/authorize?response_type=code&client_id=jobs&redirect_uri=…&code_challenge=…&code_challenge_method=S256&state=…`
+   signs the person in and sends them to `redirect_uri` with `code`, `state` and `iss`.
+2. `POST /.whisk/oauth/token` with `grant_type=authorization_code`, `code`, `redirect_uri` and
+   `code_verifier` answers `{access_token, token_type: "Bearer", expires_in, refresh_token}`. The
+   access token lasts an hour. Keep the refresh token in the Keychain or Keystore.
+3. Send `Authorization: Bearer <access_token>` to any route of the app. The edge takes it off and
+   sets the person's headers, so the app's code is the same for its pages and its apps. A route
+   only signed-in people may open answers 401 with no token.
+4. A 401 means refresh: `POST /.whisk/oauth/token` with `grant_type=refresh_token`. An
+   expired token gets `NATIVE_TOKEN_INVALID` on any route, public ones too. Each refresh answers
+   a new refresh token that replaces the one sent, so keep the new one and refresh once at a time. An `invalid_grant`
+   means the person signed out everywhere or was removed: sign them in again.
+5. To sign out, `POST /.whisk/oauth/revoke` with `token=<refresh_token>`.
+
+The app needs no CORS for its phone or desktop app. A web view app (Capacitor, Tauri, Electron
+loading its own files) signs in the same way and sends the bearer: its pages are another site to
+the app's address, so cookies never reach it. For universal links and app links, serve
+`/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from the app as JSON
+and list them under `routes.public`. An installed app keeps calling the routes of the version it
+shipped with for months, so change them only by adding: a new field, a new route or a `/v2`
+path, never a renamed or removed one while old versions are in use. Have the app send its version
+in a header of your own, and answer one too old with 426 and a message telling the person to
+update. When the app also calls public routes with no one signed in, name its install header
+under `routes.device_header` (§4) so each install has its own allowance. A sleeping app takes a
+few seconds to answer its first request, so give the app's requests a 60 second timeout and show
+that it is loading. Push notifications to the phone are in §9.
 
 ### Feature flags
 

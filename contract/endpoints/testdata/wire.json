@@ -48,6 +48,24 @@
       ],
       "type": "object"
     },
+    "apitypes.APNsDevice": {
+      "properties": {
+        "environment": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "topic"
+      ],
+      "type": "object"
+    },
     "apitypes.Access": {
       "properties": {
         "app_id": {
@@ -178,6 +196,12 @@
     },
     "apitypes.AddPushDeviceRequest": {
       "properties": {
+        "apns": {
+          "$ref": "#/$defs/apitypes.APNsDevice"
+        },
+        "fcm": {
+          "$ref": "#/$defs/apitypes.FCMDevice"
+        },
         "label": {
           "type": "string"
         },
@@ -6111,6 +6135,17 @@
         "org_id",
         "revoked_at",
         "scopes"
+      ],
+      "type": "object"
+    },
+    "apitypes.FCMDevice": {
+      "properties": {
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
       ],
       "type": "object"
     },

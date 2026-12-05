@@ -118,6 +118,22 @@
         }
       }
     },
+    "native": {
+      "description": "The app's own phone and desktop apps. The edge signs people in for them with OAuth and PKCE at /.whisk/oauth/authorize, and takes the access token as a bearer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["redirect_uris"],
+      "properties": {
+        "redirect_uris": {
+          "description": "Where the sign-in goes back to: a universal or app link (https), a loopback address (http://127.0.0.1/callback, any port) or a scheme named for a reverse domain (com.example.jobs:/signed-in).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    },
     "health": {
       "type": "object",
       "additionalProperties": false,

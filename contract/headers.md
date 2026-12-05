@@ -49,6 +49,15 @@ and the request arrives exactly like an agent token's, named by the login. Anyon
 is refused. A refusal is the standard error body (`TOKEN_SCOPE`, `TOKEN_SIGNATURE`,
 `AGENT_CATEGORY`, `AGENT_PAUSED`, `TOKEN_EXPIRED`, `TOKEN_REVOKED`, `FORBIDDEN_ROLE`) and never
 reaches the app.
+Phone and desktop apps: an app signs the people of its own phone and desktop apps in at
+`/.whisk/oauth/authorize` and `/.whisk/oauth/token` (OAuth 2.1 with PKCE; `contract/nativeauth`),
+sending them back only to a redirect URI its manifest names in `native.redirect_uris`, and they
+send `Authorization: Bearer whsk_app_…`. The edge checks it and removes it, with the request's
+`Sec-Fetch-*` headers, then sets the person's headers exactly as for a page they opened,
+`X-Whisk-Session-Id` naming the app's own sign-in. A token that has expired or is for another
+address is refused on every route, public ones included, with 401 `NATIVE_TOKEN_INVALID` and
+`WWW-Authenticate: Bearer error="invalid_token"`, and never reaches the app. A token whose sign-in
+has ended is no sign-in: 401 `AUTH_REQUIRED` on a private route, anonymous on a public one.
 Any other `Authorization` header reaches the app unchanged.
 
 Chat assistants: an app that names its MCP server in the manifest (`mcp.path`) can be added to
@@ -125,6 +134,7 @@ These paths are reserved on every app hostname and never reach the app:
 | `/.whisk/img/<id>?w=&h=&fit=&format=` | An uploaded image in the size and format asked for. `X-Whisk-Image` says how: `kept` (made before, which includes the sizes the app's pages usually ask for, drawn once the upload passes its scan), `drawn` (made for this request) or `nearest` (the image has as many sizes as it may keep, so the nearest one answered). |
 | `/.whisk/bar.js` | The Whisk bar's script. |
 | `/.whisk/apps` | `{"apps":[{"name","product","url","current"}]}`: the business's copies of Whisk's products that the person signed in on this address may open, for a switcher between them. Anyone not signed in, and a customer, gets an empty list. |
+| `/.whisk/oauth/authorize`, `/.whisk/oauth/token`, `/.whisk/oauth/revoke`, `/.well-known/oauth-authorization-server/.whisk/oauth` | The sign-in of the app's phone and desktop apps: authorization, token and revocation endpoints and their RFC 8414 metadata, with `https://<app address>/.whisk/oauth` as issuer. |
 | `/.well-known/oauth-protected-resource`, and the same followed by `mcp.path` | The MCP server's OAuth metadata (RFC 9728), when the manifest names `mcp.path`; otherwise the app's own. |
 | either, with `exp`, `kid` and `sig` | A private upload for someone without a Whisk sign-in, through a link the app's server signed with `POST …/uploads/links` (CONTRACT.md §8). |
 

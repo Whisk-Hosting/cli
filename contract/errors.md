@@ -47,6 +47,37 @@ meant for everyone.
 {"error":{"code":"AUTH_REQUIRED","message":"This route requires a signed-in user.","fix":"Navigate to /.whisk/login?return=/reports to sign in, or add the route to routes.public in whisk.yaml if it is meant for everyone.","docs":"https://skill.whisk.run/errors/AUTH_REQUIRED","details":{"route":"/reports","audience":"anonymous"}}}
 ```
 
+## NATIVE_TOKEN_INVALID
+
+Status: 401 · Surface: edge
+
+When: a request to an app carried a phone or desktop app's access token (`Authorization: Bearer
+whsk_app_…`) that has expired or is not for this address. It is answered on every route, public
+ones included, with `WWW-Authenticate: Bearer error="invalid_token"`.
+
+Fix: POST the refresh token to `/.whisk/oauth/token` with `grant_type=refresh_token` for a new
+access token; when that answers `invalid_grant`, sign the person in again at
+`/.whisk/oauth/authorize`.
+
+```json
+{"error":{"code":"NATIVE_TOKEN_INVALID","message":"The access token has expired.","fix":"POST the refresh token to /.whisk/oauth/token with grant_type=refresh_token for a new one; when that is refused too, sign the person in again at /.whisk/oauth/authorize.","docs":"https://skill.whisk.run/errors/NATIVE_TOKEN_INVALID"}}
+```
+
+## NATIVE_REDIRECT_UNKNOWN
+
+Status: 400 · Surface: edge
+
+When: a phone or desktop app's sign-in at `/.whisk/oauth/authorize` named a `redirect_uri` the
+app's whisk.yaml does not list under `native.redirect_uris`. The page says so and never sends the
+browser there.
+
+Fix: List the redirect URI under `native.redirect_uris` in whisk.yaml and deploy, or send the one
+already listed.
+
+```json
+{"error":{"code":"NATIVE_REDIRECT_UNKNOWN","message":"This sign-in asks to go back somewhere the app does not name.","fix":"List the redirect URI under native.redirect_uris in whisk.yaml and deploy, or send the one already listed.","docs":"https://skill.whisk.run/errors/NATIVE_REDIRECT_UNKNOWN","details":{"redirect_uri":"com.example.jobs:/signed-in"}}}
+```
+
 ## TOKEN_EXPIRED
 
 Status: 401 · Surface: api, git
@@ -3078,14 +3109,35 @@ Status: 400 · Surface: api
 
 When: `POST …/push/devices` carries a subscription Whisk cannot send to: its endpoint is not an
 https address on a browser's push service (Google, Mozilla, Apple, Microsoft), or its `p256dh`
-key or `auth` secret is missing or malformed.
+key or `auth` secret is missing or malformed. For a phone or desktop app's device: an `apns`
+token that is not hex, a `topic` that is not a bundle id, an `environment` other than
+`production` or `sandbox`, an `fcm` token that is not one, or more than one device in a request.
 
 Fix: Send the subscription `PushManager.subscribe` answered, as its `toJSON()` gives it:
 `{endpoint, keys: {p256dh, auth}}`. `Whisk.push.enable()` from `/.whisk/push.js` gives it in that
-shape.
+shape. An Apple app sends `{apns: {token, topic, environment}}` with the device token as hex; an
+Android app sends `{fcm: {token}}` with the registration token as Firebase gave it.
 
 ```json
 {"error":{"code":"PUSH_SUBSCRIPTION_INVALID","message":"The subscription's endpoint is not a browser push service.","fix":"Send the subscription PushManager.subscribe answered, as its toJSON() gives it: {endpoint, keys: {p256dh, auth}}.","docs":"https://skill.whisk.run/errors/PUSH_SUBSCRIPTION_INVALID"}}
+```
+
+## PUSH_KEYS_MISSING
+
+Status: 409 · Surface: api
+
+When: `POST …/push/devices` names an Apple or Android app's device, and the app has not set the
+keys Whisk signs that service's notifications with: `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID`
+for Apple's push service, `FCM_SERVICE_ACCOUNT` for Firebase Cloud Messaging. A send to a device
+whose keys were removed later ends `refused` with the same words.
+
+Fix: Declare the names in `details.names` under `secrets` in whisk.yaml, deploy, and ask an owner
+to set them on the app's secrets page: the .p8 key's text, its key id and the team id from the
+Apple Developer account, or the Firebase service account's JSON key. Then register the device
+again.
+
+```json
+{"error":{"code":"PUSH_KEYS_MISSING","message":"The app has no key for Apple's push service, so its notifications cannot be sent to this device.","fix":"Declare APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID under secrets in whisk.yaml, deploy, and ask an owner to set them on the app's secrets page; then register the device again.","docs":"https://skill.whisk.run/errors/PUSH_KEYS_MISSING","details":{"service":"apns","names":["APNS_KEY","APNS_KEY_ID","APNS_TEAM_ID"]}}}
 ```
 
 ## PUSH_TOO_LARGE

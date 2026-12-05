@@ -39,7 +39,7 @@ needs what it covers:
 | File | Read it when the app |
 |---|---|
 | `live.md` | needs its own domain, redirects, the CDN, analytics or package scanning, or is live and needs looking after |
-| `identity.md` | signs in its own customers, is a Promoted app, has public pages, serves MCP, or uses feature flags or roles |
+| `identity.md` | signs in its own customers, is the backend of a phone or desktop app, is a Promoted app, has public pages, serves MCP, or uses feature flags or roles |
 | `database.md` | keeps one customer's rows from another's, guards its schema, undoes a mistake or brings an existing database |
 | `jobs.md` | needs approvals, workflow graphs, cron schedules, engine features or idempotency |
 | `connections.md` | receives email, calls another app of the business, reaches the internet, or uses an outside service or an AI model |
