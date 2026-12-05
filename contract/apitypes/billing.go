@@ -143,8 +143,8 @@ type Billing struct {
 	// Licences is the monthly licences of the business's copies of priced demos that have not
 	// ended (CONTROL-PLANE.md §6.1 Demos, "A price").
 	Licences []BillingLicence `json:"licences"`
-	// Referrals is the business's referral link and where its referrals stand; absent for a
-	// business that takes no part in referrals (CONTROL-PLANE.md §6.15 "Referrals").
+	// Referrals is never sent: the referral offer has ended (CONTROL-PLANE.md §6.15
+	// "Referrals"). It stays on the wire while a released page still names it (wire-kept).
 	Referrals *BillingReferrals `json:"referrals,omitempty"`
 }
 
