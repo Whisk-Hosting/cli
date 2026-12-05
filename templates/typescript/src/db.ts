@@ -16,7 +16,6 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Caller = { audience: Identity["audience"] | "system"; userId?: string };
 
 // The two settings the row-level security policies read (drizzle/0001_row_level_security.sql).
-// Pure.
 export const callerSettings = (c: Caller) => ({ audience: c.audience, userId: c.userId ?? "" });
 
 // dbFor runs fn in one short transaction that first tells Postgres who is asking, so a table

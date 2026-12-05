@@ -75,7 +75,7 @@ func callerOf(id Identity) Caller { return Caller{Audience: id.Audience, UserID:
 var systemCaller = Caller{Audience: "system"}
 
 // callerSettings are the two settings the row-level security policies read
-// (migrations/00003_row_level_security.sql). A caller with no audience is anonymous. Pure.
+// (migrations/00003_row_level_security.sql). A caller with no audience is anonymous.
 func callerSettings(c Caller) (audience, userID string) {
 	if c.Audience == "" {
 		return "anonymous", c.UserID

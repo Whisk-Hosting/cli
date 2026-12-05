@@ -73,7 +73,7 @@ func storeRoute(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, 200, out)
 }
 
-// storeOutcome names what the store answered. Pure.
+// storeOutcome names what the store answered.
 func storeOutcome(err error) string {
 	if err == nil {
 		return "ok"

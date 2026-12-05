@@ -26,7 +26,7 @@ var connectionMethods = map[string]bool{"GET": true, "HEAD": true, "POST": true,
 
 // connectionTarget is the address one call to a connection goes to: the connection's own
 // WHISK_CONNECTION_<NAME>_URL with the path below it, kept exactly as given (still escaped),
-// so a path the broker must refuse reaches it unchanged. Pure.
+// so a path the broker must refuse reaches it unchanged.
 func connectionTarget(lookup func(string) string, name, path string) (string, error) {
 	if !connectionName.MatchString(name) {
 		return "", errors.New("name is a connection name, such as erp")
@@ -42,7 +42,7 @@ func connectionTarget(lookup func(string) string, name, path string) (string, er
 }
 
 // envPresence reports, for each valid name in a comma-separated list, whether the variable is
-// set in the process; never its value. Pure.
+// set in the process; never its value.
 func envPresence(names string, lookup func(string) (string, bool)) (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, n := range strings.Split(names, ",") {

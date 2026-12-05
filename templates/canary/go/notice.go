@@ -20,7 +20,7 @@ import (
 const noticeURL = "http://connect.internal.whisk:8443/.whisk/notify"
 
 // noticeBody is the JSON a notice posts, from the diagnostic's query: code and occurrence as
-// given, and detail when there is one. Pure.
+// given, and detail when there is one.
 func noticeBody(code, occurrence, detail string) []byte {
 	in := map[string]string{"code": code, "occurrence": occurrence}
 	if detail != "" {
