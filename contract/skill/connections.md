@@ -74,17 +74,9 @@ route that sends an event to the other app's own queue and answers `202` at once
 **Routes only apps may call.** List them under `routes:` as `apps: ["/internal/**"]`. The edge
 refuses everyone but another app's service call there, signed-in people included.
 
-**Apps Whisk runs for the business.** Some apps in a business are managed apps: Whisk supplies
-their code and keeps them up to date (`whisk apps` marks them `managed`; the ERP link is one). You
-cannot push to, clone or deploy one (`APP_MANAGED`). Add one with `whisk managed add <product>
---link <role>=<app>`, change what it lets you set with `whisk managed set <app> NAME=value`, and
-pause or resume it with `whisk pause` and `whisk resume`. A copy linked to your app can call it,
-and your app finds the copy's id in `WHISK_LINKED_<PRODUCT>` (for the ERP link,
-`WHISK_LINKED_ERP_LINK`) after its next start; a product whose copies differ by a setting (the ERP
-link's `MARKET`, one per market) may have several on one app, listed there as `id,au=id`. When a copy reports something only a person can fix
-(for the ERP link, signing in to the ERP again), Whisk emails the business's owners once. The
-`managed:` block (`product:`, `name:`, `settings:`, `links:`, `link_key:`, `variants:`, `notify:`) only means
-something in Whisk's own source apps; elsewhere it is ignored.
+**Whisk's own source apps.** The `managed:` block (`product:`, `name:`) only means something in
+Whisk's own source apps; elsewhere it is ignored. A product takes none of `settings:`, `links:`,
+`link_key:`, `variants:` or `notify:`.
 
 **Reaching the internet.** By default (`egress: open`) an app calls any public internet address
 itself, on any port but the mail ports (25, 465, 587: send mail with `email: true`), over IPv4.
@@ -132,7 +124,7 @@ address), `request.host`, `request.path` (escaped, without the query), `request.
 query string exactly as sent, without `?`, and empty when there is none) and `request.body`;
 `time.unix`, `time.unix_ms`, `time.rfc3339`, `time.http`, `time.amz` and `time.date`; `nonce`
 and `uuid` (fixed for one call, so a header and the signature over it agree); `token` (with a
-token step or a sign-in); `vendor.client_id` and `vendor.client_secret`. Functions:
+token step or a sign-in). Functions:
 `hmac_sha1`, `hmac_sha256`, `hmac_sha512` (key, message); `sha1`, `sha256`, `sha512`; `base64`,
 `base64url` (no padding), `hex`, `base64_decode`, `hex_decode`; `urlencode`, `upper`, `lower`,
 `trim`, `sort_query` (pairs ordered by name, encoding kept); `concat`; `basic(user, password)`;

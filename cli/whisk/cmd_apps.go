@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"time"
 
@@ -315,16 +314,12 @@ func appsCmd(s *session) *cobra.Command {
 			if err != nil {
 				return wrap(err)
 			}
-			var linked []api.App
-			if !s.printer.JSON && a.Managed != nil && len(a.Managed.Links) > 0 {
-				linked, _ = api.All(s.ctx, client, endpoints.ListApps, org)
-			}
 			s.printer.Result(map[string]any{"org": org, "app": a}, func(w io.Writer) {
 				fmt.Fprintf(w, "%s/%s  %s  %s\n  https://%s\n  git %s\n  created %s\n", org, a.Slug, a.Status, a.Region, a.Hostname, a.GitURL, a.CreatedAt.Local().Format("2006-01-02 15:04"))
 				for _, line := range memoryLines(a.Memory, time.Now()) {
 					fmt.Fprintln(w, "  "+line)
 				}
-				for _, line := range slices.Concat(managedLines(a, linked), forkLines(a)) {
+				for _, line := range forkLines(a) {
 					fmt.Fprintln(w, "  "+line)
 				}
 			})

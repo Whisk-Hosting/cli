@@ -542,7 +542,7 @@ a plan with Promoted apps, making the app a Promoted app also includes it.
 Status: 402 · Surface: api
 
 When: giving an app Boost or making it a Promoted app, which is charged at once for the days to
-the business's next billing day, making a copy of a priced product, a fork or a managed copy,
+the business's next billing day, making a copy of a priced product,
 whose first month is free for the business's first copy and charged at once for any later one
 (`details.product`), or adding an entity to a copy priced per entity, which is charged at once for
 the rest of the month paid for, found no card to charge (`details.reason: none`), or the card was declined
@@ -627,37 +627,6 @@ lines starting `cms:`.
 {"error":{"code":"CMS_UNAVAILABLE","message":"The site editor is starting.","fix":"Try again in a few seconds.","docs":"https://skill.whisk.run/errors/CMS_UNAVAILABLE"}}
 ```
 
-## APP_MANAGED
-
-Status: 409 · Surface: api, git, cli
-
-When: someone asked to change the code of a managed app, an app Whisk supplies and keeps up to
-date in the business: a push or clone of its repository, a deploy, a
-GitHub link, opening its database, making it a Promoted app or giving it a domain.
-`details.product` names the product.
-
-Fix: Leave the app's code to Whisk. Change what it lets you set with `whisk managed set <app>
-NAME=value` or on its page in the dashboard, pause it with `whisk pause <app>`, or delete it.
-
-```json
-{"error":{"code":"APP_MANAGED","message":"erp-link is the ERP link, which Whisk runs for Acme, so its code cannot be pushed or deployed.","fix":"Change its settings with whisk managed set erp-link NAME=value or at https://whisk.run/o/acme/apps/erp-link, pause it with whisk pause erp-link, or delete it.","docs":"https://skill.whisk.run/errors/APP_MANAGED","details":{"app":"erp-link","product":"erp-link"}}}
-```
-
-## APP_PAUSED
-
-Status: 503 · Surface: edge, api
-
-When: a request reached a managed app a person paused. The edge answers
-its public hostnames with the plain paused page, and the app itself answers its other routes
-with this code while `WHISK_PAUSED` is set. The platform's notify route answers a paused
-copy's notice with it too: a paused copy tells nobody.
-
-Fix: Resume it with `whisk resume <app>` or on its page in the dashboard.
-
-```json
-{"error":{"code":"APP_PAUSED","message":"erp-link is paused.","fix":"Resume it with whisk resume erp-link or at https://whisk.run/o/acme/apps/erp-link.","docs":"https://skill.whisk.run/errors/APP_PAUSED","details":{"app":"erp-link","paused_at":"2026-10-10T01:00:00Z"}}}
-```
-
 ## APP_UNPAID
 
 Status: 402 · Surface: api
@@ -698,23 +667,6 @@ Fix: Try again later; nothing in the business needs to change.
 
 ```json
 {"error":{"code":"MANAGED_NO_RELEASE","message":"The ERP link has no release ready yet.","fix":"Try again later.","docs":"https://skill.whisk.run/errors/MANAGED_NO_RELEASE","details":{"product":"erp-link"}}}
-```
-
-## MANAGED_LINK_TAKEN
-
-Status: 409 · Surface: api
-
-When: a business asked to add a product, or to link a copy, to an app that already has a copy of
-that product linked to it. For a product with a `link_key`, an app may have a
-copy for each value of that setting, so it is a copy with the same value (or, unset, another
-copy with it unset), named in `details.setting` and `details.value`; changing a copy's value to
-one taken answers it too. `details.copy` names the copy that has it.
-
-Fix: Use the copy that is already linked, give this copy another value of the link key, or
-delete the other copy first.
-
-```json
-{"error":{"code":"MANAGED_LINK_TAKEN","message":"shop already has the ERP link for MARKET au, erp-link-2.","fix":"Set another MARKET on this copy, use erp-link-2, or delete it at https://whisk.run/o/acme/apps/erp-link-2 first.","docs":"https://skill.whisk.run/errors/MANAGED_LINK_TAKEN","details":{"product":"erp-link","app":"shop","copy":"erp-link-2","setting":"MARKET","value":"au"}}}
 ```
 
 ## MANAGED_SOURCE_IN_USE
@@ -819,68 +771,6 @@ deploy, and suggest the change again.
 
 ```json
 {"error":{"code":"SUGGESTION_HOLDS_DETAILS","message":"tell-the-warehouse cannot be suggested to Whisk: 2 of the lines it would send hold something of the business's own.","fix":"Take each one out of the change's files, reading it from a setting or a secret instead, deploy, and suggest the change again.","docs":"https://skill.whisk.run/errors/SUGGESTION_HOLDS_DETAILS","details":{"change":"tell-the-warehouse","found":[{"file":"custom/server/warehouse.ts","line":4,"what":"the value of the secret WAREHOUSE_KEY"},{"file":"custom/server/warehouse.ts","line":9,"what":"an email address"}]}}}
-```
-
-## NOTIFY_NOT_MANAGED
-
-Status: 403 · Surface: container
-
-When: an app called the platform's notify route, `POST
-http://connect.internal.whisk:8443/.whisk/notify`, and it is not the
-production of a managed app's copy. Only a copy tells its business's owners through it; a
-product's source app, an ordinary app and a preview are refused.
-
-Fix: Treat the notice as not sent and carry on; an ordinary app emails its own people through
-the email send API instead.
-
-```json
-{"error":{"code":"NOTIFY_NOT_MANAGED","message":"erp-link is not a copy of a managed product, so it cannot tell the business's owners through Whisk.","fix":"Treat the notice as not sent and carry on.","docs":"https://skill.whisk.run/errors/NOTIFY_NOT_MANAGED","details":{"app":"erp-link"}}}
-```
-
-## NOTIFY_NOT_DECLARED
-
-Status: 403 · Surface: container
-
-When: a managed app's copy sent a notice whose code the release it runs does not declare in
-`managed.notify`. `details.declared` lists the codes it may send.
-
-Fix: Send only a code the product's `whisk.yaml` declares under `managed.notify`, or declare the
-code there and release the product again.
-
-```json
-{"error":{"code":"NOTIFY_NOT_DECLARED","message":"The ERP link's release declares no notice LINK_ERP_DOWN.","fix":"Send one of the declared codes, or declare LINK_ERP_DOWN under managed.notify and release the product again.","docs":"https://skill.whisk.run/errors/NOTIFY_NOT_DECLARED","details":{"code":"LINK_ERP_DOWN","declared":["LINK_ERP_RECONNECT","LINK_PRICES_UNREADABLE"]}}}
-```
-
-## NOTIFY_INVALID
-
-Status: 400 · Surface: container
-
-When: a notice sent to the platform's notify route is not `POST` with a JSON body of at most
-4 KiB, `{code, occurrence, detail?}`: `code` in the error-code shape, `occurrence` 1 to 100
-letters, digits and `. _ : / -`, and `detail` at most 1000 characters of plain text. `details.field` names the part that is wrong.
-
-Fix: Send the notice in that shape; the occurrence is the app's own key for one occurrence,
-such as the day it began.
-
-```json
-{"error":{"code":"NOTIFY_INVALID","message":"A notice's occurrence is 1 to 100 letters, digits and . _ : / -.","fix":"Send {code, occurrence, detail?} with an occurrence such as erp:2026-10-10.","docs":"https://skill.whisk.run/errors/NOTIFY_INVALID","details":{"field":"occurrence"}}}
-```
-
-## NOTIFY_LIMIT
-
-Status: 429 · Surface: container
-
-When: a managed app's copy has already told its owners about 10 different occurrences this UTC
-day, the most the platform sends for one copy in a day, so a fault in the product cannot fill
-an owner's inbox. A notice it already sent still answers 202 as a
-duplicate. `details.retry_after` is the seconds until the next UTC day, also sent as
-`Retry-After`.
-
-Fix: Treat the notice as not sent; the copy's own status still shows it. Send it again after
-the time given if it still holds.
-
-```json
-{"error":{"code":"NOTIFY_LIMIT","message":"erp-link has told its owners about 10 occurrences today, the most in a day.","fix":"Send it again after midnight UTC if it still holds.","docs":"https://skill.whisk.run/errors/NOTIFY_LIMIT","details":{"app":"erp-link","limit":10,"retry_after":3600}}}
 ```
 
 ## DEMO_NOT_FOUND
@@ -1370,35 +1260,6 @@ Fix: Send a JSON body with a placeholder (any value) at every pointer under the 
 
 ```json
 {"error":{"code":"CONNECTION_BODY_UNPLACEABLE","message":"The broker will not send this call: the body has no value at /params/args/2 for the broker to replace.","fix":"Send a JSON body with a placeholder at every pointer under the connection's auth.body; the broker replaces it.","docs":"https://skill.whisk.run/errors/CONNECTION_BODY_UNPLACEABLE","details":{"connection":"odoo"}}}
-```
-
-## CONNECTION_VENDOR_APP_REFUSED
-
-Status: 403 · Surface: deploy, container, api, dashboard
-
-When: the connection's recipe names one of Whisk's own developer apps (`auth.vendor_app`), and
-the app is not one Whisk manages. Only a managed app may sign in as Whisk, since any other app's
-code could spend Whisk's identity and limits. A deploy declaring it fails at once, and granting
-it and every call it makes are refused. Nothing was sent.
-
-Fix: Remove `auth.vendor_app` and name the business's own credentials as secrets, or use the
-managed app Whisk offers for this system (the ERP link).
-
-```json
-{"error":{"code":"CONNECTION_VENDOR_APP_REFUSED","message":"Only an app Whisk manages may sign in as Whisk's xero app.","fix":"Remove auth.vendor_app from the connection erp and use the business's own credentials, or add Whisk's ERP link.","docs":"https://skill.whisk.run/errors/CONNECTION_VENDOR_APP_REFUSED","details":{"connection":"erp","vendor_app":"xero"}}}
-```
-
-## CONNECTION_VENDOR_APP_UNSET
-
-Status: 503 · Surface: container
-
-When: the connection's recipe names one of Whisk's own developer apps (`auth.vendor_app`) that
-the platform's team has not set up on this platform. Nothing was sent.
-
-Fix: Retry later, once the platform's team has set the vendor app up.
-
-```json
-{"error":{"code":"CONNECTION_VENDOR_APP_UNSET","message":"Whisk's myob app is not set up on this platform yet.","fix":"Retry later, once the myob app is set up on this platform.","docs":"https://skill.whisk.run/errors/CONNECTION_VENDOR_APP_UNSET","details":{"connection":"erp","vendor_app":"myob"}}}
 ```
 
 ## CONNECTION_BUSY

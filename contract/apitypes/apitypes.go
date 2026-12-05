@@ -85,7 +85,6 @@ type App struct {
 	Problem            *AppProblem      `json:"problem,omitempty"`
 	Promoted           *AppPromoted     `json:"promoted,omitempty"`
 	Boosted            *AppBoosted      `json:"boosted,omitempty"`
-	Managed            *AppManaged      `json:"managed,omitempty"`
 	Fork               *AppFork         `json:"fork,omitempty"`
 	PausedAt           *time.Time       `json:"paused_at,omitempty"`
 	NeedsUpgrade       *AppNeedsUpgrade `json:"needs_upgrade,omitempty"`

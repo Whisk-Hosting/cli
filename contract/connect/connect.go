@@ -40,12 +40,11 @@ type Connection struct {
 }
 
 type Auth struct {
-	VendorApp string            `json:"vendor_app,omitempty"`
-	Headers   map[string]string `json:"headers,omitempty"`
-	Query     map[string]string `json:"query,omitempty"`
-	Body      map[string]string `json:"body,omitempty"`
-	Token     *TokenStep        `json:"token,omitempty"`
-	SignIn    *SignIn           `json:"sign_in,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
+	Query   map[string]string `json:"query,omitempty"`
+	Body    map[string]string `json:"body,omitempty"`
+	Token   *TokenStep        `json:"token,omitempty"`
+	SignIn  *SignIn           `json:"sign_in,omitempty"`
 }
 
 func (a Auth) HasToken() bool { return a.Token != nil || a.SignIn != nil }
@@ -99,8 +98,6 @@ const (
 	MaxBodyMatches      = 4
 	MaxBodyMatch        = 200
 )
-
-var VendorAppName = regexp.MustCompile(`^[a-z][a-z0-9-]{1,39}$`)
 
 var pinForm = regexp.MustCompile(`^sha256/[A-Za-z0-9+/]{43}=$`)
 
@@ -165,20 +162,14 @@ func Check(c Connection) ([]Problem, []string) {
 		add("/pin", "sha256/ and the base64 SHA-256 of the certificate's public key, on an https address")
 	}
 	var secrets []string
-	if c.Auth.VendorApp != "" && !VendorAppName.MatchString(c.Auth.VendorApp) {
-		add("/auth/vendor_app", "a vendor app's name: 2 to 40 lower-case letters, digits and hyphens, such as xero")
-	}
 	tmpl := func(path, src string, ctx Context) {
 		if len(src) > MaxTemplate {
 			add(path, "longer than %d characters", MaxTemplate)
 			return
 		}
-		t, s, err := ParseTemplate(src, ctx)
+		_, s, err := ParseTemplate(src, ctx)
 		if err != nil {
 			add(path, "%s", err.Error())
-		}
-		if err == nil && c.Auth.VendorApp == "" && t.readsVendor() {
-			add(path, "vendor.client_id and vendor.client_secret need auth.vendor_app")
 		}
 		secrets = append(secrets, s...)
 	}

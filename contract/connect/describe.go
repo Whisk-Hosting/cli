@@ -127,7 +127,6 @@ type Summary struct {
 	Insecure   bool               `json:"insecure"`
 	Pin        string             `json:"pin,omitempty"`
 	Keypair    string             `json:"keypair,omitempty"`
-	VendorApp  string             `json:"vendor_app,omitempty"`
 	TokenHost  string             `json:"token_host,omitempty"`
 	Revokes    bool               `json:"revokes"`
 	Operations []SummaryOperation `json:"operations"`
@@ -151,7 +150,7 @@ var verbs = map[string]string{"GET": "Read", "HEAD": "Read", "POST": "Create", "
 func Describe(c Connection) Summary {
 	c = c.WithDefaults()
 	u, _ := url.Parse(c.URL)
-	s := Summary{Secrets: Usage(c), SignsBody: UsesBody(c), Operations: []SummaryOperation{}, BodyFields: sortedKeys(c.Auth.Body), Pin: c.Pin, VendorApp: c.Auth.VendorApp, AI: describeAI(c.AI)}
+	s := Summary{Secrets: Usage(c), SignsBody: UsesBody(c), Operations: []SummaryOperation{}, BodyFields: sortedKeys(c.Auth.Body), Pin: c.Pin, AI: describeAI(c.AI)}
 	if c.Keypair != nil {
 		s.Keypair = c.Keypair.Secret
 	}

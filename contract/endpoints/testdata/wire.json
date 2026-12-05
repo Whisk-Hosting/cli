@@ -915,9 +915,6 @@
         "listing": {
           "$ref": "#/$defs/apitypes.AppListing"
         },
-        "managed": {
-          "$ref": "#/$defs/apitypes.AppManaged"
-        },
         "memory": {
           "$ref": "#/$defs/apitypes.AppMemory"
         },
@@ -1507,45 +1504,6 @@
         "category",
         "description",
         "hidden"
-      ],
-      "type": "object"
-    },
-    "apitypes.AppManaged": {
-      "properties": {
-        "held": {
-          "type": "boolean"
-        },
-        "links": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "name": {
-          "type": "string"
-        },
-        "product": {
-          "type": "string"
-        },
-        "release": {
-          "$ref": "#/$defs/apitypes.ManagedRelease"
-        },
-        "settings": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        },
-        "variant": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "held",
-        "links",
-        "name",
-        "product",
-        "settings"
       ],
       "type": "object"
     },
@@ -7264,17 +7222,6 @@
       ],
       "type": "object"
     },
-    "apitypes.LinkRequest": {
-      "properties": {
-        "app": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "app"
-      ],
-      "type": "object"
-    },
     "apitypes.LinkUploadsRequest": {
       "properties": {
         "expires_in": {
@@ -7872,40 +7819,6 @@
         "settings",
         "slug",
         "variants"
-      ],
-      "type": "object"
-    },
-    "apitypes.ManagedRelease": {
-      "properties": {
-        "commit": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "live_at": {
-          "format": "date-time",
-          "type": "string"
-        }
-      },
-      "required": [
-        "commit",
-        "id",
-        "live_at"
-      ],
-      "type": "object"
-    },
-    "apitypes.ManagedSettingsRequest": {
-      "properties": {
-        "settings": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "type": "object"
-        }
-      },
-      "required": [
-        "settings"
       ],
       "type": "object"
     },
@@ -12984,9 +12897,6 @@
         },
         "token_host": {
           "type": "string"
-        },
-        "vendor_app": {
-          "type": "string"
         }
       },
       "required": [
@@ -14677,14 +14587,6 @@
         "$ref": "#/$defs/apitypes.PatchCustomerRequest"
       }
     },
-    "PATCH /v1/orgs/{org}/apps/{app}/managed": {
-      "answer": {
-        "$ref": "#/$defs/apitypes.App"
-      },
-      "body": {
-        "$ref": "#/$defs/apitypes.ManagedSettingsRequest"
-      }
-    },
     "PATCH /v1/orgs/{org}/apps/{app}/uploads/{id}": {
       "answer": {
         "$ref": "#/$defs/apitypes.Upload"
@@ -15194,11 +15096,6 @@
         "$ref": "#/$defs/apitypes.PackageScan"
       }
     },
-    "POST /v1/orgs/{org}/apps/{app}/pause": {
-      "answer": {
-        "$ref": "#/$defs/apitypes.App"
-      }
-    },
     "POST /v1/orgs/{org}/apps/{app}/previews": {
       "answer": {
         "$ref": "#/$defs/apitypes.StartedPreview"
@@ -15242,11 +15139,6 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.StartRestoreRequest"
-      }
-    },
-    "POST /v1/orgs/{org}/apps/{app}/resume": {
-      "answer": {
-        "$ref": "#/$defs/apitypes.App"
       }
     },
     "POST /v1/orgs/{org}/apps/{app}/rollback-with-data": {
@@ -15685,14 +15577,6 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.GithubLinkAppRequest"
-      }
-    },
-    "PUT /v1/orgs/{org}/apps/{app}/links/{role}": {
-      "answer": {
-        "$ref": "#/$defs/apitypes.App"
-      },
-      "body": {
-        "$ref": "#/$defs/apitypes.LinkRequest"
       }
     },
     "PUT /v1/orgs/{org}/apps/{app}/main-address": {

@@ -1533,31 +1533,19 @@
  },
  {
   "name": "managed",
-  "short": "Apps Whisk runs for the business: add, set up, list",
+  "short": "Whisk's apps for the business: add, update, list",
   "commands": [
    {
     "usage": "whisk managed",
-    "short": "Apps Whisk runs for the business: add, set up, list"
+    "short": "Whisk's apps for the business: add, update, list"
    },
    {
-    "usage": "whisk managed add \u003cproduct\u003e [--link \u003crole\u003e=\u003capp\u003e] [--variant v] [--set NAME=value]",
-    "short": "Add a copy of a product, linked to the business's own apps",
+    "usage": "whisk managed add \u003cproduct\u003e",
+    "short": "Add a copy of a product as an app of the business's own",
     "flags": [
      {
       "name": "--channel string",
-      "usage": "for a product that is your own code: fast or standard (instant is chosen by a person, at the dashboard)"
-     },
-     {
-      "name": "--link stringArray",
-      "usage": "role=app: link one of the business's apps, by slug or id, under a role the product lists"
-     },
-     {
-      "name": "--set stringArray",
-      "usage": "NAME=value: a setting the product or the chosen variant lists"
-     },
-     {
-      "name": "--variant string",
-      "usage": "the form the product comes in, when it has several"
+      "usage": "fast or standard (instant is chosen by a person, at the dashboard)"
      }
     ]
    },
@@ -1566,20 +1554,12 @@
     "short": "Choose how a fork takes its product's releases"
    },
    {
-    "usage": "whisk managed link \u003ccopy\u003e \u003crole\u003e=\u003capp\u003e",
-    "short": "Link a copy to one of the business's apps under a role; both restart to read it"
-   },
-   {
     "usage": "whisk managed list",
     "short": "The products the business may add, with their price, and the copies it has"
    },
    {
     "usage": "whisk managed merge",
     "short": "Bring a fork's newest release into this checkout, naming each of the business's changes it meets"
-   },
-   {
-    "usage": "whisk managed set \u003capp\u003e NAME=value...",
-    "short": "Change a copy's settings (NAME= removes one); it restarts on its release"
    },
    {
     "usage": "whisk managed update [\u003capp\u003e]",
@@ -1692,16 +1672,6 @@
       "usage": "the commit holding the change (default the working tree)"
      }
     ]
-   }
-  ]
- },
- {
-  "name": "pause",
-  "short": "Pause a managed app: it sleeps and does no work until resumed",
-  "commands": [
-   {
-    "usage": "whisk pause \u003capp\u003e",
-    "short": "Pause a managed app: it sleeps and does no work until resumed"
    }
   ]
  },
@@ -1868,16 +1838,6 @@
       "usage": "follow the restore until it is done or failed"
      }
     ]
-   }
-  ]
- },
- {
-  "name": "resume",
-  "short": "Resume a paused managed app",
-  "commands": [
-   {
-    "usage": "whisk resume \u003capp\u003e",
-    "short": "Resume a paused managed app"
    }
   ]
  },

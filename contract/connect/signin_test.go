@@ -51,7 +51,7 @@ func TestCheckSignIn(t *testing.T) {
 		{"no client", func(c *Connection) { c.Auth.SignIn.ClientID = "" }, "/auth/sign_in/client_id"},
 		{"a client reading the request", func(c *Connection) { c.Auth.SignIn.ClientID = "{request.path}" }, "/auth/sign_in/client_id"},
 		{"a secret reading the token", func(c *Connection) { c.Auth.SignIn.ClientSecret = "{token}" }, "/auth/sign_in/client_secret"},
-		{"the vendor app unnamed", func(c *Connection) { c.Auth.SignIn.ClientID = "{vendor.client_id}" }, "/auth/sign_in/client_id"},
+		{"a client reading a vendor app", func(c *Connection) { c.Auth.SignIn.ClientID = "{vendor.client_id}" }, "/auth/sign_in/client_id"},
 		{"another client auth", func(c *Connection) { c.Auth.SignIn.ClientAuth = "jwt" }, "/auth/sign_in/client_auth"},
 		{"a scope with a space", func(c *Connection) { c.Auth.SignIn.Scopes = []string{"a b"} }, "/auth/sign_in/scopes/0"},
 		{"a scope twice", func(c *Connection) { c.Auth.SignIn.Scopes = []string{"a", "a"} }, "/auth/sign_in/scopes/1"},
@@ -74,13 +74,6 @@ func TestCheckSignIn(t *testing.T) {
 		if !found {
 			t.Errorf("%s: want a problem at %s, got %v", tc.name, tc.at, ps)
 		}
-	}
-	vendor := books()
-	si := *vendor.Auth.SignIn
-	si.ClientID, si.ClientSecret = "{vendor.client_id}", "{vendor.client_secret}"
-	vendor.Auth.SignIn, vendor.Auth.VendorApp = &si, "books"
-	if ps, _ := Check(vendor); len(ps) != 0 {
-		t.Errorf("a vendor app's client: %v", ps)
 	}
 }
 

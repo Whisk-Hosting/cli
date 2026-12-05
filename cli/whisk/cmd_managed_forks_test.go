@@ -128,20 +128,17 @@ func TestUpdateLine(t *testing.T) {
 func TestAddedLines(t *testing.T) {
 	deploying := "It is deploying the newest release now; whisk status --app erp shows when it is live."
 	for _, c := range []struct {
-		name            string
-		a               api.App
-		variant, linked string
-		want            []string
+		name string
+		a    api.App
+		want []string
 	}{
-		{"a managed copy with a variant and a link", api.App{Slug: "erp", Hostname: "erp.acme.whisk.page", Managed: &api.AppManaged{Name: "ERP link"}}, "unleashed", "shop=store",
-			[]string{"Added ERP link to acme as erp (unleashed), linked shop=store.", deploying, "https://erp.acme.whisk.page"}},
-		{"a fork", api.App{Slug: "erp", Fork: &api.AppFork{Name: "CRM", Branch: "upstream"}}, "", "",
+		{"a fork", api.App{Slug: "erp", Fork: &api.AppFork{Name: "CRM", Branch: "upstream"}},
 			[]string{"Added CRM to acme as erp.", deploying,
 				"Its code is the business's own: whisk clone acme/erp brings it here, and whisk deploy puts a change live.",
 				"New releases of CRM arrive on its branch upstream, which only Whisk moves; whisk managed update erp takes one while the code is unchanged, and whisk managed merge brings one into changed code."}},
-		{"a copy the answer does not describe", api.App{Slug: "erp"}, "", "", []string{"Added erp-link to acme as erp.", deploying}},
+		{"a copy the answer does not describe", api.App{Slug: "erp"}, []string{"Added erp-link to acme as erp.", deploying}},
 	} {
-		if got := addedLines("acme", "erp-link", c.a, c.variant, c.linked); !slices.Equal(got, c.want) {
+		if got := addedLines("acme", "erp-link", c.a); !slices.Equal(got, c.want) {
 			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
 		}
 	}
@@ -297,7 +294,7 @@ func TestManagedAddFork(t *testing.T) {
 	if r.Code != 0 || len(st.adds) != 1 {
 		t.Fatalf("managed add: %+v adds %v", r, st.adds)
 	}
-	if body := st.adds[0]; body["product"] != "crm" || len(body["links"].(map[string]any)) != 0 || body["variant"] != nil || body["settings"] != nil {
+	if body := st.adds[0]; body["product"] != "crm" || body["links"] != nil || body["variant"] != nil || body["settings"] != nil {
 		t.Errorf("add body: %v", body)
 	}
 	for _, want := range []string{"Added CRM to acme as crm.", "whisk status --app crm", "whisk clone acme/crm", "whisk deploy",

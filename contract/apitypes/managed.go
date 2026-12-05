@@ -2,16 +2,6 @@ package apitypes
 
 import "time"
 
-type AppManaged struct {
-	Product  string            `json:"product"`
-	Name     string            `json:"name"`
-	Variant  string            `json:"variant,omitempty"`
-	Release  *ManagedRelease   `json:"release,omitempty"`
-	Settings map[string]string `json:"settings"`
-	Links    map[string]string `json:"links"`
-	Held     bool              `json:"held"`
-}
-
 type AppFork struct {
 	Product             string `json:"product"`
 	Name                string `json:"name"`
@@ -151,12 +141,4 @@ type ManagedAddRequest struct {
 
 type ForkChannelRequest struct {
 	Channel string `json:"channel"`
-}
-
-type ManagedSettingsRequest struct {
-	Settings map[string]string `json:"settings"`
-}
-
-type LinkRequest struct {
-	App string `json:"app"`
 }
