@@ -14,12 +14,8 @@ from urllib.parse import urlsplit, urlunsplit
 import psycopg
 from psycopg import sql
 
-# The edge's internal listener, where app-to-app calls arrive (CADDY.md section 4.3).
 INTERNAL_PORT = "8443"
-# How long a call to another app's internal name may take: the edge holds a call to a sleeping
-# app while it wakes, up to its wake_timeout (60 s, CADDY.md section 5.2).
 INTERNAL_CALL_DEADLINE = 70
-
 
 def diag_report() -> dict[str, Any]:
     """The process user, whether / and /tmp take writes, the container's own addresses,
@@ -34,7 +30,6 @@ def diag_report() -> dict[str, Any]:
         "db_role": role,
         "db_name": database,
     }
-
 
 def own_addrs() -> list[str]:
     """The container's IPv4 addresses in CIDR form, loopback left out."""
@@ -59,11 +54,9 @@ def own_addrs() -> list[str]:
         pass
     return out
 
-
 def db_identity(raw: str) -> tuple[str, str]:
     u = urlsplit(raw)
     return u.username or "", u.path.lstrip("/")
-
 
 def diag_call(to: str, with_token: bool = True, via: str | None = None) -> dict[str, Any]:
     """One request to the named app's internal name with this app's service identity (or
@@ -99,7 +92,6 @@ def diag_call(to: str, with_token: bool = True, via: str | None = None) -> dict[
         "code": error.get("code", "") if error else "",
     }
 
-
 def diag_pg(role: str | None, database: str | None) -> dict[str, Any]:
     """A connection to the app's own database endpoint as another role or to another database,
     which the platform must refuse."""
@@ -119,7 +111,6 @@ def diag_pg(role: str | None, database: str | None) -> dict[str, Any]:
         return {"role": role, "database": database, "connected": True, "error": ""}
     except psycopg.Error as e:
         return {"role": role, "database": database, "connected": False, "error": str(e).strip()}
-
 
 def diag_post(app_id: Any, path: Any, headers: Any = None, body: Any = "") -> dict[str, Any] | None:
     """POST /diag/call with a JSON body {app_id, path, headers, body}: one POST to the named
@@ -142,17 +133,12 @@ def diag_post(app_id: Any, path: Any, headers: Any = None, body: Any = "") -> di
         return {"status": 0, "error": str(e)}
     return {"status": status, "body": raw.decode("utf-8", "replace"), "headers": {k.lower(): v for k, v in got.items()}}
 
-
-# The shape of an app's database role, and so of its schema in a shared database
-# (CONTRACT.md section 8).
 SHARE_ROLE = re.compile(r"^app_[a-z0-9_]{1,59}$")
-
 
 def _diag_conn() -> psycopg.Connection:
     """One autocommit connection to the app's own database, with no prepared statements
     because DATABASE_URL is pooled in transaction mode."""
     return psycopg.connect(os.environ.get("DATABASE_URL", ""), connect_timeout=5, autocommit=True, prepare_threshold=None)
-
 
 def diag_share(to: Any, marker: Any) -> dict[str, Any] | None:
     """POST /diag/pg/share with a JSON body {to, marker}: in a shared database, the app makes
@@ -180,7 +166,6 @@ def diag_share(to: Any, marker: Any) -> dict[str, Any] | None:
         return {"schema": schema}
     except psycopg.Error as e:
         return {"schema": schema, "error": str(e).strip()}
-
 
 def diag_read(schema: str, marker: str) -> dict[str, Any] | None:
     """GET /diag/pg/read?schema=<another app's schema>&marker=<m>: whether this app can read the

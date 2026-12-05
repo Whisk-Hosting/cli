@@ -9,7 +9,6 @@ import os
 
 import redis.asyncio as redis
 
-
 async def diag_kv(key: str, value: str | None = None, ttl: int | None = None) -> dict:
     """Write a value, read it back, count a visit, and report how many keys the instance
     holds, which is only ever this app's."""
@@ -29,7 +28,7 @@ async def diag_kv(key: str, value: str | None = None, ttl: int | None = None) ->
         out["visits"] = await client.incr("diag:visits")
         out["keys"] = await client.dbsize()
         return out
-    except Exception as err:  # a cache is never worth failing a request for
+    except Exception as err:
         return {"configured": True, "error": str(err)}
     finally:
         await client.aclose()

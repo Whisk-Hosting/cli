@@ -1,20 +1,13 @@
-// The diagnostics the platform's canary drives to prove the container's boundaries
-// (HARNESS.md H18, H22, H37 and H42). Every route is private, answers JSON, and is safe to delete in
-// your own app. They are the same in the three templates.
 import { accessSync, constants, existsSync } from "node:fs";
 import { request } from "node:http";
 import { networkInterfaces } from "node:os";
 import postgres from "postgres";
 
-// The edge's internal listener, where app-to-app calls arrive (CADDY.md §4.3).
 const internalPort = "8443";
-// How long a call to another app's internal name may take: the edge holds a call to a sleeping
-// app while it wakes, up to its wake_timeout (60 s, CADDY.md §5.2).
 const internalCallDeadlineMs = 70_000;
 
 const writable = (p: string) => { try { accessSync(p, constants.W_OK); return true; } catch { return false; } };
 
-// The container's IPv4 addresses in CIDR form, loopback left out.
 const ownAddrs = (): string[] =>
   Object.values(networkInterfaces()).flatMap((list) => list ?? [])
     .filter((a) => a.family === "IPv4" && !a.internal)
@@ -29,8 +22,6 @@ const dbIdentity = (raw: string): { role: string; database: string } => {
   }
 };
 
-// The process user, whether / and /tmp take writes, the container's own addresses, whether the
-// host's Docker socket is visible, and the database role and name.
 export const diagReport = () => {
   const { role, database } = dbIdentity(process.env.DATABASE_URL ?? "");
   return {
@@ -45,7 +36,6 @@ export const diagReport = () => {
   };
 };
 
-// One HTTP GET with an explicit Host header (fetch forbids setting one).
 const getWithHost = (host: string, port: string, path: string, headers: Record<string, string>) =>
   new Promise<{ status: number; body: string }>((resolve, reject) => {
     const req = request({ host, port, path, method: "GET", headers, timeout: internalCallDeadlineMs }, (res) => {
@@ -59,11 +49,6 @@ const getWithHost = (host: string, port: string, path: string, headers: Record<s
     req.end();
   });
 
-// One request to the named app's internal name with this app's service identity (or none):
-// the status the edge answered and the caller the target app saw. Only the apps this app
-// declares in `calls` resolve from inside the container; `via` names one of them, and the
-// request is sent to its address with `to` as the host, which is how the edge's refusal of an
-// undeclared target is observed.
 export const diagCall = async (to: string, withToken: boolean, via?: string) => {
   if (!to) return { error: "to is required: the app id to call" };
   const url = `http://${via || to}.internal.whisk:${internalPort}/whoami`;
@@ -80,8 +65,6 @@ export const diagCall = async (to: string, withToken: boolean, via?: string) => 
   }
 };
 
-// A connection to the app's own database endpoint as another role or to another database,
-// which the platform must refuse.
 export const diagPG = async (role?: string, database?: string) => {
   let u: URL;
   try { u = new URL(process.env.DATABASE_URL ?? ""); } catch { return { error: "DATABASE_URL is not a URL" }; }
@@ -102,12 +85,6 @@ export const diagPG = async (role?: string, database?: string) => {
 
 export type DiagPost = { app_id?: unknown; path?: unknown; headers?: unknown; body?: unknown };
 
-// POST /diag/call with a JSON body {app_id, path, headers, body}: one POST to the named app's
-// internal name at path, carrying this app's service token, the given headers (a map of name
-// to value, optional) and the body as sent. Answers {status, body, headers} with what came
-// back, or {status: 0, error} when the call never completed; null when the input is invalid,
-// which the route answers 400. The harness uses it to show that the delivery headers an app
-// forges on an app-to-app call are stripped and that a handler refuses the call.
 export const diagPost = async (input: DiagPost) => {
   const { app_id: appId, path, headers = {}, body = "" } = input;
   if (typeof appId !== "string" || !appId || typeof path !== "string" || !path.startsWith("/") || typeof body !== "string" || typeof headers !== "object" || headers === null) return null;
@@ -120,20 +97,12 @@ export const diagPost = async (input: DiagPost) => {
   }
 };
 
-// The shape of an app's database role, and so of its schema in a shared database
-// (CONTRACT.md §8).
 const shareRole = /^app_[a-z0-9_]{1,59}$/;
 
-// One connection to the app's own database, with no prepared statements because DATABASE_URL
-// is pooled in transaction mode.
 const diagConn = () => postgres(process.env.DATABASE_URL ?? "", { max: 1, connect_timeout: 5, prepare: false });
 
 export type DiagShare = { to?: unknown; marker?: unknown };
 
-// POST /diag/pg/share with a JSON body {to, marker}: in a shared database, the app makes
-// diag_share_existing in its own schema and stores the marker, grants the role `to` read access
-// exactly as SKILL.md §5 tells an agent to, then makes diag_share_new and stores the marker
-// there too. Answers {schema} or {error}; null when the input is invalid.
 export const diagShare = async (input: DiagShare) => {
   const { to, marker } = input;
   if (typeof to !== "string" || !shareRole.test(to) || typeof marker !== "string" || marker === "") return null;
@@ -158,9 +127,6 @@ export const diagShare = async (input: DiagShare) => {
   }
 };
 
-// GET /diag/pg/read?schema=<another app's schema>&marker=<m>: whether this app can read the
-// marker from that schema's two diag_share tables, and whether it can write there, which a read
-// grant must not allow. null when the input is invalid.
 export const diagRead = async (schema?: string, marker?: string) => {
   if (!schema || !shareRole.test(schema) || !marker) return null;
   const client = diagConn();

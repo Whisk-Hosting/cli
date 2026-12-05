@@ -1,16 +1,10 @@
-// The template's trust boundary (CONTRACT.md §7): identity() reads any X-Whisk-* header values
-// without throwing and trusts only exact role names; deliveries.verify() never throws on any
-// headers or body, accepts exactly the signature the delivery key makes for that id, time and
-// body, and refuses anything else: a changed byte, another key, a service-app call, a missing
-// header.
-
 import { createHmac } from "node:crypto";
 
 import { FuzzedDataProvider } from "@jazzer.js/core";
 
 import { deliveries, hasRole, identity } from "../../src/whisk.js";
 
-const KEY = "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc="; // gitleaks:allow: the public test vector, not a secret
+const KEY = "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc="; // gitleaks:allow
 const VERDICTS = new Set(["", "no_key", "service_app", "missing", "mismatch"]);
 const ROLES = ["admin", "owner", "member", "", " admin", "Admin", "constructor", "__proto__"];
 
@@ -21,7 +15,6 @@ const check = (ok: boolean, property: string, input: unknown): void => {
 const sign = (key: string, id: string, at: string, body: Uint8Array): string =>
   "v1=" + createHmac("sha256", Buffer.from(key, "base64")).update(`${id}\n${at}\n`).update(body).digest("hex");
 
-// A header value as HTTP carries it: Latin-1, no line breaks or NUL.
 const header = (s: string): string => s.replace(/[^ -ÿ\t]/g, "");
 
 export const fuzz = (data: Buffer): void => {
@@ -44,7 +37,6 @@ export const fuzz = (data: Buffer): void => {
   const body = Uint8Array.from(p.consumeBytes(p.consumeIntegralInRange(0, 256)));
   const genuine = sign(KEY, delivery.id, delivery.at, body);
   const shape = p.consumeIntegralInRange(0, 4);
-  // The signature: the genuine one, one with a byte changed, one under another key, or any text.
   const sig =
     shape === 0
       ? genuine

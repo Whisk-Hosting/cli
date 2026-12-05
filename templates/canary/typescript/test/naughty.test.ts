@@ -5,8 +5,6 @@ import { test } from "node:test";
 import { Hono } from "hono";
 import { deliveries, hasRole, identity, type RecordFn } from "../src/whisk.js";
 
-// The Big List of Naughty Strings from contract/naughty when the contract sits beside this
-// template, otherwise a few of its worst inline: a copy of the template must still test alone.
 const blns = join(import.meta.dirname, "..", "..", "..", "..", "contract", "naughty", "blns.json");
 const base: string[] = existsSync(blns)
   ? (JSON.parse(readFileSync(blns, "utf8")) as string[])
@@ -14,7 +12,7 @@ const base: string[] = existsSync(blns)
 const naughty = [...base, "", " ", "\u0000", "a\u0000b", "\r\n", "\ud800", "constructor", "admin", "a".repeat(70000)];
 
 const VERDICTS = ["", "no_key", "service_app", "missing", "mismatch"];
-const KEY = "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc="; // gitleaks:allow: the public test vector, not a secret
+const KEY = "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc="; // gitleaks:allow
 
 test("identity reads any header value without throwing and trusts only exact role names", () => {
   for (const s of naughty) {
@@ -46,7 +44,6 @@ test("deliveries.verify answers one of its verdicts for any header or body, and 
     for (const headers of [
       { "x-whisk-webhook-id": s, "x-whisk-webhook-received-at": s, "x-whisk-delivery-signature": s },
       { "x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": "2026-09-23T10:15:30Z", "x-whisk-delivery-signature": `v1=${s}` },
-      // The same length in characters as a real signature, but not in bytes.
       { "x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": "2026-09-23T10:15:30Z", "x-whisk-delivery-signature": `v1=${s}`.padEnd(67, "é").slice(0, 67) },
       { "x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": "2026-09-23T10:15:30Z", "x-whisk-delivery-signature": "v1=" + "0".repeat(64), "x-whisk-service-app": s },
     ] as Record<string, string>[]) {
@@ -61,7 +58,6 @@ test("deliveries.handle refuses a forged delivery with 401, never 500, whatever 
   process.env.WHISK_DELIVERY_KEY = KEY;
   const record: RecordFn = async (id, kind) => ({ id, kind, duplicate: false });
   const app = new Hono().post("/hooks/x", deliveries.handle(record, () => assert.fail("a forged delivery ran the app's function")));
-  // Header values arrive as Latin-1, so a raw byte 0xE9 in a signature reads as "é".
   for (const sig of ["v1=" + "é".repeat(64), "v1=" + "0".repeat(63) + "é", "v1=ÿ" + "0".repeat(63)]) {
     const res = await app.request("/hooks/x", { method: "POST", headers: { "x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": "2026-09-23T10:15:30Z", "x-whisk-delivery-signature": sig }, body: "{}" });
     assert.equal(res.status, 401, `${sig.slice(0, 8)}: ${res.status}`);

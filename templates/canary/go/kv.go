@@ -11,11 +11,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// The cache (CONTRACT.md §8). WHISK_KV_URL is an ordinary Redis URL to a Valkey this app has
-// to itself, so keys need no prefix and nothing else can read them. It empties when the app
-// sleeps: use it for counters, short caches and locks, never for anything you need back.
-
-// cache is the client, or nil when the manifest did not ask for one.
 func cache() *redis.Client {
 	url := os.Getenv("WHISK_KV_URL")
 	if url == "" {
@@ -28,8 +23,6 @@ func cache() *redis.Client {
 	return redis.NewClient(opts)
 }
 
-// kvRoute is the diagnostic the platform's canary drives: write a value, read it back, count
-// a visit, and report how many keys the instance holds — which is only ever this app's.
 func kvRoute(w http.ResponseWriter, req *http.Request) {
 	c := cache()
 	if c == nil {
@@ -71,7 +64,6 @@ func kvRoute(w http.ResponseWriter, req *http.Request) {
 	if n, err := c.DBSize(ctx).Result(); err == nil {
 		out["keys"] = n
 	}
-	// How the cache makes room when full: allkeys-lru, or noeviction with kv_evict: false (H25).
 	if conf, err := c.ConfigGet(ctx, "maxmemory-policy").Result(); err == nil {
 		out["policy"] = conf["maxmemory-policy"]
 	}

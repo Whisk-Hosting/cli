@@ -20,9 +20,8 @@ BASE: list[str] = (
 NAUGHTY = [*BASE, "", " ", "\x00", "a\x00b", "\r\n", "constructor", "admin", "a" * 70000]
 
 VERDICTS = {"", "no_key", "service_app", "missing", "mismatch"}
-KEY = "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc="  # gitleaks:allow: the public test vector, not a secret
+KEY = "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=" # gitleaks:allow
 WHEN = "2026-09-23T10:15:30Z"
-
 
 def test_identity_reads_any_header_and_trusts_only_exact_roles() -> None:
     for s in NAUGHTY:
@@ -34,7 +33,6 @@ def test_identity_reads_any_header_and_trusts_only_exact_roles() -> None:
         assert who.has_role("admin") == ("admin" in s.split(","))
         assert not who.has_role("")
 
-
 def test_identity_names_the_agent_acting_for_a_person() -> None:
     person = {"X-Whisk-Audience": "team", "X-Whisk-User-Id": "u1", "X-Whisk-Name": "Jane Doe", "X-Whisk-Roles": "member"}
     who = identity({**person, "X-Whisk-Agent": "Claude", "X-Whisk-Agent-Id": "01JAGENT0000000000000000AA"})
@@ -43,14 +41,12 @@ def test_identity_names_the_agent_acting_for_a_person() -> None:
     assert identity(person).agent is None
     assert identity({**person, "X-Whisk-Agent-Id": "01J"}).agent is None
 
-
 def test_verify_answers_a_verdict_and_never_accepts_a_forgery(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WHISK_DELIVERY_KEY", KEY)
     for s in NAUGHTY:
         cases = [
             {"x-whisk-webhook-id": s, "x-whisk-webhook-received-at": s, "x-whisk-delivery-signature": s},
             {"x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": WHEN, "x-whisk-delivery-signature": f"v1={s}"},
-            # Header values arrive as Latin-1, so a raw byte 0xE9 reads as "é".
             {"x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": WHEN, "x-whisk-delivery-signature": f"v1={s}".ljust(67, "é")[:67]},
             {"x-whisk-webhook-id": "01J8", "x-whisk-webhook-received-at": WHEN, "x-whisk-delivery-signature": "v1=" + "0" * 64, "x-whisk-service-app": s},
         ]
@@ -58,7 +54,6 @@ def test_verify_answers_a_verdict_and_never_accepts_a_forgery(monkeypatch: pytes
             why = deliveries.verify(headers, s.encode("utf-8", "surrogatepass"))
             assert why in VERDICTS
             assert why != "", f"accepted a forged delivery: {str(headers)[:80]}"
-
 
 def test_handle_refuses_a_forgery_with_401_not_500(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WHISK_DELIVERY_KEY", KEY)

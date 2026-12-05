@@ -1,5 +1,3 @@
-// Three functions, one per trigger kind the platform offers. Step names match the ids in
-// workflows/*.graph.yaml; doctor checks that they do.
 package main
 
 import (

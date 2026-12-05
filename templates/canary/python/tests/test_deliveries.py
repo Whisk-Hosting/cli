@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.whisk import Delivery, deliveries
 
 INLINE = {
-    "key": "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=",  # gitleaks:allow: the public test vector, not a secret
+    "key": "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=", # gitleaks:allow
     "signature": "v1=1d94b46d0053ffcb73494700dd0a91ea76a7a92bf735be3abbefbaaf802e9191",
     "headers": {
         "X-Whisk-Webhook-Id": "01J8Z3WQ9XN4M6P8R0T2V4X6Y8",
@@ -25,9 +25,7 @@ INLINE = {
     "body": b'{"type":"invoice.paid","id":"in_123"}',
 }
 FIXTURE_DIR = Path(__file__).resolve().parents[4] / "contract" / "fixtures" / "deliveries"
-# The provider's own signature header, which the platform forwards with the x-whisk-webhook-orig- prefix.
 ORIG_SIG = "t=1790000130,v1=0f7f0c2b6f7a3c1e4d5b6a7988776655443322110099aabbccddeeff00112233"
-
 
 def fixture() -> dict[str, Any]:
     if not FIXTURE_DIR.is_dir():
@@ -39,7 +37,6 @@ def fixture() -> dict[str, Any]:
         "body": (FIXTURE_DIR / "body").read_bytes(),
     }
 
-
 def memory_record(seen: dict[str, dict[str, Any]]):
     """An insert-once dict standing in for record_event."""
 
@@ -50,7 +47,6 @@ def memory_record(seen: dict[str, dict[str, Any]]):
         return {"id": id, "kind": kind, "duplicate": False}
 
     return record
-
 
 def test_handle_verifies_refuses_records_and_dedupes(monkeypatch: pytest.MonkeyPatch) -> None:
     f = fixture()

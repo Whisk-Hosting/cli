@@ -9,10 +9,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .whisk import Identity, env
 
-
 class Base(DeclarativeBase):
     pass
-
 
 class Note(Base):
     __tablename__ = "notes"
@@ -25,7 +23,6 @@ class Note(Base):
 
     def as_dict(self) -> dict[str, Any]:
         return {"id": self.id, "author_id": self.author_id, "author_email": self.author_email, "body": self.body, "created_at": self.created_at.isoformat()}
-
 
 class Event(Base):
     """What functions and webhooks did, keyed by the id the platform gave us, so a repeat
@@ -41,10 +38,7 @@ class Event(Base):
     def as_dict(self) -> dict[str, Any]:
         return {"id": self.id, "kind": self.kind, "payload": self.payload, "verified": self.verified, "created_at": self.created_at.isoformat()}
 
-
-# DATABASE_URL is pooled in transaction mode: no server-side prepared statements.
 engine = create_engine(env("DATABASE_URL").replace("postgres://", "postgresql+psycopg://", 1), pool_pre_ping=True, pool_size=5, connect_args={"prepare_threshold": None})
-
 
 class Caller(Protocol):
     """Who a query runs as: the request's identity (whisk.identity), or SYSTEM for the app's own
@@ -56,18 +50,14 @@ class Caller(Protocol):
     @property
     def user_id(self) -> str | None: ...
 
-
 SYSTEM = Identity(audience="system")
-
 
 def caller_settings(caller: Caller) -> dict[str, str]:
     """The two settings the row-level security policies read
     (alembic/versions/0003_row_level_security.py). Pure."""
     return {"audience": caller.audience, "user_id": caller.user_id or ""}
 
-
 _SET_CALLER = text("select set_config('whisk.audience', :audience, true), set_config('whisk.user_id', :user_id, true)")
-
 
 @contextmanager
 def db_for(caller: Caller) -> Iterator[Session]:
@@ -80,12 +70,10 @@ def db_for(caller: Caller) -> Iterator[Session]:
         session.execute(_SET_CALLER, caller_settings(caller))
         yield session
 
-
 def as_system() -> AbstractContextManager[Session]:
     """db_for for the app's own work, outside any person's request: functions, webhook
     deliveries. It sees every row, so never use it to answer a person."""
     return db_for(SYSTEM)
-
 
 def record_event(id: str, kind: str, payload: Any, verified: bool = False) -> dict[str, Any]:
     """Insert once per id; verified marks a webhook delivery the deliveries helper proved to
@@ -94,14 +82,12 @@ def record_event(id: str, kind: str, payload: Any, verified: bool = False) -> di
         result = session.execute(insert(Event).values(id=id, kind=kind, payload=payload, verified=verified).on_conflict_do_nothing())
         return {"id": id, "kind": kind, "duplicate": result.rowcount == 0}
 
-
 def list_events(kind: str | None) -> list[dict[str, Any]]:
     stmt = select(Event).order_by(Event.created_at.desc()).limit(100)
     if kind:
         stmt = stmt.where(Event.kind == kind)
     with Session(engine) as session:
         return [e.as_dict() for e in session.scalars(stmt)]
-
 
 def count_notes() -> int:
     """Every note, for the nightly summary: a function, so it counts as the system."""

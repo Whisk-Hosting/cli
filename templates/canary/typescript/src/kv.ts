@@ -1,9 +1,5 @@
 import { Redis } from "ioredis";
 
-// The cache (CONTRACT.md section 8). WHISK_KV_URL is an ordinary Redis URL to a Valkey this app
-// has to itself, so keys need no prefix and nothing else can read them. It empties when the app
-// sleeps: counters, short caches and locks, never anything you need back.
-
 export type KVResult = {
   configured: boolean;
   key?: string;
@@ -14,8 +10,6 @@ export type KVResult = {
   error?: string;
 };
 
-// diagKV is the diagnostic the platform's canary drives: write a value, read it back, count a
-// visit, and report how many keys the instance holds, which is only ever this app's.
 export const diagKV = async (key: string, value?: string, ttl?: number): Promise<KVResult> => {
   const url = process.env.WHISK_KV_URL;
   if (!url) return { configured: false };

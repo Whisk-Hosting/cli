@@ -1,8 +1,3 @@
-// Every request passes through here: one server span continuing the edge's traceparent, so a
-// trace's id is the request id (whisk.ts starts tracing when the platform sets
-// OTEL_EXPORTER_OTLP_TRACES_ENDPOINT); one JSON log line carrying the request id; and any error
-// sent to Sentry when the platform sets SENTRY_DSN, tagged with the request id so it links to
-// its trace. whisk dev sets neither variable.
 import { context, propagation, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import * as Sentry from "@sentry/node";
 import { defineMiddleware } from "astro:middleware";
@@ -38,8 +33,6 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   });
 });
 
-// SIGTERM: requests are given a moment to finish, then the pool closes, spans and errors are
-// flushed, and the process exits within the grace period.
 const shutdown = () => {
   log.info("shutting down");
   setTimeout(async () => {

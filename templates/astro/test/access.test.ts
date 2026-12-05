@@ -2,11 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canChange, canSee, hasRole, inScope, scopeFor, type Identity } from "../src/whisk.js";
 
-// Property tests for who may see and change a record (skill §4). Rather than a few hand-picked
-// cases, each rule is checked against thousands of generated people and records, including
-// empty and hostile values, so a change to the rules that lets one person reach another's
-// records fails here before it ships. The generator is seeded, so a failure repeats exactly.
-
 const seeded = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

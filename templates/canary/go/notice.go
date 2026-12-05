@@ -11,16 +11,8 @@ import (
 	"time"
 )
 
-// The notice diagnostic the platform's canary drives to prove a managed app's notices
-// (HARNESS.md H107, MANAGED-APPS.md §6.1). Private like every /diag route, and safe to delete in
-// your own app: only an app Whisk runs as a managed product sends notices. Only the go canary
-// carries it, since H107 deploys only it.
-
-// noticeURL is the platform's notify route, on the broker's address.
 const noticeURL = "http://connect.internal.whisk:8443/.whisk/notify"
 
-// noticeBody is the JSON a notice posts, from the diagnostic's query: code and occurrence as
-// given, and detail when there is one.
 func noticeBody(code, occurrence, detail string) []byte {
 	in := map[string]string{"code": code, "occurrence": occurrence}
 	if detail != "" {
@@ -30,11 +22,6 @@ func noticeBody(code, occurrence, detail string) []byte {
 	return b
 }
 
-// diagNotice is GET /diag/notify?code=<CODE>&occurrence=<key>[&detail=<text>][&token=none]: one
-// notice to the platform's notify route, carrying this app's service token in
-// Whisk-Service-Token (or none). It answers 200 with what came back: {status, broker (the
-// Whisk-Broker header), code (the platform error code, when refused), outcome, body}, or
-// {status: 0, error} when the call never completed.
 func diagNotice(w http.ResponseWriter, req *http.Request) {
 	q := req.URL.Query()
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)

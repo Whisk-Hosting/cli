@@ -72,7 +72,6 @@ func run() error {
 	r := chi.NewRouter()
 	r.Use(traceRequests, logRequests, recoverer)
 
-	// Public routes (routes.public in whisk.yaml): "/", "/health", "/whoami".
 	r.Get("/", func(w http.ResponseWriter, req *http.Request) {
 		id := identityFrom(req.Header)
 		greeting := "You are not signed in."
@@ -97,7 +96,6 @@ func run() error {
 	})
 	r.Get("/whoami", func(w http.ResponseWriter, req *http.Request) { writeJSON(w, 200, whiskHeaders(req.Header)) })
 
-	// Private routes: the platform has already signed the caller in.
 	r.Get("/me", func(w http.ResponseWriter, req *http.Request) { writeJSON(w, 200, whiskHeaders(req.Header)) })
 	r.Get("/notes", func(w http.ResponseWriter, req *http.Request) {
 		notes, err := db.ListNotes(req.Context(), callerOf(identityFrom(req.Header)))
@@ -137,31 +135,22 @@ func run() error {
 		}
 		w.WriteHeader(204)
 	})
-	// The MCP server a chat assistant connects to (whisk.yaml mcp); the platform signs it in.
 	r.HandleFunc("/mcp", mcpServer(db))
 	r.Get("/events", func(w http.ResponseWriter, req *http.Request) {
 		events, err := db.ListEvents(req.Context(), req.URL.Query().Get("kind"))
 		respond(w, events, err)
 	})
 
-	// Webhook handler: deliveries.Handle proves the delivery is the platform's, records it as
-	// verified and dedupes on the webhook id before this function runs (CONTRACT.md §7).
 	r.Post("/hooks/stripe", deliveries.Handle(db.RecordEvent, func(req *http.Request, d Delivery) error {
 		logger.Info("stripe delivery", "request_id", req.Header.Get("X-Whisk-Request-Id"), "webhook_id", d.ID, "bytes", len(d.Body))
 		return nil
 	}))
-	// Inbound email: each message to the app's address arrives as a delivery whose JSON body names
-	// the sender, the subject and where the original and attachments are stored (CONTRACT.md §7).
 	r.Post("/inbound/email", deliveries.Handle(db.RecordEvent, func(req *http.Request, d Delivery) error {
 		logger.Info("email delivery", "request_id", req.Header.Get("X-Whisk-Request-Id"), "webhook_id", d.ID, "bytes", len(d.Body))
 		return nil
 	}))
 
-	// Diagnostics used by the platform canary; private, and safe to delete in your own app.
 	r.Get("/diag", func(w http.ResponseWriter, req *http.Request) { writeJSON(w, 200, diagReport()) })
-	// The notes the caller's row-level security lets through with no filter in the query, counted
-	// once as the caller (DB.For) and once saying nothing about who is asking (the pool), which
-	// must be none.
 	r.Get("/diag/rows", func(w http.ResponseWriter, req *http.Request) {
 		scoped, err := db.CountNotes(req.Context(), callerOf(identityFrom(req.Header)))
 		if err != nil {
@@ -180,8 +169,6 @@ func run() error {
 	r.Post("/diag/worker", diagWorkerNotify(db))
 	r.Get("/diag/worker", diagWorkerSeen(db))
 	r.Post("/diag/enqueue", func(w http.ResponseWriter, req *http.Request) {
-		// Sends one event through WHISK_QUEUE_URL with the app's own service token, so the
-		// platform can prove an app enqueues its own events.
 		var in struct {
 			Name      string         `json:"name"`
 			Data      map[string]any `json:"data"`
@@ -211,8 +198,6 @@ func run() error {
 		writeJSON(w, 200, map[string]any{"name": "CANARY_SECRET", "set": set, "length": len(v)})
 	})
 	r.Get("/diag/log-secret", func(w http.ResponseWriter, req *http.Request) {
-		// Deliberately prints the secret so the platform's log scrubbing can be proven: the
-		// line reaches the log store as [REDACTED:CANARY_SECRET].
 		v := os.Getenv("CANARY_SECRET")
 		logger.Info("canary secret log line", "value", v)
 		writeJSON(w, 200, map[string]any{"logged": true, "length": len(v)})
@@ -226,8 +211,6 @@ func run() error {
 	r.Get("/diag/sync", syncRoute)
 	r.Get("/diag/store", storeRoute)
 	r.Get("/diag/boom", func(w http.ResponseWriter, req *http.Request) { panic("deliberate exception for error tracking") })
-	// A cacheable answer: the edge answers a repeat for 60 seconds without waking the app.
-	// With ?cookie=1 it also sets a cookie, which keeps it out of the edge cache.
 	r.Get("/diag/cache", func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Cache-Control", "private, max-age=60")
 		if req.URL.Query().Get("cookie") == "1" {
@@ -236,9 +219,6 @@ func run() error {
 		writeJSON(w, 200, map[string]string{"at": strconv.FormatInt(time.Now().UnixNano(), 10)})
 	})
 
-	// The cookies the app receives, by name, and with ?domain= one it sets the way an app might
-	// try to share it with its neighbours: on a parent domain and a deeper path. The edge binds
-	// it to this host instead (H63).
 	r.Get("/diag/cookies", func(w http.ResponseWriter, req *http.Request) {
 		if d := req.URL.Query().Get("domain"); d != "" {
 			w.Header().Add("Set-Cookie", "diag_cookie=1; Domain="+d+"; Path=/diag; HttpOnly")
@@ -254,7 +234,6 @@ func run() error {
 		writeJSON(w, 200, map[string]bool{"reached": true})
 	})
 
-	// Function runs arrive here from the platform with the service identity (queue.endpoint).
 	r.Handle("/.whisk/inngest", client.Serve())
 
 	srv := &http.Server{Addr: "0.0.0.0:" + env("PORT", "8080"), Handler: r, ReadHeaderTimeout: 10 * time.Second}
@@ -269,9 +248,6 @@ func run() error {
 	return shutDown(srv, stopTracing)
 }
 
-// shutDown is the app's SIGTERM: stop accepting, finish in-flight requests, exit within the grace
-// period. The spans still to send get spanFlush after that, and the app stops without any it
-// could not send.
 func shutDown(srv *http.Server, stopTracing func(context.Context) error) error {
 	grace, _ := strconv.Atoi(env("WHISK_STOP_GRACE", "28"))
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), time.Duration(grace-2)*time.Second)
@@ -286,7 +262,6 @@ func shutDown(srv *http.Server, stopTracing func(context.Context) error) error {
 	return err
 }
 
-// logRequests writes one JSON line per request with the platform request id.
 func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		started := time.Now()
@@ -303,7 +278,7 @@ func recoverer(next http.Handler) http.Handler {
 			if p := recover(); p != nil {
 				err := fmt.Errorf("%v", p)
 				hub := sentry.CurrentHub().Clone()
-				hub.Scope().SetTag("request_id", req.Header.Get("X-Whisk-Request-Id")) // an error links to its trace
+				hub.Scope().SetTag("request_id", req.Header.Get("X-Whisk-Request-Id"))
 				hub.CaptureException(err)
 				logger.Error("unhandled error", "request_id", req.Header.Get("X-Whisk-Request-Id"), "err", err)
 				writeJSON(w, 500, map[string]string{"error": "internal error", "request_id": req.Header.Get("X-Whisk-Request-Id")})

@@ -4,8 +4,6 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { domains, PlatformError } from "../src/whisk.js";
 
-// The domains helper calls the app's own routes with the service token, decodes a domain and its
-// records, and turns the platform's error into a PlatformError with its code and details.
 test("domains helper", async () => {
   const seen: string[] = [];
   const server = createServer((req, res) => {

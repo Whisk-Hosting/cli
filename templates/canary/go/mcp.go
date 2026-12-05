@@ -8,13 +8,6 @@ import (
 	"strings"
 )
 
-// The canary's MCP server (whisk.yaml mcp, CONTRACT.md §4 "A chat assistant in an app"): a chat
-// assistant adds /mcp as a connector and the platform signs it in, so every request here
-// carries the person's identity headers and X-Whisk-Agent. It is stateless: each JSON-RPC
-// message is answered on its own, and no Mcp-Session-Id is kept. list_notes only reads and is
-// listed under mcp.read_tools; add_note changes data.
-
-// noteStore is what the MCP server needs of the database.
 type noteStore interface {
 	ListNotes(ctx context.Context, c Caller) ([]Note, error)
 	InsertNote(ctx context.Context, c Caller, authorID, authorEmail, body string) (Note, error)
@@ -44,7 +37,6 @@ var mcpTools = []map[string]any{
 	},
 }
 
-// mcpServer answers POST /mcp: one JSON-RPC request or notification per POST.
 func mcpServer(store noteStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		if req.Method != http.MethodPost {
@@ -58,7 +50,6 @@ func mcpServer(store noteStore) http.HandlerFunc {
 			return
 		}
 		if len(in.ID) == 0 {
-			// A notification: nothing to answer.
 			w.WriteHeader(http.StatusAccepted)
 			return
 		}
@@ -72,7 +63,6 @@ type rpcError struct {
 	Message string `json:"message"`
 }
 
-// mcpAnswer is the result of one request, or its error.
 func mcpAnswer(ctx context.Context, store noteStore, id Identity, headers map[string]string, in rpcRequest) (any, *rpcError) {
 	switch in.Method {
 	case "initialize":
@@ -110,7 +100,6 @@ func mcpAnswer(ctx context.Context, store noteStore, id Identity, headers map[st
 	return nil, &rpcError{Code: -32601, Message: "no method " + in.Method}
 }
 
-// mcpCall runs one tool as the person the request is from.
 func mcpCall(ctx context.Context, store noteStore, id Identity, headers map[string]string, name, body string) (any, *rpcError) {
 	var out any
 	var err error

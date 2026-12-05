@@ -9,12 +9,6 @@ import (
 	"time"
 )
 
-// diagDomains is POST /diag/domains {op, hostname?, id?, app?}: the app manages its own custom
-// domains with its service token, through the domains helper in whisk.go, the way a white-label
-// app lets the businesses it serves bring their own domain (H93). op is list, add, verify or
-// remove. With app, the same token calls that other app's domain list instead, which the
-// platform refuses. The answer is {status, domain | items | error}: the platform's status and
-// what it answered. Private, Go canary only, and safe to delete in your own app.
 func diagDomains(w http.ResponseWriter, req *http.Request) {
 	var in struct {
 		Op       string `json:"op"`
@@ -64,7 +58,6 @@ func diagDomains(w http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// foreignDomains lists another app's domains with this app's own token.
 func foreignDomains(ctx context.Context, app string) map[string]any {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()

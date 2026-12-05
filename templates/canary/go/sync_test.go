@@ -11,9 +11,6 @@ import (
 	"github.com/minio/minio-go/v7"
 )
 
-// TestTreeRoundTrip pushes a tree, changes it, and pulls it into a fresh directory. It needs
-// an S3 store: set WHISK_STORAGE_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY and _PREFIX, as
-// `whisk dev` does with storage: true.
 func TestTreeRoundTrip(t *testing.T) {
 	c, err := storageClient()
 	if err != nil {
@@ -63,7 +60,6 @@ func TestTreeRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A fresh directory that already holds a stale file and one the tree never had.
 	fresh := t.TempDir()
 	write(fresh, "a.txt", "stale")
 	write(fresh, "extra.txt", "not in the tree")
@@ -88,8 +84,6 @@ func TestTreeRoundTrip(t *testing.T) {
 	}
 }
 
-// TestHashDir checks the local index: regular files only, forward-slash paths, and a missing
-// directory is an empty tree.
 func TestHashDir(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "x", "y"), 0o700); err != nil {

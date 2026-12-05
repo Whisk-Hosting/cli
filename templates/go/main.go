@@ -63,8 +63,6 @@ func run() error {
 	r := chi.NewRouter()
 	r.Use(traceRequests, logRequests, recoverer)
 
-	// Public routes (routes.public in whisk.yaml): "/" and "/health". Everything else is
-	// private: the platform signs people in before a request reaches it.
 	r.Get("/", func(w http.ResponseWriter, req *http.Request) {
 		id := identityFrom(req.Header)
 		greeting := "You are not signed in."
@@ -88,9 +86,6 @@ func run() error {
 		writeJSON(w, 200, map[string]any{"ok": true})
 	})
 
-	// Each note belongs to its author (AuthorID). The team sees every note; a customer, when the
-	// app has customer_identity, sees only their own (whisk.go ScopeFor), and the table's
-	// row-level security keeps to the same rule should a query forget it (DB.For).
 	r.Get("/notes", func(w http.ResponseWriter, req *http.Request) {
 		who := identityFrom(req.Header)
 		notes, err := db.ListNotes(req.Context(), callerOf(who), ScopeFor(who))
@@ -115,7 +110,6 @@ func run() error {
 			respond(w, nil, err)
 			return
 		}
-		// Hand the slow part to a function. A preview runs no functions, so it sends no events.
 		if os.Getenv("WHISK_QUEUE_URL") != "" && !strings.HasPrefix(os.Getenv("WHISK_ENV"), "preview:") {
 			key := "note-" + strconv.FormatInt(note.ID, 10)
 			if _, err := enqueue(req.Context(), "note.added", map[string]any{"note_id": note.ID}, key); err != nil {
@@ -132,7 +126,6 @@ func run() error {
 			respond(w, nil, err)
 			return
 		}
-		// A note the person may not see is answered as if it did not exist.
 		if !ok || !who.CanSee(note.AuthorID) {
 			writeJSON(w, 404, map[string]string{"error": "no such note"})
 			return
@@ -148,7 +141,6 @@ func run() error {
 		w.WriteHeader(204)
 	})
 
-	// Function runs arrive here from the platform with the service identity (queue.endpoint).
 	r.Handle("/.whisk/inngest", client.Serve())
 
 	srv := &http.Server{Addr: "0.0.0.0:" + env("PORT", "8080"), Handler: r, ReadHeaderTimeout: 10 * time.Second}
@@ -163,9 +155,6 @@ func run() error {
 	return shutDown(srv, stopTracing)
 }
 
-// shutDown is the app's SIGTERM: stop accepting, finish in-flight requests, exit within the grace
-// period. The spans still to send get spanFlush after that, and the app stops without any it
-// could not send.
 func shutDown(srv *http.Server, stopTracing func(context.Context) error) error {
 	grace, _ := strconv.Atoi(env("WHISK_STOP_GRACE", "28"))
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), time.Duration(grace-2)*time.Second)
@@ -180,7 +169,6 @@ func shutDown(srv *http.Server, stopTracing func(context.Context) error) error {
 	return err
 }
 
-// logRequests writes one JSON line per request with the platform request id.
 func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		started := time.Now()
@@ -197,7 +185,7 @@ func recoverer(next http.Handler) http.Handler {
 			if p := recover(); p != nil {
 				err := fmt.Errorf("%v", p)
 				hub := sentry.CurrentHub().Clone()
-				hub.Scope().SetTag("request_id", req.Header.Get("X-Whisk-Request-Id")) // an error links to its trace
+				hub.Scope().SetTag("request_id", req.Header.Get("X-Whisk-Request-Id"))
 				hub.CaptureException(err)
 				logger.Error("unhandled error", "request_id", req.Header.Get("X-Whisk-Request-Id"), "err", err)
 				writeJSON(w, 500, map[string]string{"error": "internal error", "request_id": req.Header.Get("X-Whisk-Request-Id")})

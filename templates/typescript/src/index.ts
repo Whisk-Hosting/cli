@@ -9,16 +9,13 @@ import { dbFor, notes, sql } from "./db.js";
 import { functions } from "./functions.js";
 import { canChange, canSee, enqueue, env, flushSpans, identity, inngest, log, scopeFor } from "./whisk.js";
 
-// Errors only: Sentry leaves OpenTelemetry to the tracer in whisk.ts.
 if (process.env.SENTRY_DSN) Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.WHISK_ENV });
 
 const app = new Hono();
 const appName = env("WHISK_APP_NAME", "whisk-typescript");
 
-// Every request: a server span continuing the edge's traceparent (a no-op without tracing).
 app.use("*", httpInstrumentationMiddleware());
 
-// Every request: one JSON log line carrying the request id the platform gave it.
 app.use("*", async (c, next) => {
   const started = Date.now();
   await next();
@@ -28,8 +25,6 @@ app.use("*", async (c, next) => {
 
 const who = (c: { req: { header: (n: string) => string | undefined } }) => identity((n) => c.req.header(n));
 
-// Public routes (routes.public in whisk.yaml): "/" and "/health". Everything else is private:
-// the platform signs people in before a request reaches it.
 app.get("/", (c) => {
   const id = who(c);
   const greeting = id.audience === "anonymous" ? "You are not signed in." : `Signed in as ${id.name || id.email}.`;
@@ -47,9 +42,6 @@ app.get("/health", async (c) => {
   }
 });
 
-// Each note belongs to its author (authorId). The team sees every note; a customer, when the app
-// has customer_identity, sees only their own (whisk.ts scopeFor), and the table's row-level
-// security keeps to the same rule should a query forget it (dbFor).
 app.get("/notes", async (c) => {
   const id = who(c);
   const scope = scopeFor(id);
@@ -64,7 +56,6 @@ app.post("/notes", async (c) => {
   const text = ((await c.req.json().catch(() => ({}))) as { body?: string }).body?.trim();
   if (!text) return c.json({ error: "body is required" }, 400);
   const [note] = await dbFor(id, (tx) => tx.insert(notes).values({ authorId, authorEmail: id.email ?? "", body: text }).returning());
-  // Hand the slow part to a function. A preview runs no functions, so it sends no events.
   if (process.env.WHISK_QUEUE_URL && !(process.env.WHISK_ENV ?? "").startsWith("preview:")) {
     await enqueue("note.added", { note_id: note.id }, `note-${note.id}`).catch((err: unknown) =>
       log.warn({ request_id: id.requestId, note_id: note.id, err: String(err) }, "note.added not sent"),
@@ -78,7 +69,6 @@ app.delete("/notes/:id", async (c) => {
   if (!Number.isSafeInteger(noteId) || noteId < 1 || noteId > 2147483647) return c.json({ error: "no such note" }, 404);
   return dbFor(id, async (tx) => {
     const [note] = await tx.select().from(notes).where(eq(notes.id, noteId));
-    // A note the person may not see is answered as if it did not exist.
     if (!note || !canSee(id, note.authorId)) return c.json({ error: "no such note" }, 404);
     if (!canChange(id, note.authorId)) return c.json({ error: "only its author or an owner or admin can delete it" }, 403);
     await tx.delete(notes).where(eq(notes.id, note.id));
@@ -86,7 +76,6 @@ app.delete("/notes/:id", async (c) => {
   });
 });
 
-// Function runs arrive here from the platform with the service identity (queue.endpoint).
 const inngestHandler = inngestServe({ client: inngest, functions });
 app.on(["GET", "POST", "PUT"], "/.whisk/inngest", (c) => inngestHandler(c));
 
@@ -100,8 +89,6 @@ const server = nodeServe({ fetch: app.fetch, port: Number(env("PORT", "8080")), 
   log.info({ port: info.port }, "listening"),
 );
 
-// SIGTERM: stop accepting, finish in-flight requests, close the pool, flush spans, exit within
-// the grace period.
 const shutdown = () => {
   log.info("shutting down");
   server.close(async () => { await sql.end({ timeout: 5 }); await flushSpans(); process.exit(0); });

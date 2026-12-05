@@ -1,6 +1,3 @@
-// The app's functions: work that runs on the platform's queue, outside a request, retried step
-// by step. Each is declared under functions in whisk.yaml with its graph in workflows/; step
-// names match the graph's ids, and doctor checks that they do.
 package main
 
 import (
@@ -12,9 +9,6 @@ import (
 )
 
 func registerFunctions(client inngestgo.Client, db *DB) error {
-	// note-added runs for every note.added event POST /notes sends. Each step runs once and its
-	// result is kept, so a retry resumes after the last finished step; both steps are safe to
-	// run twice. A function runs for nobody in particular, so it reads and writes as the system.
 	_, err := inngestgo.CreateFunction(client, inngestgo.FunctionOpts{ID: "note-added", Retries: inngestgo.IntPtr(3)}, inngestgo.EventTrigger("note.added", nil),
 		func(ctx context.Context, in inngestgo.Input[map[string]any]) (any, error) {
 			raw, _ := in.Event.Data["note_id"].(float64)

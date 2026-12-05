@@ -12,15 +12,12 @@ import { diagKV } from "./kv.js";
 import { diagSync } from "./sync.js";
 import { deliveries, enqueue, env, flushSpans, hasRole, identity, inngest, log } from "./whisk.js";
 
-// Errors only: Sentry leaves OpenTelemetry to the tracer in whisk.ts.
 if (process.env.SENTRY_DSN) Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.WHISK_ENV });
 
 const app = new Hono();
 
-// Every request: a server span continuing the edge's traceparent (a no-op without tracing).
 app.use("*", httpInstrumentationMiddleware());
 
-// Every request: identity from the platform headers, one JSON log line with the request id.
 app.use("*", async (c, next) => {
   const started = Date.now();
   await next();
@@ -32,7 +29,6 @@ const who = (c: { req: { header: (n: string) => string | undefined } }) => ident
 const whiskHeaders = (c: { req: { raw: Request } }) =>
   Object.fromEntries([...c.req.raw.headers.entries()].filter(([k]) => k.startsWith("x-whisk-")));
 
-// Public routes (routes.public in whisk.yaml): "/", "/health", "/whoami".
 app.get("/", (c) => {
   const id = who(c);
   const greeting = id.audience === "anonymous" ? "You are not signed in." : `Signed in as ${id.name || id.email} (${id.audience}, roles: ${id.roles.join(", ") || "none"}).`;
@@ -50,7 +46,6 @@ app.get("/health", async (c) => {
 });
 app.get("/whoami", (c) => c.json(whiskHeaders(c)));
 
-// Private routes: the platform has already signed the caller in.
 app.get("/me", (c) => c.json(whiskHeaders(c)));
 app.get("/notes", async (c) => c.json(await dbFor(who(c), (tx) => tx.select().from(notes).orderBy(desc(notes.id)).limit(100))));
 app.post("/notes", async (c) => {
@@ -74,21 +69,14 @@ app.get("/events", async (c) => {
   return c.json(rows);
 });
 
-// Webhook handler: deliveries.handle proves the delivery is the platform's, records it as
-// verified and dedupes on the webhook id before this function runs (CONTRACT.md §7).
 app.post("/hooks/stripe", deliveries.handle(recordEvent, (d, c) => {
   log.info({ request_id: who(c).requestId, webhook_id: d.id, bytes: d.body.length }, "stripe delivery");
 }));
-// Inbound email: each message to the app's address arrives as a delivery whose JSON body names
-// the sender, the subject and where the original and attachments are stored (CONTRACT.md §7).
 app.post("/inbound/email", deliveries.handle(recordEvent, (d, c) => {
   log.info({ request_id: who(c).requestId, webhook_id: d.id, bytes: d.body.length }, "email delivery");
 }));
 
-// Diagnostics used by the platform canary; private, and safe to delete in your own app.
 app.get("/diag", (c) => c.json(diagReport()));
-// The notes the caller's row-level security lets through with no filter in the query, counted
-// once as the caller (dbFor) and once saying nothing about who is asking (db), which must be none.
 app.get("/diag/rows", async (c) => {
   const [scoped] = await dbFor(who(c), (tx) => tx.select({ n: count() }).from(notes));
   const [unscoped] = await db.select({ n: count() }).from(notes);
@@ -99,8 +87,6 @@ app.post("/diag/call", async (c) => {
   const out = await diagPost(await c.req.json().catch(() => ({})));
   return out ? c.json(out) : c.json({ error: "a JSON body with app_id and a path starting with / is required" }, 400);
 });
-// Sends one event through WHISK_QUEUE_URL with the app's own service token, so the platform can
-// prove an app enqueues its own events.
 app.post("/diag/enqueue", async (c) => {
   const body = await c.req.json().catch(() => ({}));
   if (typeof body?.name !== "string" || body.name === "") return c.json({ error: "a JSON body with a name is required" }, 400);
@@ -130,8 +116,6 @@ app.get("/diag/connect", async (c) => {
   return c.json({ to: `${host}:${port}`, connected });
 });
 app.get("/diag/secret", (c) => c.json({ name: "CANARY_SECRET", set: !!process.env.CANARY_SECRET, length: process.env.CANARY_SECRET?.length ?? 0 }));
-// Deliberately prints the secret so the platform's log scrubbing can be proven: the line
-// reaches the log store as [REDACTED:CANARY_SECRET].
 app.get("/diag/log-secret", (c) => {
   const value = process.env.CANARY_SECRET ?? "";
   log.info({ value }, "canary secret log line");
@@ -146,15 +130,12 @@ app.get("/diag/sync", async (c) => {
   return c.json(out, status);
 });
 app.get("/diag/boom", () => { throw new Error("deliberate exception for error tracking"); });
-// A cacheable answer: the edge answers a repeat for 60 seconds without waking the app.
-// With ?cookie=1 it also sets a cookie, which keeps it out of the edge cache.
 app.get("/diag/cache", (c) => {
   c.header("Cache-Control", "private, max-age=60");
   if (c.req.query("cookie") === "1") c.header("Set-Cookie", "diag_cache=1; Path=/; HttpOnly; Secure; SameSite=Lax");
   return c.json({ at: process.hrtime.bigint().toString() });
 });
 
-// Function runs arrive here from the platform with the service identity (queue.endpoint).
 const inngestHandler = inngestServe({ client: inngest, functions });
 app.on(["GET", "POST", "PUT"], "/.whisk/inngest", (c) => inngestHandler(c));
 
@@ -168,8 +149,6 @@ const server = nodeServe({ fetch: app.fetch, port: Number(env("PORT", "8080")), 
   log.info({ port: info.port }, "listening"),
 );
 
-// SIGTERM: stop accepting, finish in-flight requests, close the pool, flush spans, exit within
-// the grace period.
 const shutdown = () => {
   log.info("shutting down");
   server.close(async () => { await sql.end({ timeout: 5 }); await flushSpans(); process.exit(0); });

@@ -5,8 +5,6 @@ const appName = process.env.WHISK_APP_NAME ?? "whisk-next";
 
 export const metadata = { title: appName };
 
-// Public (routes.public in whisk.yaml), and drawn for each request: it greets whoever is
-// signed in.
 export default async function Home() {
   const h = await headers();
   const id = identity((n) => h.get(n) ?? undefined);

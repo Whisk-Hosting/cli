@@ -1,5 +1,3 @@
-// Three functions, one per trigger kind the platform offers. Step names match the ids in
-// workflows/*.graph.yaml; doctor checks that they do.
 import { count } from "drizzle-orm";
 import { asSystem, notes, recordEvent } from "./db.js";
 import { approval, inngest, log } from "./whisk.js";

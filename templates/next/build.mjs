@@ -1,5 +1,3 @@
-// Bundles the migration into dist/migrate.js, one file with its dependencies inside, so the
-// image runs it without the build's node_modules. `next build` builds the app itself.
 import { build } from "esbuild";
 
 await build({

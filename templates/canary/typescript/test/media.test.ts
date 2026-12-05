@@ -4,8 +4,6 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { signMedia } from "../src/whisk.js";
 
-// signMedia asks the app's own uploads/links endpoint with the service token for the paths
-// given, and answers the platform's links, or throws its refusal.
 test("signMedia asks the platform for signed links with the service token", async () => {
   let asked: { paths: string[]; expires_in?: number } | undefined;
   const srv = createServer((req, res) => {

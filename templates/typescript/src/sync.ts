@@ -3,16 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 
-// Working files for batch jobs (CONTRACT.md section 8). The container's disk is /tmp, which is
-// emptied on every restart, so a job that keeps a tree of files between runs keeps it in the
-// app's bucket and works on a copy: pullTree before the run, pushTree during and after it.
-// Each tree has an index of every file's SHA-256 beside it, so a pull downloads only what
-// differs from /tmp and a push uploads only what changed. Keep one run per tree at a time with
-// a lease row in the database. Needs `storage: true`.
-
 type TreeIndex = Record<string, string>;
 
-// storageClient is the bucket client, or undefined when the manifest did not ask for storage.
 export const storageClient = (): S3Client | undefined => {
   const endpoint = process.env.WHISK_STORAGE_ENDPOINT;
   if (!endpoint) return undefined;
@@ -30,8 +22,6 @@ const indexKey = (tree: string) => `${process.env.WHISK_STORAGE_PREFIX ?? ""}tre
 
 const sha256 = (body: Uint8Array) => createHash("sha256").update(body).digest("hex");
 
-// hashDir is the index of dir as it stands: every regular file's SHA-256. A missing dir is an
-// empty tree.
 export const hashDir = async (dir: string): Promise<TreeIndex> => {
   const out: TreeIndex = {};
   let entries;
@@ -59,8 +49,6 @@ const readIndex = async (c: S3Client, tree: string): Promise<TreeIndex> => {
   }
 };
 
-// pullTree makes dir hold exactly the tree's files as last pushed: files that differ are
-// downloaded, files the tree no longer has are removed. A tree never pushed leaves dir empty.
 export const pullTree = async (c: S3Client, tree: string, dir: string): Promise<void> => {
   const [remote, local] = await Promise.all([readIndex(c, tree), hashDir(dir)]);
   for (const rel of Object.keys(remote).sort()) {
@@ -75,9 +63,6 @@ export const pullTree = async (c: S3Client, tree: string, dir: string): Promise<
   }
 };
 
-// pushTree makes the tree in the bucket match dir: changed files are uploaded, then the index,
-// then files dir no longer has are deleted. A push cut short leaves the previous index in
-// place, so the next pull still reads a whole tree and the next push repeats the work.
 export const pushTree = async (c: S3Client, tree: string, dir: string): Promise<void> => {
   const [remote, local] = await Promise.all([readIndex(c, tree), hashDir(dir)]);
   for (const rel of Object.keys(local).sort()) {

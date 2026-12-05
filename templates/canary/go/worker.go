@@ -13,17 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The canary's worker (CONTRACT.md §3.2, HARNESS.md H130): `./server worker`, which whisk-init
-// runs beside the app when the canary is a Promoted app that declares it with database: direct.
-// It holds an advisory lock and listens on its session connection, both of which the
-// transaction pool would lose between statements, and records each notification it hears. A
-// notification saying "exit" ends it, so the platform's restart can be watched. Safe to delete
-// in your own app; it is on this template alone.
-
-// workerChannel is what the worker listens on and POST /diag/worker notifies.
 const workerChannel = "canary_worker"
 
-// workerLock is the advisory lock the worker holds for as long as its connection is open.
 const workerLock = 4129
 
 func runWorker() error {
@@ -34,7 +25,7 @@ func runWorker() error {
 		return err
 	}
 	defer conn.Close(context.Background())
-	// doctor: allow W024 the worker runs on a direct connection, which keeps both; H02 deploys the canary without declaring it.
+	// doctor: allow W024
 	for _, stmt := range []string{fmt.Sprintf("select pg_advisory_lock(%d)", workerLock), "listen " + workerChannel} {
 		if _, err := conn.Exec(ctx, stmt); err != nil {
 			return err
@@ -64,8 +55,6 @@ func runWorker() error {
 	}
 }
 
-// diagWorkerNotify is POST /diag/worker with {marker}: a notification to the worker, sent on the
-// app's pooled connection.
 func diagWorkerNotify(db *DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		var in struct {
@@ -80,9 +69,6 @@ func diagWorkerNotify(db *DB) http.HandlerFunc {
 	}
 }
 
-// diagWorkerSeen is GET /diag/worker?marker=<m>: whether the worker heard it, as which worker and
-// holding how many advisory locks, and what the web process itself was given: no worker name and
-// no session connection.
 func diagWorkerSeen(db *DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		out := map[string]any{

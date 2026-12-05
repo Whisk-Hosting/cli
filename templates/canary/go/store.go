@@ -12,11 +12,6 @@ import (
 	"github.com/minio/minio-go/v7"
 )
 
-// storeRoute is the diagnostic the platform's harness drives to see what this app's store key
-// reaches (CONTRACT.md §8): each environment's key reaches its own prefix and nothing else.
-// ?put=<key> writes a small object, ?get=<key> reads one, ?delete=<key> deletes one (after the
-// read), ?list=<prefix> lists one ("/" lists the whole bucket). Each answers ok, denied, missing
-// or error. The answer also names the environment's bucket and prefix, which are not secrets.
 func storeRoute(w http.ResponseWriter, req *http.Request) {
 	c, err := storageClient()
 	if err != nil {
@@ -73,7 +68,6 @@ func storeRoute(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, 200, out)
 }
 
-// storeOutcome names what the store answered.
 func storeOutcome(err error) string {
 	if err == nil {
 		return "ok"

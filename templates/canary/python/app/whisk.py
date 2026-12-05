@@ -33,13 +33,11 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from sqlalchemy import Engine
 
-
 def env(name: str, default: str | None = None) -> str:
     value = os.environ.get(name, default)
     if value is None:
         raise RuntimeError(f"{name} is not set")
     return value
-
 
 structlog.configure(
     processors=[structlog.processors.add_log_level, structlog.processors.TimeStamper(fmt="iso"), structlog.processors.JSONRenderer()],
@@ -48,16 +46,11 @@ structlog.configure(
 )
 log = structlog.get_logger().bind(app=os.environ.get("WHISK_APP_NAME"))
 
-
-# Tracing starts when the platform sets OTEL_EXPORTER_OTLP_TRACES_ENDPOINT (whisk dev does not);
-# the provider and exporter read the other OTEL_* variables themselves. urllib calls are traced.
-# Call flush_spans() on the way out.
 tracing = TracerProvider() if os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") else None
 if tracing:
     tracing.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(tracing)
     URLLibInstrumentor().instrument()
-
 
 def flush_spans() -> None:
     """Sends the spans still to send, within two seconds: an exporter waits on a traces endpoint
@@ -71,7 +64,6 @@ def flush_spans() -> None:
     if flushing.is_alive():
         log.warning("spans not sent before the stop", err="not sent within 2 seconds")
 
-
 def trace_app(app: FastAPI, engine: Engine) -> None:
     """Server spans for the app's requests, continuing the edge's traceparent so a trace's id is
     the request id, and client spans for the engine's SQL. Nothing without tracing."""
@@ -79,14 +71,12 @@ def trace_app(app: FastAPI, engine: Engine) -> None:
         FastAPIInstrumentor.instrument_app(app, tracer_provider=tracing, exclude_spans=["receive", "send"])
         SQLAlchemyInstrumentor().instrument(engine=engine, tracer_provider=tracing)
 
-
 @dataclass(frozen=True)
 class Agent:
     """The coding agent a request comes from: its name (Claude) and its stable id."""
 
     id: str
     name: str
-
 
 @dataclass(frozen=True)
 class Identity:
@@ -106,10 +96,8 @@ class Identity:
     def has_role(self, *roles: str) -> bool:
         return any(r in self.roles for r in roles)
 
-
 def _list(value: str | None) -> tuple[str, ...]:
     return tuple(p for p in (value or "").split(",") if p)
-
 
 def identity(headers: Mapping[str, str]) -> Identity:
     h = {k.lower(): v for k, v in headers.items()}
@@ -125,20 +113,10 @@ def identity(headers: Mapping[str, str]) -> Identity:
         agent=Agent(id=h.get("x-whisk-agent-id", ""), name=h["x-whisk-agent"]) if h.get("x-whisk-agent") else None,
     )
 
-
-# Who may see and change a record (skill §4, "Who may see and change what"). A record belongs to
-# the person who made it: store their X-Whisk-User-Id beside it as its owner. The business's own
-# team sees every record; a customer sees only their own; anyone else sees nothing. Query with
-# scope_for so the database does the filtering, and answer 404, not 403, for a record the person
-# may not see, so its id tells them nothing. tests/test_access.py checks these rules over
-# thousands of generated people and records; keep it passing when you change them.
-
-
 @dataclass(frozen=True)
 class Scope:
-    kind: str  # "all", "owner" or "none"
+    kind: str
     owner_id: str | None = None
-
 
 def scope_for(who: Identity) -> Scope:
     if not who.user_id:
@@ -149,27 +127,18 @@ def scope_for(who: Identity) -> Scope:
         return Scope("owner", who.user_id)
     return Scope("none")
 
-
 def in_scope(scope: Scope, owner_id: str) -> bool:
     return scope.kind == "all" or (scope.kind == "owner" and owner_id != "" and scope.owner_id == owner_id)
 
-
 def can_see(who: Identity, owner_id: str) -> bool:
     return in_scope(scope_for(who), owner_id)
-
 
 def can_change(who: Identity, owner_id: str) -> bool:
     """A customer their own records; on the team, the record's owner or an owner or admin."""
     return can_see(who, owner_id) and (who.audience != "team" or owner_id == who.user_id or who.has_role("owner", "admin"))
 
-
 def whisk_headers(headers: Mapping[str, str]) -> dict[str, str]:
     return {k.lower(): v for k, v in headers.items() if k.lower().startswith("x-whisk-")}
-
-
-# The platform delivers runs to queue.endpoint signed with WHISK_INNGEST_SIGNING_KEY; events
-# sent from inside a function go to WHISK_INNGEST_URL. Event names are plain everywhere
-# ("po.created"): the platform keeps each app's events to itself.
 
 client = inngest.Inngest(
     app_id=env("WHISK_APP_NAME", "whisk-python"),
@@ -180,7 +149,6 @@ client = inngest.Inngest(
     is_production=os.environ.get("WHISK_DEV") != "1",
 )
 
-
 def approval(step: inngest.StepSync, run_id: str, name: str, *, to: str, title: str, data: Any = None, timeout: dt.timedelta = dt.timedelta(days=7)) -> dict[str, Any]:
     """Pause the run until a human decides. Sends whisk/approval.requested in a step named
     `<name>/request`, waits in a step named `name` for whisk/approval.decided with the same
@@ -190,14 +158,12 @@ def approval(step: inngest.StepSync, run_id: str, name: str, *, to: str, title: 
     decided = step.wait_for_event(name, event="whisk/approval.decided", if_exp=f'async.data.approval_id == "{approval_id}"', timeout=timeout)
     return dict(decided.data) if decided else {"approval_id": approval_id, "decision": "expired"}
 
-
 def enqueue(name: str, data: Any, dedupe_key: str | None = None) -> dict[str, Any]:
     """Send an event through the platform queue with the service token."""
     body = json.dumps({"name": name, "data": data, "dedupe_key": dedupe_key}).encode()
     req = urllib.request.Request(env("WHISK_QUEUE_URL"), data=body, method="POST", headers={"Content-Type": "application/json", "Authorization": f"Bearer {env('WHISK_SERVICE_TOKEN')}"})
     with urllib.request.urlopen(req, timeout=10) as resp:
         return json.loads(resp.read())
-
 
 def sign_media(paths: list[str], expires_in: int | None = None) -> dict[str, Any]:
     """Ask the platform, with the service token, for signed links to private uploads, for an
@@ -214,13 +180,11 @@ def sign_media(paths: list[str], expires_in: int | None = None) -> dict[str, Any
     with urllib.request.urlopen(req, timeout=10) as resp:
         return json.loads(resp.read())
 
-
 def _platform_url() -> str:
     """The app's own routes on the platform API, .../v1/orgs/<org>/apps/<app>, read from
     WHISK_QUEUE_URL, which is that address plus /events."""
     url = env("WHISK_QUEUE_URL")
     return url[: -len("/events")] if url.endswith("/events") else url
-
 
 class PlatformError(Exception):
     """The platform's error for a call the app made with its service token: a stable code, a
@@ -230,7 +194,6 @@ class PlatformError(Exception):
         super().__init__(message)
         self.status, self.code, self.message, self.fix = status, code, message, fix
         self.details = details or {}
-
 
 def _platform_call(method: str, path: str, wait: float, body: Any = None) -> Any:
     """One request to the app's own routes with the service token, read per call since it
@@ -250,7 +213,6 @@ def _platform_call(method: str, path: str, wait: float, body: Any = None) -> Any
         if not err.get("code"):
             raise RuntimeError(f"{method} {path}: {e.code} {raw[:500]!r}") from e
         raise PlatformError(e.code, err["code"], err.get("message", ""), err.get("fix", ""), err.get("details")) from e
-
 
 class _Domains:
     """The app's own custom domains, managed with its service token, so the app can let the
@@ -275,9 +237,7 @@ class _Domains:
     def remove(self, id: str) -> None:
         _platform_call("DELETE", f"/domains/{urllib.parse.quote(id, safe='')}", 15)
 
-
 domains = _Domains()
-
 
 @dataclass(frozen=True)
 class Delivery:
@@ -291,14 +251,11 @@ class Delivery:
     body: bytes
     headers: Mapping[str, str]
 
-
 RecordFn = Callable[[str, str, Any, bool], dict[str, Any]]
-
 
 def _delivery_signature(key: bytes, id: str, received_at: str, body: bytes) -> str:
     """"v1=" + hex(HMAC-SHA256(key, id "\\n" received_at "\\n" body))."""
     return "v1=" + hmac.new(key, f"{id}\n{received_at}\n".encode() + body, hashlib.sha256).hexdigest()
-
 
 class _Deliveries:
     """Wraps a webhook handler (CONTRACT.md section 7): reads the raw body, checks
@@ -322,8 +279,6 @@ class _Deliveries:
             return "service_app"
         if not id or not received_at or not sig.startswith("v1="):
             return "missing"
-        # Compared as bytes: a header can carry Latin-1 characters, and compare_digest refuses a
-        # str that is not ASCII.
         expected = _delivery_signature(key, id, received_at, body)
         return "" if hmac.compare_digest(sig.encode("utf-8", "surrogateescape"), expected.encode()) else "mismatch"
 
@@ -356,6 +311,5 @@ class _Deliveries:
             return handler
 
         return wrap
-
 
 deliveries = _Deliveries()

@@ -1,16 +1,3 @@
-// Runs the Jazzer.js fuzz targets in fuzz/targets, coverage-guided fuzzing of the code that takes
-// input from outside. Each target is bundled with esbuild into fuzz/.build (packages stay
-// external, so Jazzer.js instruments only this app's own code) and handed to the jazzer CLI.
-//
-//   node fuzz/run.mjs                 fuzz every target for FUZZ_SECONDS (default 30) each
-//   node fuzz/run.mjs --regression    run every target once over its seed corpus, no fuzzing
-//   node fuzz/run.mjs whisk           only the targets named
-//
-// The seeds are the Big List of Naughty Strings (contract/naughty/blns.json when the contract sits
-// beside this template, otherwise a few of its worst inline) plus the inputs in
-// fuzz/corpus/<target>/, where every crash a run found is kept. New inputs a fuzzing run finds go
-// to fuzz/.build/corpus/<target>/ and crashes to fuzz/.build/crashes/.
-
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -44,7 +31,6 @@ if (targets.length === 0) {
   process.exit(2);
 }
 
-// The naughty strings, one file each, written once per run.
 const blns = path.join(out, "seeds", "blns");
 mkdirSync(blns, { recursive: true });
 const list = path.resolve(root, "..", "..", "..", "contract", "naughty", "blns.json");
@@ -68,8 +54,6 @@ await build({
   logLevel: "warning",
 });
 
-// run starts one target and answers whether it failed. A run over the seed corpus keeps its
-// output unless it fails; a fuzzing run shows libFuzzer's progress as it goes.
 const run = (t) =>
   new Promise((resolve) => {
     const kept = path.join(here, "corpus", t.name);
@@ -82,7 +66,6 @@ const run = (t) =>
       `-artifact_prefix=${crashes}/${t.name}-`,
       ...(regression ? [] : [`-max_total_time=${seconds}`, "-max_len=8192", "-print_final_stats=1"]),
     ];
-    // A target that awaits runs in Jazzer.js's async mode, which settles promises between runs.
     const sync = /export const fuzz = async/.test(readFileSync(t.file, "utf8")) ? [] : ["--sync"];
     if (!regression) console.log(`== fuzz ${t.name} (${seconds}s)`);
     const child = spawn(
@@ -103,7 +86,6 @@ const run = (t) =>
     });
   });
 
-// Seed corpus runs are short and run side by side, one per CPU; fuzzing runs one at a time.
 const lanes = regression ? Math.max(1, availableParallelism()) : 1;
 const queue = [...targets];
 const results = [];

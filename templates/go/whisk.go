@@ -1,6 +1,3 @@
-// The Whisk conventions in one file: identity from headers, JSON logging with the request id,
-// tracing, the Inngest client wired to the platform, the approval helper, the webhook
-// deliveries helper and the custom domains helper. Copy this file as-is.
 package main
 
 import (
@@ -53,11 +50,6 @@ func ptrIfSet(name string) *string {
 
 var logger = slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("app", os.Getenv("WHISK_APP_NAME"))
 
-// startTracing starts OpenTelemetry when the platform sets OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
-// (whisk dev does not); the exporter and provider read the other OTEL_* variables themselves.
-// Calls through http.DefaultClient are traced, and traceRequests and traceQueries trace
-// requests and SQL. The function it returns flushes spans; call it on the way out, within
-// spanFlush.
 func startTracing(ctx context.Context) (func(context.Context) error, error) {
 	if os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") == "" {
 		return func(context.Context) error { return nil }, nil
@@ -73,13 +65,8 @@ func startTracing(ctx context.Context) (func(context.Context) error, error) {
 	return provider.Shutdown, nil
 }
 
-// spanFlush is how long the spans still to send may hold up the app's stop. An exporter waits on
-// a traces endpoint that is busy or away for as long as it is let, and every update of the app
-// waits for its stop.
 const spanFlush = 2 * time.Second
 
-// traceRequests is chi middleware: a server span per request that continues the edge's
-// traceparent, so a trace's id is the request id, named by its route once routed.
 func traceRequests(next http.Handler) http.Handler {
 	named := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		next.ServeHTTP(w, req)
@@ -92,12 +79,8 @@ func traceRequests(next http.Handler) http.Handler {
 	return otelhttp.NewHandler(named, "request")
 }
 
-// traceQueries makes each statement on a connection from cfg a client span inside the
-// request's span. Parameters are not recorded.
 func traceQueries(cfg *pgx.ConnConfig) { cfg.Tracer = otelpgx.NewTracer() }
 
-// Identity is who the platform says is calling. Only the X-Whisk-* headers are trusted. A coding
-// agent acting for a person arrives as that person, with Agent set; Agent is nil otherwise.
 type Identity struct {
 	Audience  string
 	UserID    string
@@ -110,7 +93,6 @@ type Identity struct {
 	Agent     *Agent
 }
 
-// Agent is the coding agent a request comes from: its name (Claude) and its stable id.
 type Agent struct {
 	ID   string
 	Name string
@@ -153,14 +135,6 @@ func (id Identity) HasRole(roles ...string) bool {
 	return false
 }
 
-// Who may see and change a record (skill §4, "Who may see and change what"). A record belongs to
-// the person who made it: store their X-Whisk-User-Id beside it as its owner. The business's own
-// team sees every record; a customer sees only their own; anyone else sees nothing. Query with
-// ScopeFor so the database does the filtering, and answer 404, not 403, for a record the person
-// may not see, so its id tells them nothing. access_test.go checks these rules over thousands of
-// generated people and records; keep it passing when you change them.
-
-// Scope is which records a person may see: Kind "all", "owner" (OwnerID's only) or "none".
 type Scope struct {
 	Kind    string
 	OwnerID string
@@ -184,8 +158,6 @@ func (s Scope) Includes(ownerID string) bool {
 
 func (id Identity) CanSee(ownerID string) bool { return ScopeFor(id).Includes(ownerID) }
 
-// CanChange: a customer their own records; on the team, the record's owner or an owner or
-// admin of the business.
 func (id Identity) CanChange(ownerID string) bool {
 	return id.CanSee(ownerID) && (id.Audience != "team" || ownerID == id.UserID || id.HasRole("owner", "admin"))
 }
@@ -200,9 +172,6 @@ func whiskHeaders(h http.Header) map[string]string {
 	return out
 }
 
-// newInngest wires the SDK to the platform: runs arrive at queue.endpoint signed with
-// WHISK_INNGEST_SIGNING_KEY; events sent from inside a function go to WHISK_INNGEST_URL. Event
-// names are plain everywhere ("po.created"): the platform keeps each app's events to itself.
 func newInngest() (inngestgo.Client, error) {
 	return inngestgo.NewClient(inngestgo.ClientOpts{
 		AppID:           env("WHISK_APP_NAME", "whisk-go"),
@@ -215,7 +184,6 @@ func newInngest() (inngestgo.Client, error) {
 	})
 }
 
-// Decision is what an approval resolves to; Decision is approved, rejected or expired.
 type Decision struct {
 	ApprovalID string            `json:"approval_id"`
 	Decision   string            `json:"decision"`
@@ -231,10 +199,7 @@ type ApprovalRequest struct {
 	Timeout time.Duration
 }
 
-// approval pauses the run until a human decides. It sends whisk/approval.requested in a step
-// named name+"/request" and waits in a step named name for whisk/approval.decided with the
-// same approval id. The platform notifies To (an org role, group:<name> or user:<email>).
-func approval(ctx context.Context, runID, name string, req ApprovalRequest) (Decision, error) { //nolint:unused // a helper the template gives the apps built from it
+func approval(ctx context.Context, runID, name string, req ApprovalRequest) (Decision, error) { //nolint:unused
 	id := runID + ":" + name
 	if _, err := step.Send(ctx, name+"/request", inngestgo.Event{
 		Name: "whisk/approval.requested",
@@ -260,7 +225,6 @@ func approval(ctx context.Context, runID, name string, req ApprovalRequest) (Dec
 	return evt.Data, nil
 }
 
-// enqueue sends an event through the platform queue with the service token.
 func enqueue(ctx context.Context, name string, data any, dedupeKey string) (string, error) {
 	body, _ := json.Marshal(map[string]any{"name": name, "data": data, "dedupe_key": dedupeKey})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, env("WHISK_QUEUE_URL", ""), bytes.NewReader(body))
@@ -284,8 +248,6 @@ func enqueue(ctx context.Context, name string, data any, dedupeKey string) (stri
 	return out.ID, json.Unmarshal(raw, &out)
 }
 
-// MediaLinks is what signMedia answers: one link per address asked for, in the same order,
-// and when they all stop working.
 type MediaLinks struct {
 	ExpiresAt time.Time `json:"expires_at"`
 	Links     []struct {
@@ -295,13 +257,6 @@ type MediaLinks struct {
 	} `json:"links"`
 }
 
-// signMedia asks the platform, with the service token, for signed links to private uploads,
-// for an app that signs its people in itself (skill §9, "Signed links"). Write each address as
-// the page would for someone signed in to Whisk: "/.whisk/img/<id>?w=800" for an image,
-// "/.whisk/media/<id>" (or ".../embed", ".../poster.jpg") for video and audio. Each link works
-// for anyone holding it, with no sign-in, until it expires (expiresIn, an hour when zero,
-// twelve hours at most), so check that the person may see the file first and sign links when
-// the page is drawn rather than storing them. Server side only.
 func signMedia(ctx context.Context, paths []string, expiresIn time.Duration) (MediaLinks, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -326,14 +281,10 @@ func signMedia(ctx context.Context, paths []string, expiresIn time.Duration) (Me
 	return out, json.Unmarshal(raw, &out)
 }
 
-// platformURL is the app's own routes on the platform API, .../v1/orgs/<org>/apps/<app>, read
-// from WHISK_QUEUE_URL, which is that address plus /events.
 func platformURL() string {
 	return strings.TrimSuffix(env("WHISK_QUEUE_URL", ""), "/events")
 }
 
-// PlatformError is the platform's error for a call the app made with its service token: a stable
-// code, a sentence, a fix and the details (CONTRACT.md §10).
 type PlatformError struct {
 	Status  int            `json:"-"`
 	Code    string         `json:"code"`
@@ -344,8 +295,6 @@ type PlatformError struct {
 
 func (e *PlatformError) Error() string { return e.Code + ": " + e.Message }
 
-// platformCall sends one request to the app's own routes with the service token, within wait,
-// and decodes the answer into out (nil to ignore it).
 func platformCall(ctx context.Context, wait time.Duration, method, path string, body, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
@@ -382,9 +331,6 @@ func platformCall(ctx context.Context, wait time.Duration, method, path string, 
 	return json.Unmarshal(raw, out)
 }
 
-// Domain is one of the app's hostnames (CONTRACT.md §8, "Custom domains"). Status is
-// pending_dns, pending_certificate or active; Records are what to show whoever runs the name's
-// DNS until it is verified; AddedBy is app for the ones the app added, team for the business's.
 type Domain struct {
 	ID         string      `json:"id"`
 	Hostname   string      `json:"hostname"`
@@ -397,23 +343,16 @@ type Domain struct {
 	CreatedAt  time.Time   `json:"created_at"`
 }
 
-// DNSRecord is one record to create at a DNS provider.
 type DNSRecord struct {
 	Type  string `json:"type"`
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// domains manages the app's own custom domains with its service token, so the app can let the
-// businesses it serves point a domain of theirs at it. Keep each domain's id beside the
-// customer it belongs to and remove by that id. A *PlatformError carries the platform's code:
-// DOMAIN_UNVERIFIED (details.records and details.missing say what is not in place yet),
-// DOMAIN_TAKEN, PLAN_LIMIT_DOMAINS, RATE_LIMITED.
 var domains domainsHelper
 
 type domainsHelper struct{}
 
-// List is every hostname of the app: its own address and the custom domains.
 func (domainsHelper) List(ctx context.Context) ([]Domain, error) {
 	var out struct {
 		Items []Domain `json:"items"`
@@ -422,28 +361,22 @@ func (domainsHelper) List(ctx context.Context) ([]Domain, error) {
 	return out.Items, err
 }
 
-// Add attaches a hostname; the answer carries the records to show.
 func (domainsHelper) Add(ctx context.Context, hostname string) (Domain, error) {
 	var d Domain
 	err := platformCall(ctx, 15*time.Second, http.MethodPost, "/domains", map[string]string{"hostname": hostname}, &d)
 	return d, err
 }
 
-// Verify checks the records and has the certificate issued; it can take half a minute.
 func (domainsHelper) Verify(ctx context.Context, id string) (Domain, error) {
 	var d Domain
 	err := platformCall(ctx, 60*time.Second, http.MethodPost, "/domains/"+id+"/verify", nil, &d)
 	return d, err
 }
 
-// Remove detaches a hostname the app added, by its id.
 func (domainsHelper) Remove(ctx context.Context, id string) error {
 	return platformCall(ctx, 15*time.Second, http.MethodDelete, "/domains/"+id, nil, nil)
 }
 
-// Delivery is one webhook delivery, proven to be the platform's: the id to dedupe on, the
-// source name from the manifest, when the platform received it, the provider's raw body and
-// the provider's own headers (the X-Whisk-Webhook-Orig- prefix removed).
 type Delivery struct {
 	ID         string
 	Source     string
@@ -452,16 +385,10 @@ type Delivery struct {
 	Headers    http.Header
 }
 
-// deliveries wraps a webhook handler (CONTRACT.md §7): it reads the raw body, checks
-// X-Whisk-Delivery-Signature under WHISK_DELIVERY_KEY in constant time, refuses an
-// app-to-app call (X-Whisk-Service-App) or an unsigned request with 401 DELIVERY_UNVERIFIED,
-// records the delivery with verified: true and dedupes on X-Whisk-Webhook-Id, and only then
-// runs the app's function. A repeat (retry, replay) answers the recorded row without running it.
 var deliveries deliveriesHelper
 
 type deliveriesHelper struct{}
 
-// deliverySignature is "v1=" + hex(HMAC-SHA256(key, id "\n" receivedAt "\n" body)).
 func deliverySignature(key []byte, id, receivedAt string, body []byte) string {
 	m := hmac.New(sha256.New, key)
 	m.Write([]byte(id + "\n" + receivedAt + "\n"))
@@ -469,8 +396,6 @@ func deliverySignature(key []byte, id, receivedAt string, body []byte) string {
 	return "v1=" + hex.EncodeToString(m.Sum(nil))
 }
 
-// Verify answers "" when the request is a platform delivery, or why it is not: no_key,
-// service_app, missing, mismatch.
 func (deliveriesHelper) Verify(h http.Header, body []byte) string {
 	key, err := base64.StdEncoding.DecodeString(os.Getenv("WHISK_DELIVERY_KEY"))
 	id, receivedAt, sig := h.Get("X-Whisk-Webhook-Id"), h.Get("X-Whisk-Webhook-Received-At"), h.Get("X-Whisk-Delivery-Signature")
@@ -487,11 +412,8 @@ func (deliveriesHelper) Verify(h http.Header, body []byte) string {
 	return ""
 }
 
-// recordFunc is db.RecordEvent: the dedupe store the helper writes the delivery into.
 type recordFunc func(ctx context.Context, id, kind string, payload any, verified bool) (Recorded, error)
 
-// Handle is the http.HandlerFunc for a webhook handler route. fn runs once per delivery id
-// with the typed event; its error answers 500 so the platform retries.
 func (d deliveriesHelper) Handle(record recordFunc, fn func(req *http.Request, delivery Delivery) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		body, err := io.ReadAll(http.MaxBytesReader(w, req.Body, 5<<20))

@@ -5,10 +5,8 @@ import { test } from "node:test";
 import { Hono } from "hono";
 import { deliveries, type Delivery, type RecordFn } from "../src/whisk.js";
 
-// The signed delivery from contract/fixtures/deliveries when the contract sits beside this
-// template, otherwise the same vector inline: a copy of the template must still test alone.
 const inline = {
-  key: "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=", // gitleaks:allow: the public test vector, not a secret
+  key: "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=", // gitleaks:allow
   signature: "v1=1d94b46d0053ffcb73494700dd0a91ea76a7a92bf735be3abbefbaaf802e9191",
   headers: {
     "X-Whisk-Webhook-Id": "01J8Z3WQ9XN4M6P8R0T2V4X6Y8", "X-Whisk-Webhook-Source": "stripe", "X-Whisk-Webhook-Received-At": "2026-09-23T10:15:30Z",
@@ -26,11 +24,8 @@ const fixture = existsSync(dir)
     }
   : inline;
 
-// The provider's own signature header, which the platform forwards with the
-// x-whisk-webhook-orig- prefix.
 const origSig = "t=1790000130,v1=0f7f0c2b6f7a3c1e4d5b6a7988776655443322110099aabbccddeeff00112233";
 
-// An insert-once map standing in for recordEvent.
 const memoryRecord = (seen: Map<string, { payload: unknown; verified: boolean }>): RecordFn => async (id, kind, payload, verified) => {
   if (seen.has(id)) return { id, kind, duplicate: true };
   seen.set(id, { payload, verified });

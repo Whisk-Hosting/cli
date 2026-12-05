@@ -1,6 +1,3 @@
-// The Whisk conventions in one file: identity from headers, JSON logging with the request id,
-// tracing, the Inngest client wired to the platform, the approval helper, the webhook
-// deliveries helper and the custom domains helper. Copy this file as-is.
 import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
@@ -19,10 +16,6 @@ export const env = (name: string, fallback?: string): string => {
 
 export const log = pino({ level: process.env.LOG_LEVEL ?? "info", base: { app: process.env.WHISK_APP_NAME } });
 
-// Tracing starts when the platform sets OTEL_EXPORTER_OTLP_TRACES_ENDPOINT (whisk dev does not);
-// the exporter reads the other OTEL_* variables itself. Requests are traced by the middleware
-// in index.ts, which continues the edge's traceparent, so a trace's id is the request id.
-// fetch calls are traced too, and SQL through traceQueries. flushSpans sends what is left.
 export const tracing = process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
   ? new NodeTracerProvider({ resource: defaultResource().merge(detectResources({ detectors: [envDetector] })), spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter())] })
   : undefined;
@@ -31,9 +24,6 @@ if (tracing) {
   new UndiciInstrumentation();
 }
 
-// flushSpans sends the spans still to send, within two seconds: an exporter waits on a traces
-// endpoint that is busy or away for as long as it is let, and every update of the app waits for
-// its stop. The stop goes on without what it could not send, which is logged.
 export const flushSpans = async (): Promise<void> => {
   if (!tracing) return;
   let late: NodeJS.Timeout | undefined;
@@ -48,8 +38,6 @@ export const flushSpans = async (): Promise<void> => {
 
 type Query = { then: (ok?: (v: unknown) => unknown, fail?: (e: unknown) => unknown) => Promise<unknown> };
 
-// traceQueries makes each statement sent through sql.unsafe, which is how Drizzle sends SQL, a
-// client span; postgres.js has no OpenTelemetry instrumentation of its own.
 export const traceQueries = <T extends { unsafe: (...args: never[]) => unknown }>(sql: T): T => {
   if (!tracing) return sql;
   const unsafe = sql.unsafe.bind(sql) as (query: string, ...rest: unknown[]) => Query;
@@ -64,9 +52,6 @@ export const traceQueries = <T extends { unsafe: (...args: never[]) => unknown }
   return Object.assign(sql, { unsafe: traced });
 };
 
-// Identity as delivered by the platform. Only the X-Whisk-* headers are trusted; nothing else
-// on the request says who the caller is. A coding agent acting for a person arrives as that
-// person, with agent set to its name and id; agent is absent on anyone else's request.
 export type Identity = {
   audience: "anonymous" | "team" | "customer" | "service";
   userId?: string;
@@ -95,12 +80,6 @@ export const identity = (h: (name: string) => string | undefined): Identity => (
 
 export const hasRole = (id: Identity, ...roles: string[]) => roles.some((r) => id.roles.includes(r));
 
-// Who may see and change a record (skill §4, "Who may see and change what"). A record belongs
-// to the person who made it: store their X-Whisk-User-Id beside it as its owner. The business's
-// own team sees every record; a customer sees only their own; anyone else sees nothing. Query
-// with scopeFor so the database does the filtering, and answer 404, not 403, for a record the
-// person may not see, so its id tells them nothing. test/access.test.ts checks these rules over
-// thousands of generated people and records; keep it passing when you change them.
 export type Scope = { kind: "all" } | { kind: "owner"; ownerId: string } | { kind: "none" };
 
 export const scopeFor = (id: Identity): Scope => {
@@ -115,14 +94,8 @@ export const inScope = (scope: Scope, ownerId: string) =>
 
 export const canSee = (id: Identity, ownerId: string) => inScope(scopeFor(id), ownerId);
 
-// Changing or deleting: a customer their own records; on the team, the record's owner or an
-// owner or admin of the business.
 export const canChange = (id: Identity, ownerId: string) =>
   canSee(id, ownerId) && (id.audience !== "team" || ownerId === id.userId || hasRole(id, "owner", "admin"));
-
-// The Inngest client. The platform delivers runs to queue.endpoint and signs them with
-// WHISK_INNGEST_SIGNING_KEY; events sent from inside a function go to WHISK_INNGEST_URL. Event
-// names are plain everywhere ("po.created"): the platform keeps each app's events to itself.
 
 export const inngest = new Inngest({
   id: env("WHISK_APP_NAME", "whisk-typescript"),
@@ -143,9 +116,6 @@ export type Decision = {
   note?: string;
 };
 
-// approval pauses the run until a human decides. It sends whisk/approval.requested in a step
-// named `${name}/request` and waits in a step named `name` for whisk/approval.decided with the
-// same approval id. The platform notifies `to` (an org role, group:<name> or user:<email>).
 export const approval = async (
   step: Step,
   runId: string,
@@ -165,7 +135,6 @@ export const approval = async (
   return decided ? (decided.data as Decision) : { approval_id: approvalId, decision: "expired" };
 };
 
-// enqueue sends an event through the platform queue with the service token.
 export const enqueue = async (name: string, data: unknown, dedupeKey?: string): Promise<{ id: string }> => {
   const res = await fetch(env("WHISK_QUEUE_URL"), {
     method: "POST",
@@ -176,17 +145,8 @@ export const enqueue = async (name: string, data: unknown, dedupeKey?: string): 
   return (await res.json()) as { id: string };
 };
 
-// MediaLinks is what signMedia answers: one link per address asked for, in the same order,
-// and when they all stop working.
 export type MediaLinks = { expiresAt: string; links: { id: string; path: string; url?: string }[] };
 
-// signMedia asks the platform, with the service token, for signed links to private uploads,
-// for an app that signs its people in itself (skill §9, "Signed links"). Write each address as
-// the page would for someone signed in to Whisk: "/.whisk/img/<id>?w=800" for an image,
-// "/.whisk/media/<id>" (or ".../embed", ".../poster.jpg") for video and audio. Each link works
-// for anyone holding it, with no sign-in, until it expires (expiresIn seconds, an hour unless
-// given, twelve hours at most), so check that the person may see the file first and sign links
-// when the page is drawn rather than storing them. Server side only.
 export const signMedia = async (paths: string[], expiresIn?: number): Promise<MediaLinks> => {
   const url = env("WHISK_QUEUE_URL").replace(/\/events$/, "/uploads/links");
   const res = await fetch(url, {
@@ -200,12 +160,8 @@ export const signMedia = async (paths: string[], expiresIn?: number): Promise<Me
   return { expiresAt: out.expires_at, links: out.links };
 };
 
-// platformUrl is the app's own routes on the platform API, .../v1/orgs/<org>/apps/<app>, read
-// from WHISK_QUEUE_URL, which is that address plus /events.
 const platformUrl = () => env("WHISK_QUEUE_URL").replace(/\/events$/, "");
 
-// PlatformError is the platform's error for a call the app made with its service token: a
-// stable code, a sentence, a fix and the details (CONTRACT.md §10).
 export class PlatformError extends Error {
   readonly status: number;
   readonly code: string;
@@ -221,8 +177,6 @@ export class PlatformError extends Error {
   }
 }
 
-// platformCall sends one request to the app's own routes with the service token, within waitMs,
-// and answers the decoded body (undefined for 204).
 const platformCall = async <T>(method: string, path: string, waitMs: number, body?: unknown): Promise<T> => {
   const res = await fetch(platformUrl() + path, {
     method,
@@ -241,10 +195,6 @@ const platformCall = async <T>(method: string, path: string, waitMs: number, bod
   return (text ? JSON.parse(text) : undefined) as T;
 };
 
-// Domain is one of the app's hostnames (CONTRACT.md §8, "Custom domains"). status is
-// pending_dns, pending_certificate or active; records are what to show whoever runs the name's
-// DNS until it is verified; addedBy is "app" for the ones the app added, "team" for the
-// business's.
 export type DNSRecord = { type: string; name: string; value: string };
 export type Domain = {
   id: string;
@@ -258,22 +208,13 @@ export type Domain = {
   created_at: string;
 };
 
-// domains manages the app's own custom domains with its service token, so the app can let the
-// businesses it serves point a domain of theirs at it. Keep each domain's id beside the customer
-// it belongs to and remove by that id. A PlatformError carries the platform's code:
-// DOMAIN_UNVERIFIED (details.records and details.missing say what is not in place yet),
-// DOMAIN_TAKEN, PLAN_LIMIT_DOMAINS, RATE_LIMITED.
 export const domains = {
   list: async (): Promise<Domain[]> => (await platformCall<{ items: Domain[] }>("GET", "/domains", 15_000)).items,
   add: (hostname: string): Promise<Domain> => platformCall<Domain>("POST", "/domains", 15_000, { hostname }),
-  // verify checks the records and has the certificate issued; it can take half a minute.
   verify: (id: string): Promise<Domain> => platformCall<Domain>("POST", `/domains/${encodeURIComponent(id)}/verify`, 60_000),
   remove: async (id: string): Promise<void> => { await platformCall<void>("DELETE", `/domains/${encodeURIComponent(id)}`, 15_000); },
 };
 
-// Delivery is one webhook delivery, proven to be the platform's: the id to dedupe on, the
-// source name from the manifest, when the platform received it, the provider's raw body and
-// the provider's own headers (the x-whisk-webhook-orig- prefix removed).
 export type Delivery = {
   id: string;
   source: string;
@@ -284,26 +225,16 @@ export type Delivery = {
 
 export type RecordFn = (id: string, kind: string, payload: unknown, verified: boolean) => Promise<{ id: string; kind: string; duplicate: boolean }>;
 
-// "v1=" + hex(HMAC-SHA256(key, id "\n" receivedAt "\n" body)).
 const deliverySignature = (key: Buffer, id: string, receivedAt: string, body: Uint8Array) =>
   "v1=" + createHmac("sha256", key).update(`${id}\n${receivedAt}\n`).update(body).digest("hex");
 
-// Compared as bytes: a header can carry Latin-1 characters, so the same length in characters
-// is not the same length in bytes, and timingSafeEqual throws on unequal lengths.
 const constantTimeEqual = (a: string, b: string) => {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-// deliveries wraps a webhook handler (CONTRACT.md §7): it reads the raw body, checks
-// x-whisk-delivery-signature under WHISK_DELIVERY_KEY in constant time, refuses an app-to-app
-// call (x-whisk-service-app) or an unsigned request with 401 DELIVERY_UNVERIFIED, records the
-// delivery with verified: true and dedupes on x-whisk-webhook-id, and only then runs the app's
-// function. A repeat (retry, replay) answers the recorded row without running it.
 export const deliveries = {
-  // verify answers "" when the request is a platform delivery, or why it is not: no_key,
-  // service_app, missing, mismatch.
   verify: (header: (name: string) => string | undefined, body: Uint8Array): string => {
     const key = Buffer.from(process.env.WHISK_DELIVERY_KEY ?? "", "base64");
     const id = header("x-whisk-webhook-id") ?? "";
@@ -314,8 +245,6 @@ export const deliveries = {
     if (!id || !receivedAt || !sig.startsWith("v1=")) return "missing";
     return constantTimeEqual(sig, deliverySignature(key, id, receivedAt, body)) ? "" : "mismatch";
   },
-  // handle is the Hono handler for a webhook handler route. fn runs once per delivery id
-  // with the typed event; an exception answers 500 so the platform retries.
   handle: (record: RecordFn, fn: (delivery: Delivery, c: Context) => Promise<void> | void) => async (c: Context) => {
     const body = new Uint8Array(await c.req.arrayBuffer());
     const why = deliveries.verify((n) => c.req.header(n), body);

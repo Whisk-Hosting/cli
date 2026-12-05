@@ -1,14 +1,10 @@
 import type { NextRequest } from "next/server";
 import { identity, type Identity, log } from "./whisk";
 
-// who is the person a request comes from, as the platform's X-Whisk-* headers say.
 export const who = (req: Request): Identity => identity((n) => req.headers.get(n) ?? undefined);
 
 type Handler<P> = (req: NextRequest, ctx: { params: Promise<P> }) => Promise<Response>;
 
-// logged wraps a route handler so every request writes one JSON line carrying the request id the
-// platform gave it. An error is logged and thrown on, so Next.js answers 500 and reports it
-// (instrumentation.ts onRequestError).
 export const logged = <P = Record<string, never>>(fn: Handler<P>): Handler<P> => async (req, ctx) => {
   const started = Date.now();
   const id = who(req);

@@ -22,19 +22,10 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
-// Working files for batch jobs (CONTRACT.md §8). The container's disk is /tmp, which is
-// emptied on every restart, so a job that keeps a tree of files between runs keeps it in the
-// app's bucket and works on a copy: PullTree before the run, PushTree during and after it.
-// Each tree has an index of every file's SHA-256 beside it, so a pull downloads only what
-// differs from /tmp and a push uploads only what changed. Keep one run per tree at a time with
-// a lease row in the database. Needs `storage: true`.
-
-// treeIndex maps each file's path inside the tree, with forward slashes, to its SHA-256.
 type treeIndex map[string]string
 
 var treeName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
-// storageClient is the bucket client, or nil when the manifest did not ask for storage.
 func storageClient() (*minio.Client, error) {
 	endpoint := os.Getenv("WHISK_STORAGE_ENDPOINT")
 	if endpoint == "" {
@@ -45,22 +36,17 @@ func storageClient() (*minio.Client, error) {
 		return nil, err
 	}
 	return minio.New(u.Host, &minio.Options{
-		Creds:  credentials.NewStaticV4(os.Getenv("WHISK_STORAGE_ACCESS_KEY"), os.Getenv("WHISK_STORAGE_SECRET_KEY"), ""),
-		Secure: u.Scheme == "https",
-		Region: os.Getenv("WHISK_STORAGE_REGION"),
-		// The bucket goes in the path: storage.<domain> has no certificate for <bucket>.storage.<domain>.
+		Creds:        credentials.NewStaticV4(os.Getenv("WHISK_STORAGE_ACCESS_KEY"), os.Getenv("WHISK_STORAGE_SECRET_KEY"), ""),
+		Secure:       u.Scheme == "https",
+		Region:       os.Getenv("WHISK_STORAGE_REGION"),
 		BucketLookup: minio.BucketLookupPath,
 	})
 }
 
-// validTreeFile reports whether a request names a tree and a file inside it: the file is a
-// clean relative path that stays in the tree's directory.
 func validTreeFile(tree, file string) bool {
 	return treeName.MatchString(tree) && file != "." && path.Clean(file) == file && filepath.IsLocal(filepath.FromSlash(file)) && !strings.HasPrefix(file, "..")
 }
 
-// treePath is where a file named in a tree's index lands under dir. The index is read from the
-// bucket, so a name that would climb out of dir is refused rather than written.
 func treePath(dir, rel string) (string, error) {
 	local := filepath.FromSlash(rel)
 	if !filepath.IsLocal(local) {
@@ -69,7 +55,6 @@ func treePath(dir, rel string) (string, error) {
 	return filepath.Join(dir, local), nil
 }
 
-// treeKey is where a file of the tree lives in the bucket, under the app's own prefix.
 func treeKey(tree, rel string) string {
 	return os.Getenv("WHISK_STORAGE_PREFIX") + "trees/" + tree + "/" + rel
 }
@@ -78,8 +63,6 @@ func indexKey(tree string) string {
 	return os.Getenv("WHISK_STORAGE_PREFIX") + "trees/" + tree + ".index.json"
 }
 
-// PullTree makes dir hold exactly the tree's files as last pushed: files that differ are
-// downloaded, files the tree no longer has are removed. A tree never pushed leaves dir empty.
 func PullTree(ctx context.Context, c *minio.Client, tree, dir string) error {
 	remote, err := readIndex(ctx, c, tree)
 	if err != nil {
@@ -114,9 +97,6 @@ func PullTree(ctx context.Context, c *minio.Client, tree, dir string) error {
 	return nil
 }
 
-// PushTree makes the tree in the bucket match dir: changed files are uploaded, then the index,
-// then files dir no longer has are deleted. A push cut short leaves the previous index in
-// place, so the next pull still reads a whole tree and the next push repeats the work.
 func PushTree(ctx context.Context, c *minio.Client, tree, dir string) error {
 	remote, err := readIndex(ctx, c, tree)
 	if err != nil {
@@ -169,8 +149,6 @@ func readIndex(ctx context.Context, c *minio.Client, tree string) (treeIndex, er
 	return out, json.Unmarshal(body, &out)
 }
 
-// hashDir is the index of dir as it stands: every regular file's SHA-256. A missing dir is
-// an empty tree.
 func hashDir(dir string) (treeIndex, error) {
 	out := treeIndex{}
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {

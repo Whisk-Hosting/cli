@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// signMedia asks the app's own uploads/links endpoint with the service token for the paths
-// given, and answers the platform's links, or its refusal as an error.
 func TestSignMedia(t *testing.T) {
 	var got struct {
 		Paths     []string `json:"paths"`

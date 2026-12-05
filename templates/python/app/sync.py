@@ -16,7 +16,6 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-
 def storage_client():
     """The bucket client, or None when the manifest did not ask for storage."""
     endpoint = os.environ.get("WHISK_STORAGE_ENDPOINT")
@@ -28,22 +27,17 @@ def storage_client():
         region_name=os.environ.get("WHISK_STORAGE_REGION") or "us-east-1",
         aws_access_key_id=os.environ.get("WHISK_STORAGE_ACCESS_KEY", ""),
         aws_secret_access_key=os.environ.get("WHISK_STORAGE_SECRET_KEY", ""),
-        # The bucket goes in the path: storage.<domain> has no certificate for <bucket>.storage.<domain>.
         config=Config(s3={"addressing_style": "path"}),
     )
-
 
 def _bucket() -> str:
     return os.environ.get("WHISK_STORAGE_BUCKET", "")
 
-
 def _tree_key(tree: str, rel: str) -> str:
     return f"{os.environ.get('WHISK_STORAGE_PREFIX', '')}trees/{tree}/{rel}"
 
-
 def _index_key(tree: str) -> str:
     return f"{os.environ.get('WHISK_STORAGE_PREFIX', '')}trees/{tree}.index.json"
-
 
 def hash_dir(directory: str) -> dict[str, str]:
     """The index of the directory as it stands: every regular file's SHA-256, keyed by its path
@@ -57,7 +51,6 @@ def hash_dir(directory: str) -> dict[str, str]:
         if p.is_file() and not p.is_symlink()
     }
 
-
 def _read_index(client, tree: str) -> dict[str, str]:
     try:
         body = client.get_object(Bucket=_bucket(), Key=_index_key(tree))["Body"].read()
@@ -66,7 +59,6 @@ def _read_index(client, tree: str) -> dict[str, str]:
             return {}
         raise
     return json.loads(body)
-
 
 def pull_tree(client, tree: str, directory: str) -> None:
     """Make the directory hold exactly the tree's files as last pushed: files that differ are
@@ -81,7 +73,6 @@ def pull_tree(client, tree: str, directory: str) -> None:
     for rel in local:
         if rel not in remote:
             Path(directory, *rel.split("/")).unlink(missing_ok=True)
-
 
 def push_tree(client, tree: str, directory: str) -> None:
     """Make the tree in the bucket match the directory: changed files are uploaded, then the

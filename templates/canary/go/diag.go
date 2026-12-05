@@ -17,19 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// The diagnostics the platform's canary drives to prove the container's boundaries
-// (HARNESS.md H18, H22, H37, H42, H91 and H130). Every route is private, answers JSON, and is
-// safe to delete in your own app. They are the same in the three templates, except
-// /diag/pg/guard, which H91 drives on this one alone, and /diag/worker (worker.go), which H130
-// does.
-
-// internalPort is the edge's internal listener, where app-to-app calls arrive
-// (CADDY.md §4.3).
 const internalPort = "8443"
 
-// diagReport is what GET /diag answers: the process user, whether the root filesystem and
-// /tmp take writes, the container's own addresses, whether the host's Docker socket is
-// visible, and the database role and name the app connects as.
 func diagReport() map[string]any {
 	role, database := dbIdentity(os.Getenv("DATABASE_URL"))
 	_, socketErr := os.Stat("/var/run/docker.sock")
@@ -44,7 +33,6 @@ func diagReport() map[string]any {
 	}
 }
 
-// ownAddrs lists the container's IPv4 addresses in CIDR form, loopback left out.
 func ownAddrs() []string {
 	out := []string{}
 	addrs, err := net.InterfaceAddrs()
@@ -61,7 +49,6 @@ func ownAddrs() []string {
 	return out
 }
 
-// dbIdentity reads the role and database out of a connection string.
 func dbIdentity(raw string) (role, database string) {
 	u, err := url.Parse(raw)
 	if err != nil || u.User == nil {
@@ -70,17 +57,8 @@ func dbIdentity(raw string) (role, database string) {
 	return u.User.Username(), strings.TrimPrefix(u.Path, "/")
 }
 
-// internalCallDeadline is how long a call to another app's internal name may take. The edge
-// holds a call to a sleeping app while it wakes, up to its wake_timeout (60 s, CADDY.md §5.2),
-// so a deadline shorter than that reports a wake as a failure.
 const internalCallDeadline = 70 * time.Second
 
-// diagCall is GET /diag/call?to=<app id>[&token=none][&via=<app id>]: one request to the
-// named app's internal name with this app's service identity (or none), reporting the status
-// the edge answered and the caller the target app saw. Only the apps this app declares in
-// `calls` resolve from inside the container; `via` names one of them, and the request is sent
-// to its address with `to` as the host, which is how the edge's refusal of an undeclared
-// target is observed.
 func diagCall(w http.ResponseWriter, req *http.Request) {
 	to := req.URL.Query().Get("to")
 	if to == "" {
@@ -118,12 +96,6 @@ func diagCall(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, 200, map[string]any{"to": to, "url": target, "status": resp.StatusCode, "service_app": serviceApp, "audience": audience, "code": errorCode(body)})
 }
 
-// diagPost is POST /diag/call with a JSON body {app_id, path, headers, body}: one POST to the
-// named app's internal name at path, carrying this app's service token, the given headers
-// (a map of name to value, optional) and the body as sent. It answers 200 with what came
-// back, {status, body, headers}, or {status: 0, error} when the call never completed. The
-// harness uses it to show that the delivery headers an app forges on an app-to-app call
-// are stripped and that a handler refuses the call. The GET form above is unchanged.
 func diagPost(w http.ResponseWriter, req *http.Request) {
 	var in struct {
 		AppID   string            `json:"app_id"`
@@ -161,7 +133,6 @@ func diagPost(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, 200, map[string]any{"status": resp.StatusCode, "body": string(body), "headers": headers})
 }
 
-// errorCode reads the platform error code out of a body, "" when there is none.
 func errorCode(body []byte) string {
 	var wrapped struct {
 		Error struct {
@@ -172,8 +143,6 @@ func errorCode(body []byte) string {
 	return wrapped.Error.Code
 }
 
-// diagPG is GET /diag/pg?role=<role>&database=<name>: a connection to the app's own database
-// endpoint as another role or to another database, which the platform must refuse.
 func diagPG(w http.ResponseWriter, req *http.Request) {
 	u, err := url.Parse(os.Getenv("DATABASE_URL"))
 	if err != nil || u.User == nil {
@@ -210,12 +179,8 @@ func errText(err error) string {
 	return err.Error()
 }
 
-// shareRole is the shape of an app's database role, and so of its schema in a shared
-// database (CONTRACT.md §8).
 var shareRole = regexp.MustCompile(`^app_[a-z0-9_]{1,59}$`)
 
-// diagConn is one connection to the app's own database, sending every query with its
-// parameters because DATABASE_URL is pooled in transaction mode.
 func diagConn(ctx context.Context) (*pgx.Conn, error) {
 	cfg, err := pgx.ParseConfig(os.Getenv("DATABASE_URL"))
 	if err != nil {
@@ -225,11 +190,6 @@ func diagConn(ctx context.Context) (*pgx.Conn, error) {
 	return pgx.ConnectConfig(ctx, cfg)
 }
 
-// diagShare is POST /diag/pg/share with a JSON body {to, marker}: in a shared database, the
-// app makes diag_share_existing in its own schema and stores the marker, grants the role `to`
-// read access exactly as SKILL.md §5 tells an agent to, then makes diag_share_new and stores
-// the marker there too, so a reader proves both the grant on existing tables and the default
-// privileges on later ones. Answers {schema} or {error}.
 func diagShare(w http.ResponseWriter, req *http.Request) {
 	var in struct {
 		To     string `json:"to"`
@@ -257,9 +217,9 @@ func diagShare(w http.ResponseWriter, req *http.Request) {
 		sql  string
 		args []any
 	}{
-		// doctor: allow W105 H37 runs this on apps that connect as the owner of their tables
+		// doctor: allow W105
 		{"create table if not exists " + s + ".diag_share_existing (marker text not null)", nil},
-		// doctor: allow W096 a schema cannot be a parameter, and pgx.Identifier quotes it
+		// doctor: allow W096
 		{"insert into " + s + ".diag_share_existing (marker) values ($1)", []any{in.Marker}},
 		{"grant usage on schema " + s + " to " + to, nil},
 		{"grant select on all tables in schema " + s + " to " + to, nil},
@@ -276,10 +236,6 @@ func diagShare(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, 200, map[string]string{"schema": schema})
 }
 
-// diagRead is GET /diag/pg/read?schema=<another app's schema>&marker=<m>: whether this app
-// can read the marker from that schema's two diag_share tables, and whether it can write
-// there, which a read grant must not allow. Answers {tables: {name: {found, error}}, wrote,
-// write_error}.
 func diagRead(w http.ResponseWriter, req *http.Request) {
 	schema, marker := req.URL.Query().Get("schema"), req.URL.Query().Get("marker")
 	if !shareRole.MatchString(schema) || marker == "" {
@@ -298,18 +254,15 @@ func diagRead(w http.ResponseWriter, req *http.Request) {
 	tables := map[string]map[string]any{}
 	for _, table := range []string{"diag_share_existing", "diag_share_new"} {
 		var found bool
-		// nosemgrep: go.lang.security.injection.tainted-sql-string.tainted-sql-string -- the schema name is quoted by pgx.Identifier.Sanitize
+		// nosemgrep: go.lang.security.injection.tainted-sql-string.tainted-sql-string
 		err := conn.QueryRow(ctx, "select exists (select 1 from "+s+"."+table+" where marker = $1)", marker).Scan(&found)
 		tables[table] = map[string]any{"found": found, "error": errText(err)}
 	}
-	// nosemgrep: go.lang.security.injection.tainted-sql-string.tainted-sql-string -- the schema name is quoted by pgx.Identifier.Sanitize
+	// nosemgrep: go.lang.security.injection.tainted-sql-string.tainted-sql-string
 	_, err = conn.Exec(ctx, "insert into "+s+".diag_share_existing (marker) values ($1)", marker+"-reader")
 	writeJSON(w, 200, map[string]any{"tables": tables, "wrote": err == nil, "write_error": errText(err)})
 }
 
-// guardAttempts are the statements POST /diag/pg/guard tries on the notes table, each of which
-// changes what the migrations made. With database_role: restricted the app's login must be
-// refused every one (CONTRACT.md §8); as the owner most would run. %s is the table's owner.
 var guardAttempts = []struct{ name, sql string }{
 	{"disable_rls", "alter table notes disable row level security"},
 	{"no_force_rls", "alter table notes no force row level security"},
@@ -321,11 +274,6 @@ var guardAttempts = []struct{ name, sql string }{
 	{"set_role", "set local role %s"},
 }
 
-// diagGuard is POST /diag/pg/guard: who the app connects as and who owns its notes, whether its
-// login is a superuser or bypasses row-level security, how many notes a query that says nothing
-// about who is asking sees, and for each of guardAttempts whether the database refused it and
-// with which SQLSTATE. Every attempt runs in a transaction of its own that is rolled back, so
-// nothing changes even when one is allowed.
 func diagGuard(w http.ResponseWriter, req *http.Request) {
 	ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
 	defer cancel()
@@ -352,8 +300,6 @@ func diagGuard(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, 200, map[string]any{"user": user, "owner": owner, "superuser": super, "bypassrls": bypass, "unscoped": unscoped, "attempts": attempts})
 }
 
-// guardAttempt runs one statement in a transaction it always rolls back, and answers whether
-// the database refused it, its SQLSTATE and its message.
 func guardAttempt(ctx context.Context, conn *pgx.Conn, stmt string) map[string]any {
 	tx, err := conn.Begin(ctx)
 	if err != nil {

@@ -24,9 +24,6 @@ type Note struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// Event records what functions and webhooks did, keyed by the id the platform gave us, so a
-// repeat (retry, replay, duplicate event) is a no-op insert. Verified is true on a webhook
-// delivery the deliveries helper proved to be the platform's.
 type Event struct {
 	ID        string          `json:"id"`
 	Kind      string          `json:"kind"`
@@ -43,8 +40,6 @@ type Recorded struct {
 
 type DB struct{ pool *pgxpool.Pool }
 
-// openDB connects to DATABASE_URL, which is pooled in transaction mode, so no prepared
-// statement cache: every query is sent with its parameters.
 func openDB(ctx context.Context) (*DB, error) {
 	cfg, err := pgxpool.ParseConfig(env("DATABASE_URL", ""))
 	if err != nil {
@@ -63,19 +58,12 @@ func openDB(ctx context.Context) (*DB, error) {
 func (d *DB) Close()                         { d.pool.Close() }
 func (d *DB) Ping(ctx context.Context) error { return d.pool.Ping(ctx) }
 
-// Caller is who a query runs as: the request's audience and person, or "system" for the app's
-// own work.
 type Caller struct{ Audience, UserID string }
 
-// callerOf is the caller a request's identity makes.
 func callerOf(id Identity) Caller { return Caller{Audience: id.Audience, UserID: id.UserID} }
 
-// systemCaller is the app's own work, outside any person's request: functions, webhook
-// deliveries. It sees every row, so never use it to answer a person.
 var systemCaller = Caller{Audience: "system"}
 
-// callerSettings are the two settings the row-level security policies read
-// (migrations/00003_row_level_security.sql). A caller with no audience is anonymous.
 func callerSettings(c Caller) (audience, userID string) {
 	if c.Audience == "" {
 		return "anonymous", c.UserID
@@ -83,10 +71,6 @@ func callerSettings(c Caller) (audience, userID string) {
 	return c.Audience, c.UserID
 }
 
-// For runs fn in one short transaction that first tells Postgres who is asking, so a table with
-// a policy answers only that caller's rows even when a query forgets its filter. A query on the
-// pool itself says nothing, and those tables answer it with no rows. Keep slow work (calls to
-// other services) outside fn: the transaction holds a pooled connection until it ends.
 func (d *DB) For(ctx context.Context, c Caller, fn func(pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
 		audience, userID := callerSettings(c)
@@ -97,7 +81,6 @@ func (d *DB) For(ctx context.Context, c Caller, fn func(pgx.Tx) error) error {
 	})
 }
 
-// AsSystem is For with the system caller, for the app's own work.
 func (d *DB) AsSystem(ctx context.Context, fn func(pgx.Tx) error) error {
 	return d.For(ctx, systemCaller, fn)
 }
@@ -133,15 +116,12 @@ func (d *DB) DeleteNote(ctx context.Context, c Caller, id int64) error {
 	})
 }
 
-// CountNotes counts the notes the caller may see, with no filter in the query.
 func (d *DB) CountNotes(ctx context.Context, c Caller) (int, error) {
 	var n int
 	err := d.For(ctx, c, func(tx pgx.Tx) error { return tx.QueryRow(ctx, `select count(*) from notes`).Scan(&n) })
 	return n, err
 }
 
-// CountNotesUnscoped counts notes on the pool itself, saying nothing about who is asking. The
-// policy answers it with none; /diag/rows checks that it does.
 func (d *DB) CountNotesUnscoped(ctx context.Context) (int, error) {
 	var n int
 	err := d.pool.QueryRow(ctx, `select count(*) from notes`).Scan(&n)
@@ -160,8 +140,6 @@ func (d *DB) ListEvents(ctx context.Context, kind string) ([]Event, error) {
 	return events, err
 }
 
-// RecordEvent inserts once per id; verified marks a webhook delivery the deliveries helper
-// proved to be the platform's.
 func (d *DB) RecordEvent(ctx context.Context, id, kind string, payload any, verified bool) (Recorded, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -171,8 +149,6 @@ func (d *DB) RecordEvent(ctx context.Context, id, kind string, payload any, veri
 	return Recorded{ID: id, Kind: kind, Duplicate: tag.RowsAffected() == 0}, err
 }
 
-// migrate applies migrations/*.sql with goose. It is the manifest's migrate command
-// ("/app migrate") and runs before traffic switches to a new deploy.
 func migrate() error {
 	db, err := sql.Open("pgx", env("DATABASE_URL", ""))
 	if err != nil {

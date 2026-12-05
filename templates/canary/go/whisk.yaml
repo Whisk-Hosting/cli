@@ -4,16 +4,13 @@ name: whisk-go
 routes:
   public: ["/", "/health", "/whoami"]
 
-# The canary's own admin is its notes, which the Whisk bar links for the team (H116).
 admin:
   path: /notes
 
-# Its MCP server, which a chat assistant adds as a connector; list_notes only reads (H118).
 mcp:
   path: /mcp
   read_tools: [list_notes]
 
-# Where its phone app's sign-in goes back to (H219).
 native:
   redirect_uris: ["run.whisk.harness:/signed-in"]
 
@@ -44,6 +41,5 @@ webhooks:
     secret: STRIPE_WEBHOOK_SECRET
     handler: /hooks/stripe
 
-# Email to the app's own address, stored and delivered like a webhook (CONTRACT.md §7).
 inbox:
   handler: /inbound/email

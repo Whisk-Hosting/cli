@@ -6,11 +6,6 @@ import (
 	"testing"
 )
 
-// Property tests for who may see and change a record (skill §4). Rather than a few hand-picked
-// cases, each rule is checked against thousands of generated people and records, including
-// empty and hostile values, so a change to the rules that lets one person reach another's
-// records fails here before it ships. The generator is seeded, so a failure repeats exactly.
-
 var (
 	accessAudiences = []string{"anonymous", "team", "customer", "service", "", "Team", "customer ", "admin"}
 	accessPeople    = []string{"", "01J8ALICE", "01J8BOB", "01J8CAROL", " ", "null", "nil", "*", "%", "' OR 1=1 --", "01J8ALICE\x00"}

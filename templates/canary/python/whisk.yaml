@@ -31,6 +31,5 @@ webhooks:
     secret: STRIPE_WEBHOOK_SECRET
     handler: /hooks/stripe
 
-# Email to the app's own address, stored and delivered like a webhook (CONTRACT.md §7).
 inbox:
   handler: /inbound/email

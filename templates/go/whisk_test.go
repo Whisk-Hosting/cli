@@ -12,8 +12,6 @@ import (
 	"testing"
 )
 
-// The signed delivery from contract/fixtures/deliveries when the contract sits beside this
-// template, otherwise the same vector inline: a copy of the template must still test alone.
 type deliveryFixture struct {
 	keyB64, signature string
 	headers           map[string]string
@@ -23,7 +21,7 @@ type deliveryFixture struct {
 func loadFixture(t *testing.T) deliveryFixture {
 	t.Helper()
 	f := deliveryFixture{
-		keyB64:    "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=", // gitleaks:allow: the public test vector, not a secret
+		keyB64:    "t/XIoLwasp+aMSftgZasZlBv9QaR0yaNJQmq+JgCphc=", // gitleaks:allow
 		signature: "v1=1d94b46d0053ffcb73494700dd0a91ea76a7a92bf735be3abbefbaaf802e9191",
 		headers: map[string]string{
 			"X-Whisk-Webhook-Id": "01J8Z3WQ9XN4M6P8R0T2V4X6Y8", "X-Whisk-Webhook-Source": "stripe", "X-Whisk-Webhook-Received-At": "2026-09-23T10:15:30Z",
@@ -49,11 +47,8 @@ func loadFixture(t *testing.T) deliveryFixture {
 	return f
 }
 
-// origSig stands in for the provider's own signature header, which the platform forwards
-// with the X-Whisk-Webhook-Orig- prefix.
 const origSig = "t=1790000130,v1=0f7f0c2b6f7a3c1e4d5b6a7988776655443322110099aabbccddeeff00112233"
 
-// memoryRecord stands in for db.RecordEvent: an insert-once map.
 func memoryRecord(seen map[string]any) recordFunc {
 	return func(_ context.Context, id, kind string, payload any, verified bool) (Recorded, error) {
 		if _, dup := seen[id]; dup {
@@ -118,9 +113,6 @@ func TestDeliveriesHandle(t *testing.T) {
 	refused("no key", func(http.Header) {}, f.body)
 }
 
-// TestCallerSettings: what each caller tells Postgres before its queries run.
-// An agent acting for a person is that person, with the agent's name and id beside them; without
-// the agent's headers there is no agent.
 func TestIdentityAgent(t *testing.T) {
 	person := http.Header{"X-Whisk-Audience": {"team"}, "X-Whisk-User-Id": {"u1"}, "X-Whisk-Name": {"Jane Doe"}, "X-Whisk-Roles": {"member"}}
 	if id := identityFrom(person); id.Agent != nil {
@@ -159,8 +151,6 @@ func TestCallerSettings(t *testing.T) {
 	}
 }
 
-// The domains helper calls the app's own routes with the service token, decodes a domain and its
-// records, and turns the platform's error into a *PlatformError with its code and details.
 func TestDomainsHelper(t *testing.T) {
 	var seen []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -11,9 +11,6 @@ import (
 	"testing"
 )
 
-// naughtyStrings is the Big List of Naughty Strings from contract/naughty when the contract
-// sits beside this template, plus the inputs Whisk adds to it, otherwise those additions alone:
-// a copy of the template must still test alone.
 func naughtyStrings(t *testing.T) []string {
 	t.Helper()
 	extra := []string{"", " ", "\x00", "a\x00b", "\r\n", "\xff\xfe", "\xc3\x28", "../../../../etc/passwd", `..\..\windows\win.ini`,
@@ -30,8 +27,6 @@ func naughtyStrings(t *testing.T) []string {
 	return append(list, extra...)
 }
 
-// Identity comes only from the X-Whisk-* headers; whatever they hold, the audience is never
-// empty, the lists hold no empty entry, and a role is held only when it is listed exactly.
 func TestNaughtyIdentity(t *testing.T) {
 	for _, s := range naughtyStrings(t) {
 		h := http.Header{"X-Whisk-Audience": {s}, "X-Whisk-Roles": {s + ",admin," + s}, "X-Whisk-Groups": {s}, "X-Whisk-Email": {s}, "Other": {s}}
@@ -58,8 +53,6 @@ func TestNaughtyIdentity(t *testing.T) {
 	}
 }
 
-// A delivery with a naughty id, time or body runs the function exactly when the platform signed
-// it; anything unsigned, altered or naughty in the signature is refused with 401.
 func TestNaughtyDeliveries(t *testing.T) {
 	key := []byte("0123456789abcdef0123456789abcdef")
 	t.Setenv("WHISK_DELIVERY_KEY", base64.StdEncoding.EncodeToString(key))
@@ -102,8 +95,6 @@ func TestNaughtyDeliveries(t *testing.T) {
 	}
 }
 
-// The tree helper writes and pulls only the files an index names, and only
-// inside the tree's directory.
 func TestNaughtySyncPaths(t *testing.T) {
 	dir := t.TempDir()
 	for _, s := range naughtyStrings(t) {

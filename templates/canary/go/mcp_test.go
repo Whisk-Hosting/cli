@@ -38,7 +38,6 @@ func mcpPost(t *testing.T, h http.Handler, body string) (int, map[string]any) {
 	return rec.Code, out
 }
 
-// The canary's MCP server answers each message on its own, as the person the platform names.
 func TestMCPServer(t *testing.T) {
 	store := &memoryNotes{}
 	h := mcpServer(store)

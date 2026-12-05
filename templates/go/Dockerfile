@@ -1,9 +1,6 @@
-# Builds without a Dockerfile too (Railpack); this one exists to show the shape.
 FROM golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
-# The module and build caches persist between builds, so a change to the app's own code
-# compiles in seconds rather than rebuilding every dependency.
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
