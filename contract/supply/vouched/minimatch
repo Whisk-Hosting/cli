@@ -1,0 +1,1 @@
+minimatch@11.0.10 fixes GHSA-3924-r96c-gp9w (a proto key bypassing the shared matcher cache's key weighting) in the templates' and examples' locks

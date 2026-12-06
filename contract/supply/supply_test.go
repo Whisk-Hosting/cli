@@ -149,10 +149,9 @@ func TestAllowed(t *testing.T) {
 		".whisk/new-packages/next.txt":  []byte("# why\nnext@16.2.4  fixes CVE-2026-1, which the login page is open to\n"),
 		".whisk/new-packages/types.txt": []byte("@types/node@24.2.0 the types for Node 24.2\nno-reason@1.0.0\n@scope/no-version reason\n"),
 	})
-	want := map[string]string{
-		"next@16.2.4":        "fixes CVE-2026-1, which the login page is open to",
-		"@types/node@24.2.0": "the types for Node 24.2",
-	}
+	want := Vouched()
+	want["next@16.2.4"] = "fixes CVE-2026-1, which the login page is open to"
+	want["@types/node@24.2.0"] = "the types for Node 24.2"
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -291,5 +290,33 @@ func TestPseudoTime(t *testing.T) {
 		if (want == "" && !got.IsZero()) || (want != "" && got.Format(time.RFC3339) != want) {
 			t.Errorf("PseudoTime(%q) = %v, want %q", v, got, want)
 		}
+	}
+}
+
+func TestVouchedVersionsPassTheWaitForEveryApp(t *testing.T) {
+	if Vouched()["minimatch@11.0.10"] == "" {
+		t.Fatalf("the versions Whisk vouches for are %v, without the minimatch its templates ship", Vouched())
+	}
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	allow := Allowed(map[string][]byte{})
+	cases := []struct {
+		name string
+		pkg  Package
+		want int
+	}{
+		{"a version Whisk vouches for, in an app with no exception of its own", Package{Ecosystem: NPM, Name: "minimatch", Version: "11.0.10", Lockfile: "package-lock.json"}, 0},
+		{"another version of the same package", Package{Ecosystem: NPM, Name: "minimatch", Version: "11.0.11", Lockfile: "package-lock.json"}, 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ages := map[string]Age{AgeKey(c.pkg): {Published: now.Add(-6 * 24 * time.Hour)}}
+			if got := Decide([]Package{c.pkg}, ages, allow, now, DefaultDays); len(got) != c.want {
+				t.Errorf("Decide = %v, want %d problems", got, c.want)
+			}
+		})
+	}
+	mine := Allowed(map[string][]byte{"x": []byte("minimatch@11.0.10 my own reason\n")})
+	if mine["minimatch@11.0.10"] != "my own reason" {
+		t.Errorf("an app's own reason gave way to Whisk's: %q", mine["minimatch@11.0.10"])
 	}
 }

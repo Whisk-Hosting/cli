@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -223,22 +225,29 @@ func Added(before, after []Package) []Package {
 }
 
 func Allowed(files map[string][]byte) map[string]string {
-	out := map[string]string{}
-	for _, b := range files {
-		sc := bufio.NewScanner(strings.NewReader(string(b)))
-		for sc.Scan() {
-			line := strings.TrimSpace(sc.Text())
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
+	return maps.Collect(func(yield func(string, string) bool) {
+		for key, why := range vouchedEntries() {
+			if !yield(key, why) {
+				return
 			}
-			f := strings.Fields(line)
-			if len(f) < 2 || !strings.Contains(strings.TrimPrefix(f[0], "@"), "@") {
-				continue
-			}
-			out[f[0]] = strings.Join(f[1:], " ")
 		}
+		for _, file := range slices.Sorted(maps.Keys(files)) {
+			for line := range strings.Lines(string(files[file])) {
+				if key, why, ok := allowLine(line); ok && !yield(key, why) {
+					return
+				}
+			}
+		}
+	})
+}
+
+func allowLine(raw string) (key, why string, ok bool) {
+	line := strings.TrimSpace(raw)
+	f := strings.Fields(line)
+	if strings.HasPrefix(line, "#") || len(f) < 2 || !strings.Contains(strings.TrimPrefix(f[0], "@"), "@") {
+		return "", "", false
 	}
-	return out
+	return f[0], strings.Join(f[1:], " "), true
 }
 
 type Problem struct {

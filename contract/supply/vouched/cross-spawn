@@ -1,0 +1,1 @@
+cross-spawn@7.1.2 fixes CVE-2026-137199 (critical command injection) in the dashboard's and the lint tools' dev dependencies
