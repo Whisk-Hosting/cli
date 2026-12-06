@@ -245,9 +245,9 @@ another credential to carry on with.
 Status: 403 · Surface: api
 
 When: the org has not been confirmed by a human yet. Pending orgs can deploy previews but
-cannot set custom domains, send email, deploy to production, or exceed free-tier limits.
+cannot set custom domains, send email or deploy to production.
 
-Fix: Ask the human to confirm the account with a work email at the URL in `details`. Deploy a
+Fix: Ask the human to confirm the account with their email at the URL in `details`. Deploy a
 preview meanwhile with `whisk deploy --env preview`.
 
 ```json
