@@ -102,9 +102,9 @@ which Whisk already covers. A log line's `request_id` opens its trace. Traces ar
 `domains`, `access`, `errors`, `analytics`). `whisk github` shows the app's optional two-way copy on the
 business's GitHub; a person links it in the app's settings.
 
-**Analytics.** Every app has analytics on every plan. Put `<script defer
-src="/.whisk/analytics.js"></script>` in the `<head>` of every page layout (the templates do), and
-each page view is counted. The script and what it sends stay on the app's own address, it sets no
+**Analytics.** Every app has analytics on every plan. Whisk adds `<script defer
+src="/.whisk/analytics.js"></script>` to every page the app serves, so each page view is counted with
+nothing to add; a page that loads it too is counted once. The script and what it sends stay on the app's own address, it sets no
 cookie and keeps no IP address. The business's own people signed in to the app are left out
 (`analytics: { team: count }` in whisk.yaml counts them), and so is a browser asking not to be
 tracked (`analytics: { do_not_track: ignore }` counts it). Send an event from the page with `umami.track("signup", { plan: "team" })`

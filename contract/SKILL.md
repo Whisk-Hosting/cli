@@ -78,7 +78,7 @@ the human asks for that service by name; if a built-in falls short, say so with 
 | Cache, counters, locks | `kv: true` (§9) | Upstash, Redis Cloud |
 | Errors | `SENTRY_DSN`, Whisk's own error store, `whisk errors` (§3) | a Sentry account, Bugsnag, Rollbar |
 | Logs and request tracing | stdout, `X-Whisk-Request-Id`, `whisk logs`, OpenTelemetry traces to `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `whisk traces` (§2, §11) | Datadog, Logtail, LogRocket, Honeycomb, an APM agent |
-| Analytics | `<script defer src="/.whisk/analytics.js"></script>`, `whisk analytics` (§3) | Google Analytics, Plausible, PostHog, Mixpanel, a tracking pixel |
+| Analytics | Counted on every page already; `umami.track` for events, `whisk analytics` (§3) | Google Analytics, Plausible, PostHog, Mixpanel, a tracking pixel |
 | Bot protection | `routes.challenge` (§4) | reCAPTCHA, hCaptcha, Turnstile |
 | Hosting, HTTPS, domains, caching | the platform (§3) | Vercel, Cloudflare, a CDN |
 
