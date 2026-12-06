@@ -461,8 +461,8 @@ one thing that changed. Write for the people who use the app, as you would say i
 Say what they will see or can now do, in their words, in the present tense. One plain sentence a
 line, under 72 characters. No file, function, table or library names, no "refactor", "handle",
 "ensure", "update logic", "improve", "via" or "so that", and no ticket numbers. A change to stored
-data says what it holds, in words. `-m` sets the title; when you commit yourself, write the body
-too.
+data says what it holds, in words. `-m` takes the whole message, title and lines; when you commit
+yourself, write the body too.
 
 | Write | Not |
 |---|---|
@@ -474,12 +474,12 @@ too.
 | Remind signers again after two days | Ensure reminder cron handles 48h threshold |
 
 ```
-Show the same-day cutoff on every order
+whisk deploy -m "Show the same-day cutoff on every order
 
-Orders placed before 2 pm show "Ships today"
+Orders placed before 2 pm say they ship today
 The cutoff time can be changed in Settings
 The packing list puts same-day orders first
-Orders remember whether they ship the same day
+Orders remember whether they ship the same day"
 ```
 
 `whisk deploy` from `main` or `master` deploys production, and nothing else does. From any

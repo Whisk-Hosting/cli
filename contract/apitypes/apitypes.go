@@ -173,6 +173,7 @@ type Build struct {
 	CommitSHA     string          `json:"commit_sha"`
 	Branch        string          `json:"branch"`
 	Message       string          `json:"message"`
+	Changes       []string        `json:"changes"`
 	Status        status.Build    `json:"status"`
 	Builder       string          `json:"builder"`
 	ImageDigest   string          `json:"image_digest,omitempty"`
@@ -199,6 +200,7 @@ type Deploy struct {
 	CommitSHA        string          `json:"commit_sha"`
 	Branch           string          `json:"branch"`
 	Message          string          `json:"message"`
+	Changes          []string        `json:"changes"`
 	Status           status.Deploy   `json:"status"`
 	Phases           []Phase         `json:"phases"`
 	Error            *werrors.Detail `json:"error,omitempty"`

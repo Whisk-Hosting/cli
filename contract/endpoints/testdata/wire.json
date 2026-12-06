@@ -2633,6 +2633,12 @@
         "builder": {
           "type": "string"
         },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "commit_sha": {
           "type": "string"
         },
@@ -2678,6 +2684,7 @@
         "app_id",
         "branch",
         "builder",
+        "changes",
         "commit_sha",
         "created_at",
         "environment_id",
@@ -4861,6 +4868,12 @@
         "build_id": {
           "type": "string"
         },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "commit_sha": {
           "type": "string"
         },
@@ -4948,6 +4961,7 @@
         "app_id",
         "branch",
         "build_id",
+        "changes",
         "commit_sha",
         "created_at",
         "environment",
