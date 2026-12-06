@@ -161,14 +161,15 @@ type PlanNext struct {
 }
 
 type PlanQuote struct {
-	Plan      string     `json:"plan"`
-	Interval  string     `json:"interval"`
-	Currency  string     `json:"currency"`
-	DueCents  int64      `json:"due_cents"`
-	NextCents int64      `json:"next_cents"`
-	NextAt    *time.Time `json:"next_at"`
-	ThenCents int64      `json:"then_cents"`
-	QuotedAt  time.Time  `json:"quoted_at"`
+	Plan        string     `json:"plan"`
+	Interval    string     `json:"interval"`
+	Currency    string     `json:"currency"`
+	DueCents    int64      `json:"due_cents"`
+	NextCents   int64      `json:"next_cents"`
+	NextAt      *time.Time `json:"next_at"`
+	ThenCents   int64      `json:"then_cents"`
+	CreditCents int64      `json:"credit_cents"`
+	QuotedAt    time.Time  `json:"quoted_at"`
 }
 
 type PayKind string

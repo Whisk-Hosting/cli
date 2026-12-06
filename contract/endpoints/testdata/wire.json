@@ -9541,6 +9541,9 @@
     },
     "apitypes.PlanQuote": {
       "properties": {
+        "credit_cents": {
+          "type": "integer"
+        },
         "currency": {
           "type": "string"
         },
@@ -9569,6 +9572,7 @@
         }
       },
       "required": [
+        "credit_cents",
         "currency",
         "due_cents",
         "interval",
