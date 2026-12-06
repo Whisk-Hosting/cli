@@ -7,6 +7,9 @@ type OrgVisits struct {
 }
 
 type AppVisits struct {
-	App    string `json:"app"`
-	Visits int    `json:"visits"`
+	App      string `json:"app"`
+	Visits   int    `json:"visits"`
+	Views    int    `json:"views"`
+	Visitors int    `json:"visitors"`
+	Source   string `json:"source,omitempty"`
 }

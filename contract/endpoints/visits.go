@@ -13,4 +13,5 @@ var (
 type OrgVisitsQuery struct {
 	From string `query:"from"`
 	TZ   string `query:"tz"`
+	App  string `query:"app"`
 }
