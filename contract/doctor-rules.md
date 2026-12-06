@@ -1059,3 +1059,22 @@ or calls `hasRole(`, `scopeFor(`, `canSee(`, `canChange(` or their Python and Go
 `middleware` or `hooks.server` file that checks covers every route. Skipped for a Promoted app, a
 shop, or an app with its own sign-in (W099's exceptions). One finding per file, at its first such
 route.
+
+## W181
+
+Level: warning
+Check: the app's pages carry wording or decoration that reads as made by AI and tells the visitor nothing: hype words, "not just a" slogans, gradient text, diagonal gradients, blurred glows, pulsing radar dots, the template indigo as the brand colour, or an emoji in a heading or button.
+Fix: Write what the person can do in plain words, and use flat colours, spacing and type size instead of decoration; SKILL.md §3 "Design plainly" says how.
+Safe fix: no
+
+Details: matched line by line in the app's page, style and template files (HTML, CSS, JSX and
+TSX, Vue, Svelte, Astro and the common server templates; tests and vendored folders left out).
+Hype words are supercharge, unleash, seamless, empower, effortless, cutting-edge,
+next-generation, game-changing, revolutionise, blazing fast, turbocharge, world-class,
+best-in-class, "elevate your" and "unlock the power". A diagonal gradient is a `linear-gradient`
+at an angle that is not a multiple of 90 degrees, `to bottom right` and the like, or Tailwind's
+`bg-gradient-to-br` family; fades, masks and repeating stripes are left alone. A glow is a
+`filter: blur` of 16 px or more, Tailwind's `blur-2xl` or `blur-3xl`, or a `radial-gradient`
+that is neither a mask nor a pattern of dots. The template indigo is #6366f1, #8b5cf6, #7c3aed,
+#4f46e5, #a855f7 or #9333ea set as an accent, primary or brand colour. At most 20 findings are
+listed, then a count of the rest.

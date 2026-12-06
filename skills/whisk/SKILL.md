@@ -482,6 +482,28 @@ The packing list puts same-day orders first
 Orders remember whether they ship the same day"
 ```
 
+**Design plainly.** Every colour, border, badge and animation on a page shows the person where
+they are, what state something is in or what to do next; anything else comes out.
+
+- Write about the person's task in their words. Leave out how the app works inside: no stack,
+  framework, database field, queue or server state ("processed locally", "in the queue", "synced
+  to Postgres").
+- Show a badge only for a state that is unusual or changing: Error, Paused, Syncing 3 items. A
+  state that is always true, such as Active, Live, Verified or Online, gets no badge. Animate only
+  something in progress.
+- A button says what it does. No sentence beside it that repeats it, and no disabled button
+  labelled with an instruction ("Select items to import"): label it with its action and say
+  what is missing only when someone presses it.
+- One accent colour, taken from the business's brand, on plain neutrals. No gradients, glows,
+  frosted glass or gradient text, and not the template indigo or violet.
+- Separate things with spacing, dividers and type size. No cards inside cards, no grid of
+  identical bordered boxes, no small capitals label above every heading.
+- No emoji in headings, buttons or menus; one icon set if icons help.
+- Plain words. No "elevate", "unleash", "supercharge", "seamless", "empower" or "cutting-edge",
+  and no "not just a X, it's a Y".
+
+`whisk doctor` warns about the ones it can see (`W181`).
+
 `whisk deploy` from `main` or `master` deploys production, and nothing else does. From any
 other branch it starts a preview at its own URL, says so, and leaves production alone; to put a
 branch live, merge it into `main` and run `whisk deploy` from `main` (`PRODUCTION_NEEDS_MAIN`
