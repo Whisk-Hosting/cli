@@ -2056,6 +2056,21 @@
       ],
       "type": "object"
     },
+    "apitypes.AppVisits": {
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "visits": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "app",
+        "visits"
+      ],
+      "type": "object"
+    },
     "apitypes.Approval": {
       "properties": {
         "app": {
@@ -8515,6 +8530,28 @@
       },
       "type": "object"
     },
+    "apitypes.OrgVisits": {
+      "properties": {
+        "apps": {
+          "items": {
+            "$ref": "#/$defs/apitypes.AppVisits"
+          },
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "unread": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "apps",
+        "total",
+        "unread"
+      ],
+      "type": "object"
+    },
     "apitypes.OwnFeedback": {
       "properties": {
         "app": {
@@ -14507,6 +14544,19 @@
     "GET /v1/orgs/{org}/trust": {
       "answer": {
         "$ref": "#/$defs/apitypes.Trust"
+      }
+    },
+    "GET /v1/orgs/{org}/visits": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.OrgVisits"
+      },
+      "query": {
+        "from": {
+          "type": "string"
+        },
+        "tz": {
+          "type": "string"
+        }
       }
     },
     "GET /v1/pricing": {

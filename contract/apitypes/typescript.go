@@ -158,7 +158,7 @@ var baseWire = []any{
 	Whoami{}, WhoamiIdentity{}, WhoamiShowcase{}, WhoamiToken{}, NotInLogin{}, AuditEvent{}, Manifest{}, Validation{}, CallConsent{},
 	DeviceCode{}, DeviceToken{}, DeviceInfo{}, RequestedFrom{}, DeviceCodeRequest{}, GitPassword{}, TokenRenewal{},
 	DeviceSuggestion{}, Login{}, LoginBusiness{}, LoginBusinessRequest{},
-	OrgHome{}, HomeCounts{}, NeedsYou{}, AppListing{}, ListingValues{}, AppAccess{}, HomeLayout{}, HomeApp{}, ValidationListing{},
+	OrgHome{}, HomeCounts{}, OrgVisits{}, AppVisits{}, NeedsYou{}, AppListing{}, ListingValues{}, AppAccess{}, HomeLayout{}, HomeApp{}, ValidationListing{},
 	CreateOrgRequest{}, PatchOrgRequest{}, ConfirmOrgRequest{}, InviteRequest{}, PersonAppsRequest{}, PatchMemberRequest{},
 	GroupRequest{}, GroupMembersRequest{}, CreateAppRequest{}, PatchAppRequest{}, AlwaysOnRequest{}, AlwaysOnResult{}, RenameAppRequest{}, ValidateRequest{},
 	AccessRequest{}, CreateDeployRequest{}, RollbackWithDataRequest{}, DeclareSecretRequest{}, SecretValueRequest{},
