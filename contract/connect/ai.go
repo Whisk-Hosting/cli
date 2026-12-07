@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -62,13 +64,18 @@ const (
 )
 
 func (s SpendCap) Caps() map[string]float64 {
-	out := map[string]float64{}
-	for p, v := range map[string]float64{PeriodDay: s.PerDay, PeriodWeek: s.PerWeek, PeriodMonth: s.PerMonth, PeriodTotal: s.Total} {
-		if v != 0 {
-			out[p] = v
+	return maps.Collect(func(yield func(string, float64) bool) {
+		for _, c := range []periodCap{{PeriodDay, s.PerDay}, {PeriodWeek, s.PerWeek}, {PeriodMonth, s.PerMonth}, {PeriodTotal, s.Total}} {
+			if c.usd != 0 && !yield(c.period, c.usd) {
+				return
+			}
 		}
-	}
-	return out
+	})
+}
+
+type periodCap struct {
+	period string
+	usd    float64
 }
 
 func Micros(usd float64) int64 { return int64(math.Round(usd * 1e6)) }
@@ -84,15 +91,15 @@ func CapProblems(s SpendCap) []CapProblem {
 	if len(caps) == 0 {
 		return []CapProblem{{Message: "name per_day, per_week, per_month or total in US dollars"}}
 	}
-	var out []CapProblem
-	for _, p := range Periods {
-		v, ok := caps[p]
-		key := map[string]string{PeriodDay: "per_day", PeriodWeek: "per_week", PeriodMonth: "per_month", PeriodTotal: "total"}[p]
-		if ok && (v < MinCap || v > MaxCap || math.IsNaN(v)) {
-			out = append(out, CapProblem{At: "/" + key, Message: fmt.Sprintf("between %.2f and %.0f US dollars", MinCap, float64(MaxCap))})
+	return slices.Collect(func(yield func(CapProblem) bool) {
+		for _, p := range Periods {
+			v, ok := caps[p]
+			key := map[string]string{PeriodDay: "per_day", PeriodWeek: "per_week", PeriodMonth: "per_month", PeriodTotal: "total"}[p]
+			if ok && (v < MinCap || v > MaxCap || math.IsNaN(v)) && !yield(CapProblem{At: "/" + key, Message: fmt.Sprintf("between %.2f and %.0f US dollars", MinCap, float64(MaxCap))}) {
+				return
+			}
 		}
-	}
-	return out
+	})
 }
 
 func (a *AI) WithoutCap() *AI {
