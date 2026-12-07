@@ -1,3 +1,4 @@
+//purity:shell
 package main
 
 import (
@@ -12,59 +13,54 @@ import (
 )
 
 func main() {
-	o, describe, appCmd := parseFlags()
-	if describe {
-		env, err := stub.Env(o)
-		if err != nil {
-			fail(err)
-		}
-		for _, kv := range env {
-			fmt.Println(kv)
-		}
-		return
+	f := declareFlags(stub.Defaults, os.Getenv("DATABASE_URL"))
+	flag.Parse()
+	if err := chosen(*f.describe)(options(f), flag.Args()); err != nil {
+		_, _ = os.Stderr.WriteString("stub: " + err.Error() + "\n")
+		os.Exit(1)
 	}
+}
+
+func describeEnv(o stub.Options, _ []string) error {
+	env, err := stub.Env(o)
+	if err != nil {
+		return err
+	}
+	for _, kv := range env {
+		fmt.Println(kv)
+	}
+	return nil
+}
+
+func serve(o stub.Options, appCmd []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := stub.Run(ctx, o, appCmd); err != nil {
-		fail(err)
+	return stub.Run(ctx, o, appCmd)
+}
+
+func declareFlags(d stub.Options, databaseURL string) flags {
+	return flags{
+		manifest:    flag.String("manifest", d.ManifestPath, "path to the manifest"),
+		listen:      flag.String("listen", d.Listen, "edge listener: the app hostname"),
+		api:         flag.String("api", d.API, "api listener: queue, approvals, webhooks, inngest proxy"),
+		internal:    flag.String("internal", d.Internal, "internal listener: platform deliveries with service identity"),
+		upstream:    flag.String("upstream", d.Upstream, "where the app listens"),
+		as:          flag.String("as", "", "sign in as this email (team identity); absent means nobody can sign in"),
+		name:        flag.String("name", "", "display name for --as"),
+		groups:      flag.String("groups", "", "comma-separated groups for --as"),
+		flags:       flag.String("flags", "", "comma-separated feature flags whisk.yaml declares, on for every request"),
+		roles:       flag.String("roles", "owner", "comma-separated org roles for --as"),
+		audience:    flag.String("audience", d.Audience, "team or customer"),
+		orgID:       flag.String("org-id", "", "org ULID (generated when empty)"),
+		appID:       flag.String("app-id", "", "app ULID (generated when empty)"),
+		databaseURL: flag.String("database-url", databaseURL, "DATABASE_URL for the app; required unless database: none"),
+		directURL:   flag.String("direct-url", "", "a session connection, DATABASE_URL for a Promoted app's workers with database: direct"),
+		secretsFile: flag.String("secrets-file", d.SecretsFile, "NAME=value lines for declared secrets (git-ignored)"),
+		inngestURL:  flag.String("inngest", "", "URL of a running Inngest dev server; empty starts one"),
+		inngestPort: flag.String("inngest-port", d.InngestPort, "port for the dev server the stub starts"),
+		inngestCmd:  flag.String("inngest-cmd", d.InngestCmd, "command that runs the Inngest CLI"),
+		noInngest:   flag.Bool("no-inngest", false, "run without a workflow engine"),
+		migrate:     flag.Bool("migrate", true, "run the manifest's migrate command before starting the app"),
+		describe:    flag.Bool("describe", false, "print the environment the app would receive and exit"),
 	}
-}
-
-func fail(err error) {
-	fmt.Fprintln(os.Stderr, "stub: "+err.Error())
-	os.Exit(1)
-}
-
-func parseFlags() (stub.Options, bool, []string) {
-	d := stub.Defaults
-	var o stub.Options
-	var groups, roles, flags string
-	var describe bool
-	flag.StringVar(&o.ManifestPath, "manifest", d.ManifestPath, "path to the manifest")
-	flag.StringVar(&o.Listen, "listen", d.Listen, "edge listener: the app hostname")
-	flag.StringVar(&o.API, "api", d.API, "api listener: queue, approvals, webhooks, inngest proxy")
-	flag.StringVar(&o.Internal, "internal", d.Internal, "internal listener: platform deliveries with service identity")
-	flag.StringVar(&o.Upstream, "upstream", d.Upstream, "where the app listens")
-	flag.StringVar(&o.As, "as", "", "sign in as this email (team identity); absent means nobody can sign in")
-	flag.StringVar(&o.Name, "name", "", "display name for --as")
-	flag.StringVar(&groups, "groups", "", "comma-separated groups for --as")
-	flag.StringVar(&flags, "flags", "", "comma-separated feature flags whisk.yaml declares, on for every request")
-	flag.StringVar(&roles, "roles", "owner", "comma-separated org roles for --as")
-	flag.StringVar(&o.Audience, "audience", d.Audience, "team or customer")
-	flag.StringVar(&o.OrgID, "org-id", "", "org ULID (generated when empty)")
-	flag.StringVar(&o.AppID, "app-id", "", "app ULID (generated when empty)")
-	flag.StringVar(&o.DatabaseURL, "database-url", os.Getenv("DATABASE_URL"), "DATABASE_URL for the app; required unless database: none")
-	flag.StringVar(&o.DirectURL, "direct-url", "", "a session connection, DATABASE_URL for a Promoted app's workers with database: direct")
-	flag.StringVar(&o.SecretsFile, "secrets-file", d.SecretsFile, "NAME=value lines for declared secrets (git-ignored)")
-	flag.StringVar(&o.InngestURL, "inngest", "", "URL of a running Inngest dev server; empty starts one")
-	flag.StringVar(&o.InngestPort, "inngest-port", d.InngestPort, "port for the dev server the stub starts")
-	flag.StringVar(&o.InngestCmd, "inngest-cmd", d.InngestCmd, "command that runs the Inngest CLI")
-	flag.BoolVar(&o.NoInngest, "no-inngest", false, "run without a workflow engine")
-	flag.BoolVar(&o.Migrate, "migrate", true, "run the manifest's migrate command before starting the app")
-	flag.BoolVar(&describe, "describe", false, "print the environment the app would receive and exit")
-	flag.Parse()
-	o.Groups = stub.SplitList(groups)
-	o.Flags = stub.SplitList(flags)
-	o.Roles = stub.SplitList(roles)
-	return o, describe, flag.Args()
 }
