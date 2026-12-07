@@ -2,6 +2,7 @@ package platformpage
 
 import (
 	"html"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -50,22 +51,27 @@ func healScript(flag string) string {
 }
 
 func (p Page) script() string {
-	r := p.Retry
-	if r == nil {
+	if p.Retry == nil {
 		return p.Script
 	}
-	flag := ReloadFlag
-	if p.Plain {
-		flag = PlainReloadFlag
+	return healScript(reloadFlag(p.Plain)) + healCall(*p.Retry) + p.Script
+}
+
+func reloadFlag(plain bool) string {
+	if plain {
+		return PlainReloadFlag
 	}
-	out := healScript(flag)
+	return ReloadFlag
+}
+
+func healCall(r Retry) string {
 	switch {
 	case r.AfterJS != "":
-		out += `whiskHeal(Math.min(Math.max(parseInt(` + r.AfterJS + `,10)||5,1),120));`
+		return `whiskHeal(Math.min(Math.max(parseInt(` + r.AfterJS + `,10)||5,1),120));`
 	case r.After > 0:
-		out += `whiskHeal(` + strconv.Itoa(r.After) + `);`
+		return `whiskHeal(` + strconv.Itoa(r.After) + `);`
 	}
-	return out + p.Script
+	return ""
 }
 
 type Account struct {
@@ -127,97 +133,117 @@ const plainStyle = `:root{color-scheme:light}*{box-sizing:border-box}` +
 	`@media (max-width:480px){.card{padding:1.5rem}h1{font-size:1.35rem}}`
 
 func Render(p Page) string {
-	esc := html.EscapeString
-	title := p.Heading
+	return strings.Join([]string{
+		`<!doctype html><html lang="en"><head><meta charset="utf-8">`,
+		`<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">`,
+		`<title>` + html.EscapeString(pageTitle(p)) + `</title><style>` + pageStyle(p.Plain) + `</style></head><body>`,
+		pageHeader(p),
+		`<main><div class="card">`,
+		when(p.Waiting, `<div class="spin" role="presentation"></div>`),
+		when(p.App != "" && !p.Plain, `<p class="kicker">`+html.EscapeString(p.App)+`</p>`),
+		`<h1>` + html.EscapeString(p.Heading) + `</h1>`,
+		strings.Join(slices.Collect(func(yield func(string) bool) {
+			for _, l := range p.Lines {
+				if l != "" && !yield(`<p>`+html.EscapeString(l)+`</p>`) {
+					return
+				}
+			}
+		}), ""),
+		offerLine(p.Offer),
+		accountLine(p.Account),
+		retryLine(p.Retry),
+		when(p.NoScript != "", `<noscript><p>`+html.EscapeString(p.NoScript)+`</p></noscript>`),
+		smallLine(smallPrint(p)),
+		`</div></main>`,
+		when(!p.Plain, `<footer>`+html.EscapeString(hosted(p.App))+`</footer>`),
+		scriptLine(p.script()),
+		`</body></html>` + "\n",
+	}, "")
+}
+
+func when(show bool, s string) string {
+	if show {
+		return s
+	}
+	return ""
+}
+
+func pageTitle(p Page) string {
 	if p.App != "" {
-		title = p.Heading + " · " + p.App
+		return p.Heading + " · " + p.App
 	}
-	css := style
-	if p.Plain {
-		css = plainStyle
+	return p.Heading
+}
+
+func pageStyle(plain bool) string {
+	if plain {
+		return plainStyle
 	}
-	var b strings.Builder
-	b.WriteString(`<!doctype html><html lang="en"><head><meta charset="utf-8">`)
-	b.WriteString(`<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">`)
-	b.WriteString(`<title>` + esc(title) + `</title><style>` + css + `</style></head><body>`)
+	return style
+}
+
+func pageHeader(p Page) string {
 	switch {
 	case !p.Plain:
-		b.WriteString(`<header><span class="mark"><span class="dot" aria-hidden="true"></span>whisk</span></header>`)
+		return `<header><span class="mark"><span class="dot" aria-hidden="true"></span>whisk</span></header>`
 	case p.App != "":
-		b.WriteString(`<header><span class="name">` + esc(p.App) + `</span></header>`)
+		return `<header><span class="name">` + html.EscapeString(p.App) + `</span></header>`
 	}
-	b.WriteString(`<main><div class="card">`)
-	if p.Waiting {
-		b.WriteString(`<div class="spin" role="presentation"></div>`)
+	return ""
+}
+
+func offerLine(o *Offer) string {
+	if o == nil || o.Link == "" || !strings.HasPrefix(o.URL, "https://") {
+		return ""
 	}
-	if p.App != "" && !p.Plain {
-		b.WriteString(`<p class="kicker">` + esc(p.App) + `</p>`)
+	return `<p class="offer"><a href="` + html.EscapeString(o.URL) + `">` + html.EscapeString(o.Link) + `</a>` +
+		when(o.Rest != "", ` `+html.EscapeString(o.Rest)) + `</p>`
+}
+
+func accountLine(a *Account) string {
+	if a == nil || a.Email == "" {
+		return ""
 	}
-	b.WriteString(`<h1>` + esc(p.Heading) + `</h1>`)
-	for _, l := range p.Lines {
-		if l != "" {
-			b.WriteString(`<p>` + esc(l) + `</p>`)
-		}
+	return `<p class="account">Signed in as <strong>` + html.EscapeString(a.Email) + `</strong>` +
+		when(strings.HasPrefix(a.SwitchURL, "https://"), ` · <a href="`+html.EscapeString(a.SwitchURL)+`">Switch account</a>`) +
+		`</p>`
+}
+
+func retryLine(r *Retry) string {
+	if r == nil {
+		return ""
 	}
-	if o := p.Offer; o != nil && o.Link != "" && strings.HasPrefix(o.URL, "https://") {
-		b.WriteString(`<p class="offer"><a href="` + esc(o.URL) + `">` + esc(o.Link) + `</a>`)
-		if o.Rest != "" {
-			b.WriteString(` ` + esc(o.Rest))
-		}
-		b.WriteString(`</p>`)
-	}
-	if a := p.Account; a != nil && a.Email != "" {
-		b.WriteString(`<p class="account">Signed in as <strong>` + esc(a.Email) + `</strong>`)
-		if strings.HasPrefix(a.SwitchURL, "https://") {
-			b.WriteString(` · <a href="` + esc(a.SwitchURL) + `">Switch account</a>`)
-		}
-		b.WriteString(`</p>`)
-	}
-	if r := p.Retry; r != nil {
-		b.WriteString(`<p class="retry" id="whisk-retry"`)
-		if r.Hidden {
-			b.WriteString(` hidden`)
-		}
-		b.WriteString(`>`)
-		if r.Sentence != "" {
-			b.WriteString(esc(r.Sentence) + `<br>`)
-		}
-		b.WriteString(`<a href="">Retry</a></p>`)
-	}
-	if p.NoScript != "" {
-		b.WriteString(`<noscript><p>` + esc(p.NoScript) + `</p></noscript>`)
-	}
-	if small := smallPrint(p); small != "" {
-		b.WriteString(`<p class="small">` + small + `</p>`)
-	}
-	b.WriteString(`</div></main>`)
-	if !p.Plain {
-		b.WriteString(`<footer>` + esc(hosted(p.App)) + `</footer>`)
-	}
-	if js := p.script(); js != "" {
-		b.WriteString(`<script>` + js + `</script>`)
-	}
-	b.WriteString(`</body></html>` + "\n")
-	return b.String()
+	return `<p class="retry" id="whisk-retry"` + when(r.Hidden, ` hidden`) + `>` +
+		when(r.Sentence != "", html.EscapeString(r.Sentence)+`<br>`) + `<a href="">Retry</a></p>`
+}
+
+func smallLine(small string) string {
+	return when(small != "", `<p class="small">`+small+`</p>`)
+}
+
+func scriptLine(js string) string {
+	return when(js != "", `<script>`+js+`</script>`)
 }
 
 func smallPrint(p Page) string {
-	var parts []string
-	if p.Code != "" {
-		parts = append(parts, `<code>`+html.EscapeString(p.Code)+`</code>`)
+	return strings.Join(slices.Concat(
+		whenAll(p.Code != "", `<code>`+html.EscapeString(p.Code)+`</code>`),
+		whenAll(p.RequestID != "", `request <code>`+html.EscapeString(p.RequestID)+`</code>`),
+	), " · ")
+}
+
+func whenAll(show bool, s string) []string {
+	if show {
+		return []string{s}
 	}
-	if p.RequestID != "" {
-		parts = append(parts, `request <code>`+html.EscapeString(p.RequestID)+`</code>`)
-	}
-	return strings.Join(parts, " · ")
+	return nil
 }
 
 func PlainLines(message string, status int) []string {
-	var out []string
-	if message != "" && !strings.Contains(strings.ToLower(message), "whisk") {
-		out = append(out, message)
-	}
-	return append(out, plainNext(status))
+	return slices.Concat(
+		whenAll(message != "" && !strings.Contains(strings.ToLower(message), "whisk"), message),
+		[]string{plainNext(status)},
+	)
 }
 
 func plainNext(status int) string {
