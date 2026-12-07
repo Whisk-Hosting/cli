@@ -3,8 +3,9 @@ package hostfiles
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -242,36 +243,47 @@ var (
 )
 
 func word(names ...string) *regexp.Regexp {
-	quoted := make([]string, len(names))
-	for i, n := range names {
-		quoted[i] = regexp.QuoteMeta(n)
-	}
+	quoted := slices.Collect(func(yield func(string) bool) {
+		for _, n := range names {
+			if !yield(regexp.QuoteMeta(n)) {
+				return
+			}
+		}
+	})
 	return regexp.MustCompile(`(^|[^a-z0-9_-])(` + strings.Join(quoted, "|") + `)($|[^a-z0-9_-])`)
 }
 
 func deps(set map[string]bool, read func(string) []byte) string {
-	var b strings.Builder
-	for _, name := range []string{"package.json", "requirements.txt", "pyproject.toml", "Gemfile", "Gemfile.lock", "mix.exs", "go.mod"} {
-		if set[name] {
-			b.Write(read(name))
-			b.WriteByte('\n')
+	return strings.Join(slices.Collect(func(yield func(string) bool) {
+		for _, name := range []string{"package.json", "requirements.txt", "pyproject.toml", "Gemfile", "Gemfile.lock", "mix.exs", "go.mod"} {
+			if set[name] && !yield(string(read(name))+"\n") {
+				return
+			}
 		}
-	}
-	return b.String()
+	}), "")
 }
 
 func names(list []string, env map[string]string) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, n := range list {
-		if _, plain := env[n]; plain || seen[n] || platformVars[n] || strings.HasPrefix(n, "WHISK_") || !reSecret.MatchString(n) {
-			continue
+	secret := slices.Sorted(func(yield func(string) bool) {
+		for _, n := range list {
+			if _, plain := env[n]; plain || platformVars[n] || strings.HasPrefix(n, "WHISK_") || !reSecret.MatchString(n) {
+				continue
+			}
+			if !yield(n) {
+				return
+			}
 		}
-		seen[n] = true
-		out = append(out, n)
-	}
-	sort.Strings(out)
-	return out
+	})
+	return slices.Collect(func(yield func(string) bool) {
+		for i, n := range secret {
+			if i > 0 && secret[i-1] == n {
+				continue
+			}
+			if !yield(n) {
+				return
+			}
+		}
+	})
 }
 
 func parseProcfile(src []byte) (Found, error) {
@@ -536,10 +548,5 @@ func parseFly(src []byte) (Found, error) {
 }
 
 func sortedKeys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
+	return append([]string{}, slices.Sorted(maps.Keys(m))...)
 }

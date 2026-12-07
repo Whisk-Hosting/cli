@@ -34,9 +34,12 @@ func Cut(path string) string {
 	if len(path) <= MaxPath {
 		return path
 	}
-	n := MaxPath
-	for n > 0 && path[n]&0xC0 == 0x80 {
-		n--
+	return path[:runeStart(path, MaxPath)]
+}
+
+func runeStart(path string, n int) int {
+	if n > 0 && path[n]&0xC0 == 0x80 {
+		return runeStart(path, n-1)
 	}
-	return path[:n]
+	return n
 }

@@ -29,16 +29,21 @@ func PatchAdded(patch string) map[string][]Line {
 }
 
 func patchPath(s string) string {
-	if strings.HasPrefix(s, `"`) {
-		if unq, err := strconv.Unquote(s); err == nil {
-			s = unq
-		}
-	}
-	p, ok := strings.CutPrefix(s, "b/")
+	p, ok := strings.CutPrefix(unquoted(s), "b/")
 	if !ok {
 		return ""
 	}
 	return p
+}
+
+func unquoted(s string) string {
+	if !strings.HasPrefix(s, `"`) {
+		return s
+	}
+	if unq, err := strconv.Unquote(s); err == nil {
+		return unq
+	}
+	return s
 }
 
 func hunkStart(header string) int {
@@ -46,8 +51,8 @@ func hunkStart(header string) int {
 	if !ok {
 		return 0
 	}
-	digits, _, _ := strings.Cut(after, ",")
-	digits, _, _ = strings.Cut(digits, " ")
+	first, _, _ := strings.Cut(after, ",")
+	digits, _, _ := strings.Cut(first, " ")
 	n, err := strconv.Atoi(digits)
 	if err != nil {
 		return 0

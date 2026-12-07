@@ -2,6 +2,7 @@ package custom
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -188,25 +189,23 @@ func Covers(touch, p string) bool {
 }
 
 func Uncovered(changed []string, changes []Change) []string {
-	var out []string
-	for _, p := range changed {
-		if Exempt(p) || slices.ContainsFunc(changes, func(c Change) bool { return names(c, p) }) {
-			continue
+	return slices.Sorted(maps.Keys(maps.Collect(func(yield func(string, bool) bool) {
+		for _, p := range changed {
+			if !Exempt(p) && !slices.ContainsFunc(changes, func(c Change) bool { return names(c, p) }) && !yield(p, true) {
+				return
+			}
 		}
-		out = append(out, p)
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
+	})))
 }
 
 func Unchanged(changed []string, c Change) []string {
-	var out []string
-	for _, t := range c.Touches {
-		if !slices.ContainsFunc(changed, func(p string) bool { return !Exempt(p) && Covers(t, p) }) {
-			out = append(out, t)
+	return slices.Collect(func(yield func(string) bool) {
+		for _, t := range c.Touches {
+			if !slices.ContainsFunc(changed, func(p string) bool { return !Exempt(p) && Covers(t, p) }) && !yield(t) {
+				return
+			}
 		}
-	}
-	return out
+	})
 }
 
 func names(c Change, p string) bool {

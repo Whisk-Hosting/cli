@@ -1,7 +1,7 @@
 package dbtunnel
 
 import (
-	"context"
+	"cmp"
 	"crypto/tls"
 	"encoding/binary"
 	"errors"
@@ -9,10 +9,8 @@ import (
 	"io"
 	"net"
 	"net/url"
-	"sync"
+	"slices"
 	"time"
-
-	"github.com/whisk-run/contract/run"
 )
 
 const (
@@ -22,56 +20,7 @@ const (
 
 const maxStartup = 10000
 
-func Local(remote, addr string) (string, error) {
-	u, err := url.Parse(remote)
-	if err != nil {
-		return "", err
-	}
-	u.Host = addr
-	u.RawQuery = url.Values{"sslmode": {"disable"}}.Encode()
-	return u.String(), nil
-}
-
-func Remote(remote string) (addr, name string, err error) {
-	u, err := url.Parse(remote)
-	if err != nil {
-		return "", "", err
-	}
-	if u.Hostname() == "" {
-		return "", "", errors.New("the connection string names no host")
-	}
-	port := u.Port()
-	if port == "" {
-		port = "5432"
-	}
-	return net.JoinHostPort(u.Hostname(), port), u.Hostname(), nil
-}
-
-func Startup(conn io.ReadWriter) ([]byte, error) {
-	for range 3 {
-		head := make([]byte, 8)
-		if _, err := io.ReadFull(conn, head); err != nil {
-			return nil, err
-		}
-		n := binary.BigEndian.Uint32(head[:4])
-		code := binary.BigEndian.Uint32(head[4:])
-		if n == 8 && (code == sslRequest || code == gssRequest) {
-			if _, err := conn.Write([]byte{'N'}); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		if n < 8 || n > maxStartup {
-			return nil, fmt.Errorf("a startup message of %d bytes", n)
-		}
-		rest := make([]byte, n-8)
-		if _, err := io.ReadFull(conn, rest); err != nil {
-			return nil, err
-		}
-		return append(head, rest...), nil
-	}
-	return nil, errors.New("the client asked for encryption three times")
-}
+const startupTries = 3
 
 type Options struct {
 	Listener    net.Listener
@@ -81,88 +30,76 @@ type Options struct {
 	Opened      func(from string)
 }
 
-func Serve(ctx context.Context, o Options) (int, error) {
-	ctx, cancel := context.WithDeadline(ctx, o.Until)
-	defer cancel()
-	stop := context.AfterFunc(ctx, func() { _ = o.Listener.Close() })
-	defer stop()
-	var wg sync.WaitGroup
-	var open sync.Map
-	defer func() {
-		open.Range(func(k, _ any) bool { _ = k.(net.Conn).Close(); return true })
-		wg.Wait()
-	}()
-	n := 0
-	for {
-		conn, err := o.Listener.Accept()
-		if err != nil {
-			if ctx.Err() != nil {
-				return n, nil
-			}
-			return n, err
-		}
-		n++
-		if o.Opened != nil {
-			o.Opened(conn.RemoteAddr().String())
-		}
-		open.Store(conn, true)
-		wg.Add(1)
-		run.Spawn(ctx, "db connect: a connection", func(ctx context.Context) error {
-			defer wg.Done()
-			defer open.Delete(conn)
-			defer func() { _ = conn.Close() }()
-			_ = carry(ctx, conn, o)
-			return nil
-		})
-	}
+type startupStep struct {
+	refuse bool
+	again  bool
+	rest   int
+	err    error
 }
 
-func carry(ctx context.Context, local net.Conn, o Options) error {
-	_ = local.SetDeadline(time.Now().Add(30 * time.Second))
-	startup, err := Startup(local)
-	if err != nil {
-		return err
+func localOf(u *url.URL, addr string) string {
+	local := url.URL{Scheme: u.Scheme, User: u.User, Host: addr, Path: u.Path, RawPath: u.RawPath,
+		RawQuery: url.Values{"sslmode": {"disable"}}.Encode(), Fragment: u.Fragment}
+	return local.String()
+}
+
+func remoteOf(u *url.URL) (addr, name string, err error) {
+	if u.Hostname() == "" {
+		return "", "", errors.New("the connection string names no host")
 	}
-	d := net.Dialer{Timeout: 10 * time.Second}
-	raw, err := d.DialContext(ctx, "tcp", o.Proxy)
-	if err != nil {
-		return err
+	return net.JoinHostPort(u.Hostname(), cmp.Or(u.Port(), "5432")), u.Hostname(), nil
+}
+
+func stepOf(head []byte, triesLeft int) startupStep {
+	if len(head) < 8 {
+		return startupStep{err: io.ErrUnexpectedEOF}
 	}
-	defer func() { _ = raw.Close() }()
-	_ = raw.SetDeadline(time.Now().Add(30 * time.Second))
-	req := make([]byte, 8)
-	binary.BigEndian.PutUint32(req[:4], 8)
-	binary.BigEndian.PutUint32(req[4:], sslRequest)
-	if _, err := raw.Write(req); err != nil {
-		return err
+	n := binary.BigEndian.Uint32(head[:4])
+	code := binary.BigEndian.Uint32(head[4:])
+	asksEncryption := n == 8 && (code == sslRequest || code == gssRequest)
+	switch {
+	case asksEncryption && triesLeft > 1:
+		return startupStep{refuse: true, again: true}
+	case asksEncryption:
+		return startupStep{refuse: true, err: errors.New("the client asked for encryption three times")}
+	case n < 8 || n > maxStartup:
+		return startupStep{err: fmt.Errorf("a startup message of %d bytes", n)}
 	}
-	answer := make([]byte, 1)
-	if _, err := io.ReadFull(raw, answer); err != nil {
-		return err
+	return startupStep{rest: int(n) - 8}
+}
+
+func startupMessage(head, rest []byte, want int) ([]byte, error) {
+	if len(rest) < want {
+		return nil, io.ErrUnexpectedEOF
 	}
-	if answer[0] != 'S' {
+	return slices.Concat(head, rest), nil
+}
+
+func sslRequestMessage() []byte {
+	return []byte{0, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f}
+}
+
+func proxyAccepted(answer []byte) error {
+	if len(answer) != 1 || answer[0] != 'S' {
 		return errors.New("the database proxy would not use TLS")
 	}
-	cfg := &tls.Config{MinVersion: tls.VersionTLS12}
-	if o.TLS != nil {
-		cfg = o.TLS.Clone()
-	}
-	cfg.ServerName = o.Name
-	remote := tls.Client(raw, cfg)
-	if err := remote.HandshakeContext(ctx); err != nil {
-		return err
-	}
-	if _, err := remote.Write(startup); err != nil {
-		return err
-	}
-	_ = local.SetDeadline(time.Time{})
-	_ = raw.SetDeadline(time.Time{})
-	done := make(chan struct{}, 2)
-	run.Spawn(ctx, "db connect: to the proxy", func(context.Context) error { _, _ = io.Copy(remote, local); done <- struct{}{}; return nil })
-	run.Spawn(ctx, "db connect: from the proxy", func(context.Context) error { _, _ = io.Copy(local, remote); done <- struct{}{}; return nil })
-	select {
-	case <-done:
-	case <-ctx.Done():
-	}
 	return nil
+}
+
+func clientConfig(base *tls.Config, name string) *tls.Config {
+	if base == nil {
+		return &tls.Config{MinVersion: tls.VersionTLS12, ServerName: name}
+	}
+	return &tls.Config{MinVersion: base.MinVersion, MaxVersion: base.MaxVersion, RootCAs: base.RootCAs,
+		Certificates: base.Certificates, NextProtos: base.NextProtos, CipherSuites: base.CipherSuites,
+		CurvePreferences: base.CurvePreferences, InsecureSkipVerify: base.InsecureSkipVerify,
+		VerifyPeerCertificate: base.VerifyPeerCertificate, VerifyConnection: base.VerifyConnection,
+		ServerName: name}
+}
+
+func acceptEnded(ctxErr, err error) error {
+	if ctxErr != nil {
+		return nil
+	}
+	return err
 }

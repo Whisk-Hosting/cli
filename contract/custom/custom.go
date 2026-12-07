@@ -1,8 +1,10 @@
 package custom
 
 import (
+	"cmp"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -21,8 +23,8 @@ type File struct {
 }
 
 func Runs(p string) bool {
-	dir, name := path.Split(p)
-	dir = strings.TrimSuffix(dir, "/")
+	parent, name := path.Split(p)
+	dir := strings.TrimSuffix(parent, "/")
 	return (dir == MigrationsDir || dir == ViewsDir) && strings.HasSuffix(name, ".sql")
 }
 
@@ -37,29 +39,41 @@ func FileName(name string) bool {
 }
 
 func Check(migrations, views []File) string {
-	total := 0
-	for _, folder := range []struct {
-		dir   string
-		files []File
-	}{{MigrationsDir, migrations}, {ViewsDir, views}} {
-		seen := map[string]bool{}
-		for _, f := range folder.files {
-			switch {
-			case !FileName(f.Name):
-				return fmt.Sprintf("%s/%q is not a name Whisk runs: use letters, digits, _, - and . and end it .sql", folder.dir, f.Name)
-			case seen[f.Name]:
-				return fmt.Sprintf("%s/%s is there twice", folder.dir, f.Name)
-			case len(f.SQL) > FileMax:
-				return fmt.Sprintf("%s/%s is over %d KiB", folder.dir, f.Name, FileMax>>10)
-			case !utf8.ValidString(f.SQL) || strings.ContainsRune(f.SQL, 0):
-				return fmt.Sprintf("%s/%s is not UTF-8 text", folder.dir, f.Name)
-			}
-			seen[f.Name] = true
-			total += len(f.SQL)
-		}
+	if problem := cmp.Or(folderProblem(MigrationsDir, migrations), folderProblem(ViewsDir, views)); problem != "" {
+		return problem
 	}
-	if total > TotalMax {
+	if sqlSize(migrations)+sqlSize(views) > TotalMax {
 		return fmt.Sprintf("the files of %s and %s are over %d MiB together", MigrationsDir, ViewsDir, TotalMax>>20)
 	}
 	return ""
+}
+
+func folderProblem(dir string, files []File) string {
+	for i, f := range files {
+		if problem := fileProblem(dir, f, files[:i]); problem != "" {
+			return problem
+		}
+	}
+	return ""
+}
+
+func fileProblem(dir string, f File, before []File) string {
+	switch {
+	case !FileName(f.Name):
+		return fmt.Sprintf("%s/%q is not a name Whisk runs: use letters, digits, _, - and . and end it .sql", dir, f.Name)
+	case slices.ContainsFunc(before, func(b File) bool { return b.Name == f.Name }):
+		return fmt.Sprintf("%s/%s is there twice", dir, f.Name)
+	case len(f.SQL) > FileMax:
+		return fmt.Sprintf("%s/%s is over %d KiB", dir, f.Name, FileMax>>10)
+	case !utf8.ValidString(f.SQL) || strings.ContainsRune(f.SQL, 0):
+		return fmt.Sprintf("%s/%s is not UTF-8 text", dir, f.Name)
+	}
+	return ""
+}
+
+func sqlSize(files []File) int {
+	if len(files) == 0 {
+		return 0
+	}
+	return len(files[0].SQL) + sqlSize(files[1:])
 }
