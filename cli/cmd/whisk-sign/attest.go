@@ -1,13 +1,13 @@
+//purity:shell
 package main
 
 import (
-	"crypto/sha256"
 	"debug/buildinfo"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 
 	"github.com/whisk-run/cli/internal/attest"
@@ -15,10 +15,7 @@ import (
 
 func programs(dir string) ([]string, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "whisk_*"))
-	if err != nil || len(paths) == 0 {
-		return nil, fmt.Errorf("%s holds no whisk_* program", dir)
-	}
-	return paths, nil
+	return found(dir, paths, err)
 }
 
 func sbom(dir, version, released string) error {
@@ -30,13 +27,9 @@ func sbom(dir, version, released string) error {
 	if err != nil {
 		return err
 	}
-	infos := make([]*debug.BuildInfo, 0, len(paths))
-	for _, p := range paths {
-		bi, err := buildinfo.ReadFile(p)
-		if err != nil {
-			return fmt.Errorf("%s: %w", p, err)
-		}
-		infos = append(infos, bi)
+	infos, err := mapErr(paths, readBuildInfo)
+	if err != nil {
+		return err
 	}
 	doc, err := attest.SBOM(version, at, infos)
 	if err != nil {
@@ -59,20 +52,11 @@ func provenance(keyPath, dir, version, released string) error {
 	if err != nil {
 		return err
 	}
-	paths = append(paths, filepath.Join(dir, attest.SBOMName))
-	files := map[string]string{}
-	goVersion := ""
-	for _, p := range paths {
-		data, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		sum := sha256.Sum256(data)
-		files[filepath.Base(p)] = hex.EncodeToString(sum[:])
-		if bi, err := buildinfo.ReadFile(p); err == nil {
-			goVersion = bi.GoVersion
-		}
+	facts, err := mapErr(slices.Concat(paths, []string{filepath.Join(dir, attest.SBOMName)}), readFact)
+	if err != nil {
+		return err
 	}
+	files, goVersion := digests(facts)
 	st, err := attest.Statement(version, at, goVersion, files)
 	if err != nil {
 		return err
@@ -81,6 +65,23 @@ func provenance(keyPath, dir, version, released string) error {
 	if err != nil {
 		return err
 	}
-	_, err = os.Stdout.Write(env)
-	return err
+	_, written := os.Stdout.Write(env)
+	return written
+}
+
+func readBuildInfo(p string) (*debug.BuildInfo, error) {
+	bi, err := buildinfo.ReadFile(p)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", p, err)
+	}
+	return bi, nil
+}
+
+func readFact(p string) (fileFact, error) {
+	data, err := os.ReadFile(p)
+	if err != nil {
+		return fileFact{}, err
+	}
+	bi, biErr := buildinfo.ReadFile(p)
+	return fact(p, data, bi, biErr), nil
 }

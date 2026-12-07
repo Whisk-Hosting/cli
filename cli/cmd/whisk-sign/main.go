@@ -1,7 +1,9 @@
+//purity:shell
 package main
 
 import (
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/whisk-run/cli/internal/release"
@@ -9,35 +11,27 @@ import (
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "whisk-sign:", err)
-		os.Exit(1)
+		log.Fatalln("whisk-sign:", err)
 	}
 }
 
 func run(args []string) error {
-	switch {
-	case len(args) == 2 && args[0] == "keygen":
-		return keygen(args[1])
-	case len(args) == 2 && args[0] == "pubkey":
-		return pubkey(args[1])
-	case len(args) == 4 && args[0] == "verify":
-		return verify(args[1], args[2], args[3])
-	case len(args) == 3 && args[0] == "sign":
-		return sign(args[1], args[2])
-	case len(args) == 4 && args[0] == "sbom":
-		return sbom(args[1], args[2], args[3])
-	case len(args) == 5 && args[0] == "provenance":
-		return provenance(args[1], args[2], args[3], args[4])
-	case len(args) == 2 && args[0] == "keygen-mldsa":
-		return keygenMLDSA(args[1])
-	case len(args) == 2 && args[0] == "pubkey-mldsa":
-		return pubkeyMLDSA(args[1])
-	case len(args) == 3 && args[0] == "sign-mldsa":
-		return signMLDSA(args[1], args[2])
-	case len(args) == 3 && args[0] == "verify-mldsa":
-		return verifyMLDSA(args[1], args[2])
+	do, err := pick(args, actions{
+		keygen:      keygen,
+		pubkey:      pubkey,
+		verify:      verify,
+		sign:        sign,
+		sbom:        sbom,
+		provenance:  provenance,
+		keygenMLDSA: keygenMLDSA,
+		pubkeyMLDSA: pubkeyMLDSA,
+		signMLDSA:   signMLDSA,
+		verifyMLDSA: verifyMLDSA,
+	})
+	if err != nil {
+		return err
 	}
-	return fmt.Errorf("usage: whisk-sign keygen <key file> | whisk-sign pubkey <key file> | whisk-sign sign <key file> <file to sign> | whisk-sign verify <public key> <file> <signature file> | whisk-sign sbom <dist dir> <version> <released> | whisk-sign provenance <key file> <dist dir> <version> <released> | whisk-sign keygen-mldsa <key file> | whisk-sign pubkey-mldsa <key file> | whisk-sign sign-mldsa <key file> <SHA256SUMS> | whisk-sign verify-mldsa <public key> <SHA256SUMS>")
+	return do()
 }
 
 func keygen(path string) error {
@@ -99,10 +93,7 @@ func verify(publicKey, file, sigFile string) error {
 	if err != nil {
 		return err
 	}
-	if !ok {
-		return fmt.Errorf("no public key given")
-	}
-	return nil
+	return verified(ok)
 }
 
 func keygenMLDSA(path string) error {
@@ -147,7 +138,7 @@ func signMLDSA(keyPath, file string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(file, append(data, line...), 0o644)
+	return os.WriteFile(file, signed(data, line), 0o644)
 }
 
 func verifyMLDSA(publicKey, file string) error {
