@@ -1,8 +1,9 @@
 package doctor
 
 import (
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/whisk-run/contract"
@@ -76,12 +77,7 @@ func Lookup(id string) (Rule, bool) {
 }
 
 func IDs() []string {
-	out := make([]string, 0, len(table))
-	for id := range table {
-		out = append(out, id)
-	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(maps.Keys(table))
 }
 
 func NewFinding(id, file string, line int, message string) Finding {
