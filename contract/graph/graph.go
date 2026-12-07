@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -51,10 +53,13 @@ func (p Problem) String() string { return p.Path + ": " + p.Message }
 type Problems []Problem
 
 func (ps Problems) Error() string {
-	parts := make([]string, len(ps))
-	for i, p := range ps {
-		parts[i] = p.String()
-	}
+	parts := slices.Collect(func(yield func(string) bool) {
+		for _, p := range ps {
+			if !yield(p.String()) {
+				return
+			}
+		}
+	})
 	return fmt.Sprintf("graph has %d problem(s): %s", len(ps), strings.Join(parts, "; "))
 }
 
@@ -128,145 +133,165 @@ func flatten(ve *jsonschema.ValidationError) Problems {
 }
 
 func rules(g Graph) Problems {
-	var ps Problems
-	add := func(path, msg string) { ps = append(ps, Problem{Path: path, Message: msg}) }
-
-	index := map[string]int{}
-	for i, s := range g.Steps {
-		if j, dup := index[s.ID]; dup {
-			add(fmt.Sprintf("/steps/%d/id", i), fmt.Sprintf("duplicate step id %s (also /steps/%d)", s.ID, j))
-			continue
+	firstAt := func(id string) int { return slices.IndexFunc(g.Steps, func(s Step) bool { return s.ID == id }) }
+	index := maps.Collect(func(yield func(string, int) bool) {
+		for i, s := range g.Steps {
+			if firstAt(s.ID) == i && !yield(s.ID, i) {
+				return
+			}
 		}
-		index[s.ID] = i
-	}
+	})
 	resolves := func(target string) bool {
 		_, ok := index[target]
 		return ok || target == End
 	}
-	for i, s := range g.Steps {
-		if s.Next != "" && !resolves(s.Next) {
-			add(fmt.Sprintf("/steps/%d/next", i), s.Next+" is not a step in this graph")
-		}
-		for _, label := range sortedLabels(s.Branches) {
-			if t := s.Branches[label]; !resolves(t) {
-				add(fmt.Sprintf("/steps/%d/branches/%s", i, label), t+" is not a step in this graph")
-			}
-		}
-		if s.IsDecision() && s.Kind != KindRun {
-			add(fmt.Sprintf("/steps/%d/kind", i), "a decision node has no kind")
-		}
-	}
-	if len(ps) > 0 {
+	dups := duplicates(g.Steps, index)
+	links := danglingLinks(g.Steps, resolves)
+	if ps := slices.Concat(dups, links); len(ps) > 0 {
 		return ps
 	}
-	for _, id := range unreachable(g) {
-		add(fmt.Sprintf("/steps/%d", index[id]), id+" is not reachable from the first step")
-	}
-	if len(ps) == 0 {
+	lost := slices.Collect(func(yield func(Problem) bool) {
+		for _, id := range unreachable(g) {
+			if !yield(Problem{Path: fmt.Sprintf("/steps/%d", index[id]), Message: id + " is not reachable from the first step"}) {
+				return
+			}
+		}
+	})
+	if len(lost) == 0 {
 		return nil
 	}
-	return ps
+	return lost
 }
 
 func (g Graph) Successors(i int) []string {
+	return filter(g.successors(i), func(id string) bool { return id != End })
+}
+
+func (g Graph) successors(i int) []string {
 	s := g.Steps[i]
-	var out []string
 	switch {
 	case s.IsDecision():
-		for _, l := range sortedLabels(s.Branches) {
-			out = append(out, s.Branches[l])
-		}
+		return each(sortedLabels(s.Branches), func(l string) string { return s.Branches[l] })
 	case s.Next != "":
-		out = append(out, s.Next)
+		return []string{s.Next}
 	case i+1 < len(g.Steps):
-		out = append(out, g.Steps[i+1].ID)
+		return []string{g.Steps[i+1].ID}
 	}
-	return filter(out, func(id string) bool { return id != End })
+	return nil
 }
 
 func unreachable(g Graph) []string {
-	index := map[string]int{}
-	for i, s := range g.Steps {
-		index[s.ID] = i
+	if len(g.Steps) == 0 {
+		return nil
 	}
-	seen := map[string]bool{}
-	var visit func(i int)
-	visit = func(i int) {
-		if seen[g.Steps[i].ID] {
-			return
+	index := maps.Collect(func(yield func(string, int) bool) {
+		for i, s := range g.Steps {
+			if !yield(s.ID, i) {
+				return
+			}
 		}
-		seen[g.Steps[i].ID] = true
-		for _, id := range g.Successors(i) {
-			visit(index[id])
+	})
+	seen := reach(g, index, nil, []string{g.Steps[0].ID})
+	return filter(stepIDs(g.Steps, func(Step) bool { return true }), func(id string) bool { return !slices.Contains(seen, id) })
+}
+
+func reach(g Graph, index map[string]int, seen, frontier []string) []string {
+	if len(frontier) == 0 {
+		return seen
+	}
+	now := slices.Concat(seen, frontier)
+	next := slices.Collect(func(yield func(string) bool) {
+		for _, id := range frontier {
+			for _, succ := range g.Successors(index[id]) {
+				if !yield(succ) {
+					return
+				}
+			}
 		}
-	}
-	if len(g.Steps) > 0 {
-		visit(0)
-	}
-	var out []string
-	for _, s := range g.Steps {
-		if !seen[s.ID] {
-			out = append(out, s.ID)
-		}
-	}
-	return out
+	})
+	return reach(g, index, now, filter(unique(next), func(id string) bool { return !slices.Contains(now, id) }))
 }
 
 func (g Graph) StepIDs() []string {
-	var out []string
-	for _, s := range g.Steps {
-		if !s.IsDecision() {
-			out = append(out, s.ID)
-		}
-	}
-	return out
+	return stepIDs(g.Steps, func(s Step) bool { return !s.IsDecision() })
 }
 
-func (g Graph) Drift(observed []string) (unexpected, neverRan []string) {
-	declared := map[string]bool{}
-	for _, id := range g.StepIDs() {
-		declared[id] = false
-	}
-	for _, name := range observed {
-		name = strings.TrimSuffix(name, "/request")
-		if _, ok := declared[name]; ok {
-			declared[name] = true
-		} else if !contains(unexpected, name) {
-			unexpected = append(unexpected, name)
+func stepIDs(steps []Step, keep func(Step) bool) []string {
+	return slices.Collect(func(yield func(string) bool) {
+		for _, s := range steps {
+			if keep(s) && !yield(s.ID) {
+				return
+			}
 		}
-	}
-	for _, id := range g.StepIDs() {
-		if !declared[id] {
-			neverRan = append(neverRan, id)
-		}
-	}
+	})
+}
+
+func (g Graph) Drift(observed []string) ([]string, []string) {
+	ids := g.StepIDs()
+	names := each(observed, func(name string) string { return strings.TrimSuffix(name, "/request") })
+	unexpected := filter(unique(names), func(name string) bool { return !slices.Contains(ids, name) })
+	neverRan := filter(ids, func(id string) bool { return !slices.Contains(names, id) })
 	return unexpected, neverRan
 }
 
 func sortedLabels(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(maps.Keys(m))
+}
+
+func each(in []string, f func(string) string) []string {
+	return slices.Collect(func(yield func(string) bool) {
+		for _, s := range in {
+			if !yield(f(s)) {
+				return
+			}
+		}
+	})
+}
+
+func unique(in []string) []string {
+	return slices.Collect(func(yield func(string) bool) {
+		for i, s := range in {
+			if slices.Index(in, s) == i && !yield(s) {
+				return
+			}
+		}
+	})
 }
 
 func filter(in []string, keep func(string) bool) []string {
-	var out []string
-	for _, s := range in {
-		if keep(s) {
-			out = append(out, s)
+	return slices.Collect(func(yield func(string) bool) {
+		for _, s := range in {
+			if keep(s) && !yield(s) {
+				return
+			}
 		}
-	}
-	return out
+	})
 }
 
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
+func duplicates(steps []Step, index map[string]int) []Problem {
+	return slices.Collect(func(yield func(Problem) bool) {
+		for i, s := range steps {
+			if j := index[s.ID]; j != i && !yield(Problem{Path: fmt.Sprintf("/steps/%d/id", i), Message: fmt.Sprintf("duplicate step id %s (also /steps/%d)", s.ID, j)}) {
+				return
+			}
 		}
-	}
-	return false
+	})
+}
+
+func danglingLinks(steps []Step, resolves func(string) bool) []Problem {
+	return slices.Collect(func(yield func(Problem) bool) {
+		for i, s := range steps {
+			if s.Next != "" && !resolves(s.Next) && !yield(Problem{Path: fmt.Sprintf("/steps/%d/next", i), Message: s.Next + " is not a step in this graph"}) {
+				return
+			}
+			for _, label := range sortedLabels(s.Branches) {
+				if t := s.Branches[label]; !resolves(t) && !yield(Problem{Path: fmt.Sprintf("/steps/%d/branches/%s", i, label), Message: t + " is not a step in this graph"}) {
+					return
+				}
+			}
+			if s.IsDecision() && s.Kind != KindRun && !yield(Problem{Path: fmt.Sprintf("/steps/%d/kind", i), Message: "a decision node has no kind"}) {
+				return
+			}
+		}
+	})
 }
