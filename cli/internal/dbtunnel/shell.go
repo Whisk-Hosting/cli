@@ -128,3 +128,16 @@ func carry(ctx context.Context, local net.Conn, o Options) error {
 	}
 	return nil
 }
+
+func clientConfig(base *tls.Config, name string) *tls.Config {
+	cfg := ownConfig(base)
+	cfg.ServerName = name
+	return cfg
+}
+
+func ownConfig(base *tls.Config) *tls.Config {
+	if base == nil {
+		return &tls.Config{MinVersion: tls.VersionTLS12}
+	}
+	return base.Clone()
+}

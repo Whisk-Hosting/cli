@@ -104,14 +104,20 @@ func HelperPlan(key string, current, want []string) [][]string {
 	if slices.Equal(current, want) {
 		return nil
 	}
-	var out [][]string
-	if len(current) > 0 {
-		out = append(out, []string{"--unset-all", key})
+	return slices.Concat(unsetAll(key, current), slices.Collect(func(yield func([]string) bool) {
+		for _, v := range want {
+			if !yield([]string{"--add", key, v}) {
+				return
+			}
+		}
+	}))
+}
+
+func unsetAll(key string, current []string) [][]string {
+	if len(current) == 0 {
+		return nil
 	}
-	for _, v := range want {
-		out = append(out, []string{"--add", key, v})
-	}
-	return out
+	return [][]string{{"--unset-all", key}}
 }
 
 func ConfigValues(stdout string) []string {
@@ -244,15 +250,14 @@ func Behind(summary string) bool {
 }
 
 func ParseStatus(stdout string) []string {
-	var paths []string
-	for _, line := range strings.Split(stdout, "\n") {
-		line = strings.TrimRight(line, "\r")
-		if len(line) < 4 {
-			continue
+	return slices.Collect(func(yield func(string) bool) {
+		for _, raw := range strings.Split(stdout, "\n") {
+			line := strings.TrimRight(raw, "\r")
+			if len(line) >= 4 && !yield(strings.TrimSpace(line[3:])) {
+				return
+			}
 		}
-		paths = append(paths, strings.TrimSpace(line[3:]))
-	}
-	return paths
+	})
 }
 
 func Failure(stderr string, outcome PushOutcome) (kind string) {
@@ -280,13 +285,13 @@ func Failure(stderr string, outcome PushOutcome) (kind string) {
 }
 
 func LastLines(text string, n int) []string {
-	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	kept := lines[:0]
-	for _, l := range lines {
-		if strings.TrimSpace(l) != "" {
-			kept = append(kept, strings.TrimRight(l, "\r"))
+	kept := slices.Collect(func(yield func(string) bool) {
+		for _, l := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+			if strings.TrimSpace(l) != "" && !yield(strings.TrimRight(l, "\r")) {
+				return
+			}
 		}
-	}
+	})
 	return kept[max(0, len(kept)-n):]
 }
 
@@ -297,17 +302,18 @@ func TraceEnv(path string) []string {
 var reRequestID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 func RequestID(trace string) string {
-	id := ""
-	for _, line := range strings.Split(trace, "\n") {
-		_, header, ok := strings.Cut(line, "<= Recv header:")
-		if !ok {
-			continue
+	ids := slices.Collect(func(yield func(string) bool) {
+		for _, line := range strings.Split(trace, "\n") {
+			_, header, received := strings.Cut(line, "<= Recv header:")
+			name, raw, named := strings.Cut(header, ":")
+			value := strings.TrimSpace(raw)
+			if received && named && strings.EqualFold(strings.TrimSpace(name), "X-Whisk-Request-Id") && reRequestID.MatchString(value) && !yield(value) {
+				return
+			}
 		}
-		name, value, ok := strings.Cut(header, ":")
-		value = strings.TrimSpace(value)
-		if ok && strings.EqualFold(strings.TrimSpace(name), "X-Whisk-Request-Id") && reRequestID.MatchString(value) {
-			id = value
-		}
+	})
+	if len(ids) == 0 {
+		return ""
 	}
-	return id
+	return ids[len(ids)-1]
 }

@@ -86,17 +86,6 @@ func proxyAccepted(answer []byte) error {
 	return nil
 }
 
-func clientConfig(base *tls.Config, name string) *tls.Config {
-	if base == nil {
-		return &tls.Config{MinVersion: tls.VersionTLS12, ServerName: name}
-	}
-	return &tls.Config{MinVersion: base.MinVersion, MaxVersion: base.MaxVersion, RootCAs: base.RootCAs,
-		Certificates: base.Certificates, NextProtos: base.NextProtos, CipherSuites: base.CipherSuites,
-		CurvePreferences: base.CurvePreferences, InsecureSkipVerify: base.InsecureSkipVerify,
-		VerifyPeerCertificate: base.VerifyPeerCertificate, VerifyConnection: base.VerifyConnection,
-		ServerName: name}
-}
-
 func acceptEnded(ctxErr, err error) error {
 	if ctxErr != nil {
 		return nil
