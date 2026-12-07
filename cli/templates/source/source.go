@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -37,46 +38,51 @@ type rule struct {
 }
 
 func parseIgnore(text string) []rule {
-	var rules []rule
-	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
+	return slices.Collect(func(yield func(rule) bool) {
+		for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+			if r, ok := parseRule(strings.TrimSpace(line)); ok && !yield(r) {
+				return
+			}
 		}
-		r := rule{}
-		if strings.HasPrefix(line, "!") {
-			r.negate, line = true, line[1:]
-		}
-		if strings.HasSuffix(line, "/") {
-			r.dirOnly, line = true, strings.TrimSuffix(line, "/")
-		}
-		r.anchored = strings.Contains(line, "/")
-		r.pattern = strings.TrimPrefix(line, "/")
-		rules = append(rules, r)
+	})
+}
+
+func parseRule(line string) (rule, bool) {
+	if line == "" || strings.HasPrefix(line, "#") {
+		return rule{}, false
 	}
-	return rules
+	unnegated := strings.TrimPrefix(line, "!")
+	pattern := strings.TrimSuffix(unnegated, "/")
+	return rule{
+		pattern:  strings.TrimPrefix(pattern, "/"),
+		negate:   strings.HasPrefix(line, "!"),
+		dirOnly:  strings.HasSuffix(unnegated, "/"),
+		anchored: strings.Contains(pattern, "/"),
+	}, true
 }
 
 func ignored(rules []rule, rel string, dir bool) bool {
-	out := false
-	for _, r := range rules {
+	for _, r := range slices.Backward(rules) {
 		if r.matches(rel, dir) {
-			out = !r.negate
+			return !r.negate
 		}
 	}
-	return out
+	return false
 }
 
 func (r rule) matches(rel string, dir bool) bool {
 	if r.dirOnly && !dir {
 		return false
 	}
-	subject := rel
-	if !r.anchored {
-		subject = path.Base(rel)
-	}
-	ok, err := path.Match(r.pattern, subject)
+	ok, err := path.Match(r.pattern, r.subject(rel))
 	return err == nil && ok
+}
+
+func (r rule) subject(rel string) string {
+	if r.anchored {
+		return rel
+	}
+	return path.Base(rel)
 }
 
 func isText(content []byte) bool {

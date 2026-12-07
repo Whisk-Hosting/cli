@@ -217,10 +217,14 @@ func cut(s string, n int) (string, bool) {
 	if len(s) <= n {
 		return s, false
 	}
-	for n > 0 && n < len(s) && s[n]&0xC0 == 0x80 {
-		n--
+	return s[:runeStart(s, n)], true
+}
+
+func runeStart(s string, n int) int {
+	if n > 0 && n < len(s) && s[n]&0xC0 == 0x80 {
+		return runeStart(s, n-1)
 	}
-	return s[:n], true
+	return n
 }
 
 func orEmpty(s []string) []string {

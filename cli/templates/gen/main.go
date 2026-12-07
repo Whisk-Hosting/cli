@@ -19,16 +19,18 @@ type entry struct {
 }
 
 func parts(entries []entry, budget int) [][]entry {
-	var out [][]entry
-	size := 0
-	for _, e := range entries {
-		if len(out) == 0 || (size+len(e.line) > budget && size > 0) {
-			out, size = append(out, nil), 0
-		}
-		out[len(out)-1] = append(out[len(out)-1], e)
-		size += len(e.line)
+	if len(entries) == 0 {
+		return nil
 	}
-	return out
+	n := partLen(entries, budget, 0, 0)
+	return append([][]entry{entries[:n]}, parts(entries[n:], budget)...)
+}
+
+func partLen(entries []entry, budget, i, size int) int {
+	if i == len(entries) || (size > 0 && size+len(entries[i].line) > budget) {
+		return i
+	}
+	return partLen(entries, budget, i+1, size+len(entries[i].line))
 }
 
 func render(name string, part []entry) ([]byte, error) {

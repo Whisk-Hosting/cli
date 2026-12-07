@@ -30,10 +30,14 @@ var compiled = func() []*regexp.Regexp {
 }()
 
 func Text(v string) string {
-	for i, re := range compiled {
-		v = re.ReplaceAllLiteralString(v, Mask(Shapes[i].Name))
+	return maskFrom(v, 0)
+}
+
+func maskFrom(v string, i int) string {
+	if i >= len(compiled) {
+		return v
 	}
-	return v
+	return maskFrom(compiled[i].ReplaceAllLiteralString(v, Mask(Shapes[i].Name)), i+1)
 }
 
 func Is(name, v string) bool {
