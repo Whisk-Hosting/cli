@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,44 +30,39 @@ type Config struct {
 	Dashboard string `json:"dashboard,omitempty"`
 }
 
-func Dir(getenv func(string) string) string {
-	if x := getenv("XDG_CONFIG_HOME"); x != "" {
-		return filepath.Join(x, "whisk")
+func configDir(xdg, userConfig string, userConfigErr error, home string) string {
+	switch {
+	case xdg != "":
+		return filepath.Join(xdg, "whisk")
+	case userConfigErr == nil && userConfig != "":
+		return filepath.Join(userConfig, "whisk")
 	}
-	if d, err := os.UserConfigDir(); err == nil && d != "" {
-		return filepath.Join(d, "whisk")
-	}
-	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".config", "whisk")
 }
 
-func Load(dir string) (Config, error) {
-	cfg := Config{API: DefaultAPI, Profile: "default"}
-	src, err := os.ReadFile(filepath.Join(dir, "config.json"))
-	if errors.Is(err, os.ErrNotExist) {
-		return cfg, nil
+func parseConfig(path string, src []byte, readErr error) (Config, error) {
+	defaults := Config{API: DefaultAPI, Profile: "default"}
+	if errors.Is(readErr, os.ErrNotExist) {
+		return defaults, nil
 	}
-	if err != nil {
-		return cfg, err
+	if readErr != nil {
+		return defaults, readErr
 	}
-	if err := json.Unmarshal(src, &cfg); err != nil {
-		return cfg, fmt.Errorf("%s: %v", filepath.Join(dir, "config.json"), err)
+	var parsed Config
+	if err := json.Unmarshal(src, &parsed); err != nil {
+		return parsed, fmt.Errorf("%s: %v", path, err)
 	}
-	if cfg.API == "" {
-		cfg.API = DefaultAPI
-	}
-	if cfg.Profile == "" {
-		cfg.Profile = "default"
-	}
-	return cfg, nil
+	return Config{
+		API:       cmp.Or(parsed.API, DefaultAPI),
+		Profile:   cmp.Or(parsed.Profile, "default"),
+		Telemetry: parsed.Telemetry,
+		Dashboard: parsed.Dashboard,
+	}, nil
 }
 
-func Save(dir string, cfg Config) error {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
+func encodeConfig(cfg Config) []byte {
 	out, _ := json.MarshalIndent(cfg, "", "  ")
-	return safefile.WriteFile(filepath.Join(dir, "config.json"), append(out, '\n'), 0o600)
+	return slices.Concat(out, []byte{'\n'})
 }
 
 type Credential struct {
