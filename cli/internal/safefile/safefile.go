@@ -4,65 +4,66 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-func Inside(root, rel string) (string, error) {
+type step struct {
+	path string
+	mode fs.FileMode
+	err  error
+}
+
+func cleanRel(root, rel string) (string, error) {
 	clean := filepath.Clean(filepath.FromSlash(rel))
 	if clean == "." || filepath.IsAbs(clean) || filepath.VolumeName(clean) != "" || strings.HasPrefix(clean, string(filepath.Separator)) ||
 		clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("refusing to write %s: the path is outside %s", rel, root)
 	}
-	walked := root
-	for _, part := range strings.Split(clean, string(filepath.Separator)) {
-		walked = filepath.Join(walked, part)
-		info, err := os.Lstat(walked)
-		if errors.Is(err, fs.ErrNotExist) {
-			break
+	return clean, nil
+}
+
+func mapped[T, U any](xs []T, f func(int, T) U) []U {
+	return slices.Collect(func(yield func(U) bool) {
+		for i, x := range xs {
+			if !yield(f(i, x)) {
+				return
+			}
 		}
-		if err != nil {
-			return "", err
-		}
-		if info.Mode()&fs.ModeSymlink != 0 {
-			return "", fmt.Errorf("refusing to write %s: %s is a symbolic link", rel, walked)
-		}
+	})
+}
+
+func walk(root, clean string) []string {
+	parts := strings.Split(clean, string(filepath.Separator))
+	return mapped(parts, func(i int, _ string) string {
+		return filepath.Join(root, filepath.Join(parts[:i+1]...))
+	})
+}
+
+func existing(steps []step) []step {
+	gone := slices.IndexFunc(steps, func(s step) bool { return errors.Is(s.err, fs.ErrNotExist) })
+	if gone < 0 {
+		return steps
+	}
+	return steps[:gone]
+}
+
+func judge(root, rel, clean string, steps []step) (string, error) {
+	seen := existing(steps)
+	if failed := slices.IndexFunc(seen, func(s step) bool { return s.err != nil }); failed >= 0 {
+		return "", seen[failed].err
+	}
+	if link := slices.IndexFunc(seen, func(s step) bool { return s.mode&fs.ModeSymlink != 0 }); link >= 0 {
+		return "", fmt.Errorf("refusing to write %s: %s is a symbolic link", rel, seen[link].path)
 	}
 	return filepath.Join(root, clean), nil
 }
 
-func Write(root, rel string, data []byte, perm fs.FileMode) error {
-	target, err := Inside(root, rel)
-	if err != nil {
-		return err
+func firstErr(errs ...error) error {
+	at := slices.IndexFunc(errs, func(err error) bool { return err != nil })
+	if at < 0 {
+		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-	return WriteFile(target, data, perm)
-}
-
-func WriteFile(path string, data []byte, perm fs.FileMode) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tmp-*")
-	if err != nil {
-		return err
-	}
-	name := tmp.Name()
-	defer os.Remove(name)
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(name, perm); err != nil {
-		return err
-	}
-	return os.Rename(name, path)
+	return errs[at]
 }

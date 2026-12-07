@@ -2,10 +2,11 @@ package scaffold
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,16 +26,18 @@ const MaxSlug = 40
 func validSlug(s string) bool { return len(s) >= 3 && len(s) <= MaxSlug && reSlug.MatchString(s) }
 
 func Slug(name string) (string, error) {
-	s := strings.ToLower(strings.TrimSpace(name))
-	s = reNotSlug.ReplaceAllString(s, "-")
-	s = strings.Trim(s, "-")
-	if len(s) > MaxSlug {
-		s = strings.Trim(s[:MaxSlug], "-")
-	}
+	s := shorten(strings.Trim(reNotSlug.ReplaceAllString(strings.ToLower(strings.TrimSpace(name)), "-"), "-"))
 	if !validSlug(s) {
 		return "", fmt.Errorf("%q does not make a valid app slug (3 to 40 of a-z, 0-9 and single hyphens)", name)
 	}
 	return s, nil
+}
+
+func shorten(s string) string {
+	if len(s) > MaxSlug {
+		return strings.Trim(s[:MaxSlug], "-")
+	}
+	return s
 }
 
 func CheckSlug(s string) error {
@@ -155,73 +158,48 @@ func Manifest(slug string, s stack.Stack, h hostfiles.Found) string {
 }
 
 func comment(text, indent string) []string {
-	var out []string
-	line := "#"
-	for _, word := range strings.Fields(hostfiles.Clean(text)) {
-		if len(line)+1+len(word) > 100 && line != "#" {
-			out = append(out, line)
-			line = "# " + indent[1:]
-		}
-		line += " " + word
+	return wrap(strings.Fields(hostfiles.Clean(text)), "#", "# "+indent[1:])
+}
+
+func wrap(words []string, line, next string) []string {
+	if len(words) == 0 {
+		return []string{line}
 	}
-	return append(out, line)
+	if len(line)+1+len(words[0]) > 100 && line != "#" {
+		return append([]string{line}, wrap(words[1:], next+" "+words[0], next)...)
+	}
+	return wrap(words[1:], line+" "+words[0], next)
 }
 
 func sortedKeys(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(maps.Keys(m))
 }
 
 var GitignoreLines = []string{".whisk/dev/", ".env", ".env.*", "!.env.example"}
 
 func MergeGitignore(existing string) (string, []string) {
-	have := map[string]bool{}
-	for _, l := range strings.Split(existing, "\n") {
-		have[strings.TrimSpace(l)] = true
-	}
-	var added []string
-	for _, l := range GitignoreLines {
-		if !have[l] {
-			added = append(added, l)
-		}
-	}
+	have := strings.Split(existing, "\n")
+	added := kept(GitignoreLines, func(l string) bool {
+		return !slices.ContainsFunc(have, func(h string) bool { return strings.TrimSpace(h) == l })
+	})
 	if len(added) == 0 {
 		return existing, nil
 	}
-	out := existing
-	if out != "" && !strings.HasSuffix(out, "\n") {
-		out += "\n"
-	}
-	if out != "" {
-		out += "\n# whisk\n"
-	}
-	return out + strings.Join(added, "\n") + "\n", added
+	return gitignoreHead(existing) + strings.Join(added, "\n") + "\n", added
 }
 
-func IsEmptyDir(dir string) (bool, error) {
-	others, err := CodeFiles(dir)
-	return len(others) == 0, err
+func gitignoreHead(existing string) string {
+	switch {
+	case existing == "":
+		return ""
+	case strings.HasSuffix(existing, "\n"):
+		return existing + "\n# whisk\n"
+	}
+	return existing + "\n\n# whisk\n"
 }
 
-func CodeFiles(dir string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	var out []string
-	for _, e := range entries {
-		if !Ignorable(e.Name()) {
-			out = append(out, e.Name())
-		}
-	}
-	return out, nil
+func codeNames(names []string) []string {
+	return kept(names, func(n string) bool { return !Ignorable(n) })
 }
 
 var agentFiles = map[string]bool{"CLAUDE.md": true, "AGENTS.md": true, "GEMINI.md": true, "CLAUDE.local.md": true}
@@ -251,4 +229,24 @@ func ListFiles(dir string) []string {
 		return nil
 	})
 	return out
+}
+
+func kept[T any](xs []T, keep func(T) bool) []T {
+	return slices.Collect(func(yield func(T) bool) {
+		for _, x := range xs {
+			if keep(x) && !yield(x) {
+				return
+			}
+		}
+	})
+}
+
+func names(entries []os.DirEntry) []string {
+	return slices.Collect(func(yield func(string) bool) {
+		for _, e := range entries {
+			if !yield(e.Name()) {
+				return
+			}
+		}
+	})
 }

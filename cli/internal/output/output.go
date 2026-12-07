@@ -5,8 +5,8 @@ import (
 	stderrors "errors"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 
@@ -43,17 +43,23 @@ func New(code, message, fix string, details map[string]any) *Error {
 }
 
 func (e *Error) Body() map[string]any {
-	details := e.Details
-	if details == nil {
-		details = map[string]any{}
-	}
-	docs := e.Docs
-	if _, known := errors.Lookup(e.Code); docs == "" && known {
-		docs = errors.DocsBase + e.Code
-	}
 	return map[string]any{"error": map[string]any{
-		"code": e.Code, "message": e.Message, "fix": e.Fix, "docs": docs, "details": details,
+		"code": e.Code, "message": e.Message, "fix": e.Fix, "docs": e.docs(), "details": e.details(),
 	}}
+}
+
+func (e *Error) details() map[string]any {
+	if e.Details == nil {
+		return map[string]any{}
+	}
+	return e.Details
+}
+
+func (e *Error) docs() string {
+	if _, known := errors.Lookup(e.Code); e.Docs == "" && known {
+		return errors.DocsBase + e.Code
+	}
+	return e.Docs
 }
 
 var exitByCode = map[string]int{
@@ -311,12 +317,7 @@ func (p Printer) Bad(s string) string  { return p.paint("31", s) }
 func (p Printer) Good(s string) string { return p.paint("32", s) }
 
 func SortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 func Seconds(ms int64) string {

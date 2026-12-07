@@ -287,27 +287,41 @@ func names(list []string, env map[string]string) []string {
 }
 
 func parseProcfile(src []byte) (Found, error) {
-	f := Found{Env: map[string]string{}}
-	for _, line := range strings.Split(string(src), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
+	procs := slices.Collect(func(yield func(Worker) bool) {
+		for _, raw := range strings.Split(string(src), "\n") {
+			line := strings.TrimSpace(raw)
+			name, cmd, ok := strings.Cut(line, ":")
+			if ok && !strings.HasPrefix(line, "#") && !yield(Worker{Name: strings.TrimSpace(name), Command: strings.TrimSpace(cmd)}) {
+				return
+			}
 		}
-		name, cmd, ok := strings.Cut(line, ":")
-		if !ok {
-			continue
+	})
+	return Found{
+		Env:     map[string]string{},
+		Web:     lastCommand(procs, "web"),
+		Migrate: lastCommand(procs, "release"),
+		Workers: slices.Collect(func(yield func(Worker) bool) {
+			for _, w := range procs {
+				if w.Name != "web" && w.Name != "release" && !yield(w) {
+					return
+				}
+			}
+		}),
+	}, nil
+}
+
+func lastCommand(procs []Worker, name string) string {
+	named := slices.Collect(func(yield func(string) bool) {
+		for _, w := range procs {
+			if w.Name == name && !yield(w.Command) {
+				return
+			}
 		}
-		name, cmd = strings.TrimSpace(name), strings.TrimSpace(cmd)
-		switch name {
-		case "web":
-			f.Web = cmd
-		case "release":
-			f.Migrate = cmd
-		default:
-			f.Workers = append(f.Workers, Worker{Name: name, Command: cmd})
-		}
+	})
+	if len(named) == 0 {
+		return ""
 	}
-	return f, nil
+	return named[len(named)-1]
 }
 
 func parseAppJSON(src []byte) (Found, error) {
