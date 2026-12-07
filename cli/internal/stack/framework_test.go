@@ -28,7 +28,7 @@ func TestPyFramework(t *testing.T) {
 		{"a pyproject that does not parse leaves requirements.txt", "[project\n", "django\n", "django"},
 	}
 	for _, c := range cases {
-		if got, _ := pyFramework(nil, []byte(c.pyproject), []byte(c.requirements)); got != c.want {
+		if got, _ := pyFramework(nil, pyprojectOf([]byte(c.pyproject)), []byte(c.requirements)); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
@@ -45,7 +45,7 @@ func TestGoFramework(t *testing.T) {
 		{"not a go.mod", "{", "net/http"},
 	}
 	for _, c := range cases {
-		if got := goFramework([]byte(c.gomod)); got != c.want {
+		if got := goFramework(goRequires([]byte(c.gomod))); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}

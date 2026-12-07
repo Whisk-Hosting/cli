@@ -2,11 +2,11 @@ package stack
 
 import (
 	"encoding/json"
+	"maps"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
 )
@@ -29,38 +29,76 @@ type Stack struct {
 	Migrate       string
 }
 
-func Detect(files []string, read func(string) []byte) Stack {
-	set := map[string]bool{}
-	for _, f := range files {
-		set[f] = true
-	}
-	var s Stack
-	if set["package.json"] {
-		s.Langs = append(s.Langs, JS)
-		s.Manager, s.Lockfile = firstOf(set, [][2]string{{"pnpm", "pnpm-lock.yaml"}, {"bun", "bun.lock"}, {"bun", "bun.lockb"}, {"yarn", "yarn.lock"}, {"npm", "package-lock.json"}}, "npm")
-		s.Framework, s.Migrate = jsFramework(read("package.json"))
-	}
-	if set["pyproject.toml"] || set["requirements.txt"] {
-		s.Langs = append(s.Langs, PY)
-		s.Manager, s.Lockfile = firstOf(set, [][2]string{{"uv", "uv.lock"}, {"poetry", "poetry.lock"}, {"pdm", "pdm.lock"}, {"pip", "requirements.txt"}}, "uv")
-		if !set["pyproject.toml"] {
-			s.Manager = "pip"
+type sources struct {
+	packageJSON  []byte
+	pyproject    pyproject
+	requirements []byte
+	requires     []*modfile.Require
+	gomodErr     error
+}
+
+func detect(files []string, src sources) Stack {
+	set := setOf(files)
+	s := withGo(withPy(withJS(Stack{}, set, src), set, src), set, src)
+	return Stack{Langs: s.Langs, Primary: primaryOf(s.Langs), Manager: s.Manager, Lockfile: s.Lockfile,
+		HasDockerfile: set["Dockerfile"], Framework: s.Framework, Migrate: s.Migrate}
+}
+
+func setOf(files []string) map[string]bool {
+	return maps.Collect(func(yield func(string, bool) bool) {
+		for _, f := range files {
+			if !yield(f, true) {
+				return
+			}
 		}
-		s.Framework, s.Migrate = pyFramework(set, read("pyproject.toml"), read("requirements.txt"))
+	})
+}
+
+func primaryOf(langs []Lang) Lang {
+	if len(langs) == 0 {
+		return ""
 	}
-	if set["go.mod"] {
-		s.Langs = append(s.Langs, GO)
-		s.Manager = "gomod"
-		if set["go.sum"] {
-			s.Lockfile = "go.sum"
-		}
-		s.Framework = goFramework(read("go.mod"))
+	return langs[0]
+}
+
+func withJS(s Stack, set map[string]bool, src sources) Stack {
+	if !set["package.json"] {
+		return s
 	}
-	s.HasDockerfile = set["Dockerfile"]
-	if len(s.Langs) > 0 {
-		s.Primary = s.Langs[0]
+	manager, lockfile := firstOf(set, [][2]string{{"pnpm", "pnpm-lock.yaml"}, {"bun", "bun.lock"}, {"bun", "bun.lockb"}, {"yarn", "yarn.lock"}, {"npm", "package-lock.json"}}, "npm")
+	framework, migrate := jsFramework(src.packageJSON)
+	return Stack{Langs: slices.Concat(s.Langs, []Lang{JS}), Manager: manager, Lockfile: lockfile, Framework: framework, Migrate: migrate}
+}
+
+func withPy(s Stack, set map[string]bool, src sources) Stack {
+	if !set["pyproject.toml"] && !set["requirements.txt"] {
+		return s
 	}
-	return s
+	manager, lockfile := firstOf(set, [][2]string{{"uv", "uv.lock"}, {"poetry", "poetry.lock"}, {"pdm", "pdm.lock"}, {"pip", "requirements.txt"}}, "uv")
+	framework, migrate := pyFramework(set, src.pyproject, src.requirements)
+	return Stack{Langs: slices.Concat(s.Langs, []Lang{PY}), Manager: pyManager(set, manager), Lockfile: lockfile, Framework: framework, Migrate: migrate}
+}
+
+func pyManager(set map[string]bool, manager string) string {
+	if !set["pyproject.toml"] {
+		return "pip"
+	}
+	return manager
+}
+
+func withGo(s Stack, set map[string]bool, src sources) Stack {
+	if !set["go.mod"] {
+		return s
+	}
+	return Stack{Langs: slices.Concat(s.Langs, []Lang{GO}), Manager: "gomod", Lockfile: goLockfile(set, s.Lockfile),
+		Framework: goFramework(src.requires, src.gomodErr), Migrate: s.Migrate}
+}
+
+func goLockfile(set map[string]bool, previous string) string {
+	if set["go.sum"] {
+		return "go.sum"
+	}
+	return previous
 }
 
 func firstOf(set map[string]bool, pairs [][2]string, fallback string) (manager, lockfile string) {
@@ -84,118 +122,141 @@ func jsFramework(pkg []byte) (framework, migrate string) {
 		_, b := p.DevDependencies[name]
 		return a || b
 	}
+	return jsFrameworkName(has), jsMigrate(has, p.Scripts["migrate"] != "")
+}
+
+func jsFrameworkName(has func(string) bool) string {
 	switch {
 	case has("next"):
-		framework = "next"
+		return "next"
 	case has("hono"):
-		framework = "hono"
+		return "hono"
 	case has("fastify"):
-		framework = "fastify"
+		return "fastify"
 	case has("express"):
-		framework = "express"
+		return "express"
 	}
-	switch {
-	case p.Scripts["migrate"] != "":
-		migrate = "npm run migrate"
-	case has("prisma") || has("@prisma/client"):
-		migrate = "npx prisma migrate deploy"
-	case has("drizzle-kit"):
-		migrate = "npx drizzle-kit migrate"
-	}
-	return framework, migrate
+	return ""
 }
 
-func pyFramework(set map[string]bool, pyproject, requirements []byte) (framework, migrate string) {
-	deps := pyDependencies(pyproject, requirements)
+func jsMigrate(has func(string) bool, script bool) string {
+	switch {
+	case script:
+		return "npm run migrate"
+	case has("prisma") || has("@prisma/client"):
+		return "npx prisma migrate deploy"
+	case has("drizzle-kit"):
+		return "npx drizzle-kit migrate"
+	}
+	return ""
+}
+
+func pyFramework(set map[string]bool, doc pyproject, requirements []byte) (framework, migrate string) {
+	deps := pyDependencies(doc, requirements)
+	return pyFrameworkName(deps), pyMigrate(set)
+}
+
+func pyFrameworkName(deps map[string]bool) string {
 	switch {
 	case deps["fastapi"]:
-		framework = "fastapi"
+		return "fastapi"
 	case deps["django"]:
-		framework = "django"
+		return "django"
 	case deps["flask"]:
-		framework = "flask"
+		return "flask"
 	}
-	switch {
-	case set["alembic.ini"]:
-		migrate = "alembic upgrade head"
-	case set["manage.py"]:
-		migrate = "python manage.py migrate"
-	}
-	return framework, migrate
+	return ""
 }
 
-func pyDependencies(pyproject, requirements []byte) map[string]bool {
-	out := map[string]bool{}
-	add := func(spec string) {
-		if name := pyName(spec); name != "" {
-			out[name] = true
-		}
+func pyMigrate(set map[string]bool) string {
+	switch {
+	case set["alembic.ini"]:
+		return "alembic upgrade head"
+	case set["manage.py"]:
+		return "python manage.py migrate"
 	}
-	var doc struct {
-		Project struct {
-			Dependencies         []string            `toml:"dependencies"`
-			OptionalDependencies map[string][]string `toml:"optional-dependencies"`
-		} `toml:"project"`
-		DependencyGroups map[string][]any `toml:"dependency-groups"`
-		Tool             struct {
-			Poetry struct {
-				Dependencies map[string]any `toml:"dependencies"`
-			} `toml:"poetry"`
-		} `toml:"tool"`
-	}
-	if toml.Unmarshal(pyproject, &doc) == nil {
-		for _, d := range doc.Project.Dependencies {
-			add(d)
-		}
-		for _, group := range doc.Project.OptionalDependencies {
-			for _, d := range group {
-				add(d)
+	return ""
+}
+
+func pyDependencies(doc pyproject, requirements []byte) map[string]bool {
+	specs := slices.Concat(pyprojectSpecs(doc), requirementSpecs(requirements))
+	return maps.Collect(func(yield func(string, bool) bool) {
+		for _, spec := range specs {
+			if name := pyName(spec); name != "" && !yield(name, true) {
+				return
 			}
 		}
-		for _, group := range doc.DependencyGroups {
-			for _, d := range group {
-				if spec, ok := d.(string); ok {
-					add(spec)
+	})
+}
+
+func pyprojectSpecs(doc pyproject) []string {
+	optional := slices.Concat(slices.Collect(func(yield func([]string) bool) {
+		for _, name := range slices.Sorted(maps.Keys(doc.Project.OptionalDependencies)) {
+			if !yield(doc.Project.OptionalDependencies[name]) {
+				return
+			}
+		}
+	})...)
+	grouped := slices.Collect(func(yield func(string) bool) {
+		for _, name := range slices.Sorted(maps.Keys(doc.DependencyGroups)) {
+			for _, d := range doc.DependencyGroups[name] {
+				if spec, ok := d.(string); ok && !yield(spec) {
+					return
 				}
 			}
 		}
-		for name := range doc.Tool.Poetry.Dependencies {
-			add(name)
+	})
+	return slices.Concat(doc.Project.Dependencies, optional, grouped, slices.Sorted(maps.Keys(doc.Tool.Poetry.Dependencies)))
+}
+
+func requirementSpecs(requirements []byte) []string {
+	return slices.Collect(func(yield func(string) bool) {
+		for _, line := range strings.Split(string(requirements), "\n") {
+			if spec := requirementSpec(line); spec != "" && !yield(spec) {
+				return
+			}
 		}
+	})
+}
+
+func requirementSpec(line string) string {
+	uncommented, _, _ := strings.Cut(line, "#")
+	spec := strings.TrimSpace(uncommented)
+	if strings.HasPrefix(spec, "-") {
+		return ""
 	}
-	for _, line := range strings.Split(string(requirements), "\n") {
-		line, _, _ = strings.Cut(line, "#")
-		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "-") {
-			add(line)
-		}
-	}
-	return out
+	return spec
 }
 
 func pyName(spec string) string {
-	spec = strings.TrimSpace(spec)
-	end := strings.IndexFunc(spec, func(r rune) bool {
+	trimmed := strings.TrimSpace(spec)
+	end := strings.IndexFunc(trimmed, func(r rune) bool {
 		return !(r == '-' || r == '_' || r == '.' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z')
 	})
-	if end >= 0 {
-		spec = spec[:end]
-	}
-	name := strings.Join(strings.FieldsFunc(strings.ToLower(spec), func(r rune) bool { return r == '-' || r == '_' || r == '.' }), "-")
-	return name
+	return strings.Join(strings.FieldsFunc(strings.ToLower(nameEnd(trimmed, end)), func(r rune) bool { return r == '-' || r == '_' || r == '.' }), "-")
 }
 
-func goFramework(gomod []byte) string {
-	f, err := modfile.ParseLax("go.mod", gomod, nil)
+func nameEnd(spec string, end int) string {
+	if end < 0 {
+		return spec
+	}
+	return spec[:end]
+}
+
+func goFramework(requires []*modfile.Require, err error) string {
 	if err != nil {
 		return "net/http"
 	}
-	direct := map[string]bool{}
-	for _, r := range f.Require {
-		if !r.Indirect {
-			prefix, _, _ := module.SplitPathVersion(r.Mod.Path)
-			direct[prefix] = true
+	direct := maps.Collect(func(yield func(string, bool) bool) {
+		for _, r := range requires {
+			if !r.Indirect {
+				prefix, _, _ := module.SplitPathVersion(r.Mod.Path)
+				if !yield(prefix, true) {
+					return
+				}
+			}
 		}
-	}
+	})
 	for _, known := range []struct{ path, name string }{
 		{"github.com/go-chi/chi", "chi"},
 		{"github.com/gin-gonic/gin", "gin"},
@@ -247,10 +308,11 @@ func IsVendored(p string) bool {
 }
 
 func Names(langs []Lang) string {
-	out := make([]string, 0, len(langs))
-	for _, l := range langs {
-		out = append(out, string(l))
-	}
-	sort.Strings(out)
-	return strings.Join(out, ", ")
+	return strings.Join(slices.Sorted(func(yield func(string) bool) {
+		for _, l := range langs {
+			if !yield(string(l)) {
+				return
+			}
+		}
+	}), ", ")
 }
