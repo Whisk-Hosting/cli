@@ -5,6 +5,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -261,32 +262,39 @@ func (p Printer) Fail(err error) int {
 }
 
 func (p Printer) Table(w io.Writer, header []string, rows [][]string) {
-	widths := make([]int, len(header))
-	for i, h := range header {
-		widths[i] = len(h)
-	}
+	widths := columnWidths(header, rows)
+	fmt.Fprintln(w, p.paint("1", tableLine(widths, header)))
 	for _, r := range rows {
-		for i, c := range r {
-			if i < len(widths) && len(c) > widths[i] {
-				widths[i] = len(c)
+		fmt.Fprintln(w, tableLine(widths, r))
+	}
+}
+
+func columnWidths(header []string, rows [][]string) []int {
+	return slices.Collect(func(yield func(int) bool) {
+		for i := range header {
+			widest := slices.Max(slices.Collect(func(cell func(int) bool) {
+				for _, r := range slices.Concat([][]string{header}, rows) {
+					if i < len(r) && !cell(len(r[i])) {
+						return
+					}
+				}
+			}))
+			if !yield(widest) {
+				return
 			}
 		}
-	}
-	line := func(cells []string) string {
-		parts := make([]string, len(cells))
+	})
+}
+
+func tableLine(widths []int, cells []string) string {
+	parts := slices.Collect(func(yield func(string) bool) {
 		for i, c := range cells {
-			if i == len(cells)-1 {
-				parts[i] = c
-			} else {
-				parts[i] = c + strings.Repeat(" ", widths[i]-len(c))
+			if i < len(cells)-1 && !yield(c+strings.Repeat(" ", widths[i]-len(c))) {
+				return
 			}
 		}
-		return strings.TrimRight(strings.Join(parts, "  "), " ")
-	}
-	fmt.Fprintln(w, p.paint("1", line(header)))
-	for _, r := range rows {
-		fmt.Fprintln(w, line(r))
-	}
+	})
+	return strings.TrimRight(strings.Join(slices.Concat(parts, cells[max(0, len(cells)-1):]), "  "), " ")
 }
 
 func (p Printer) paint(code, s string) string {
