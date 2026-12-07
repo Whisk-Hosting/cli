@@ -1,3 +1,4 @@
+//purity:shell
 package main
 
 import (
@@ -12,7 +13,7 @@ import (
 func main() {
 	whisk.TrustSystemStoreToo()
 	dir, _ := os.Getwd()
-	env := whisk.Env{
+	os.Exit(whisk.Run(context.Background(), os.Args[1:], whisk.Env{
 		Stdin:        os.Stdin,
 		Stdout:       os.Stdout,
 		Stderr:       os.Stderr,
@@ -22,14 +23,10 @@ func main() {
 		ReadHidden:   readHidden(),
 		ReportMisses: true,
 		SetupGit:     whisk.Version != "dev",
-	}
-	os.Exit(whisk.Run(context.Background(), os.Args[1:], env))
+	}))
 }
 
 func readHidden() func() ([]byte, error) {
 	fd := int(os.Stdin.Fd())
-	if !term.IsTerminal(fd) {
-		return nil
-	}
-	return func() ([]byte, error) { return term.ReadPassword(fd) }
+	return hiddenReader(term.IsTerminal(fd), func() ([]byte, error) { return term.ReadPassword(fd) })
 }
