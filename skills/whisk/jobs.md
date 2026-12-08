@@ -38,6 +38,9 @@ its schedule: `whisk cron run <function>` starts one run now, exactly as the sch
 prints the run id to follow with `whisk runs show <id>`. The run's event is
 `whisk/cron.run.<function id>` with `data.cron`, so do not branch on the event name. The platform
 adds that trigger to every cron function; do not send or listen for `whisk/cron.run.*` yourself.
+A schedule whose minutes are all multiples of 5 (`0 * * * *`, `*/15`) starts up to a minute after
+its time, at a moment that changes each run, so apps do not all start at once; put a schedule that
+must run on time on an odd minute, such as `7 * * * *` (doctor W182).
 On the Free plan a schedule runs at most every 10 minutes: `*/5` runs at minutes 0, 10, 20, 30,
 40 and 50, and `whisk cron list` shows the schedule each function runs as. Free apps also sleep
 after 2 idle minutes and get half a core; one that uses all of it for ten minutes is put to

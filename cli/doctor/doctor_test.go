@@ -29,7 +29,7 @@ database: app
 secrets: [API_KEY, STRIPE_WEBHOOK_SECRET]
 functions:
   - name: nightly
-    cron: "0 6 * * *"
+    cron: "7 6 * * *"
     graph: workflows/nightly.graph.yaml
 webhooks:
   - name: stripe
@@ -54,7 +54,7 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 if (process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) new NodeSDK().start();
 if (process.env.SENTRY_DSN) Sentry.init({ dsn: process.env.SENTRY_DSN });
 `,
-	"src/functions.ts": `export const nightly = inngest.createFunction({ id: "nightly" }, { cron: "0 6 * * *" }, async ({ step }) => {
+	"src/functions.ts": `export const nightly = inngest.createFunction({ id: "nightly" }, { cron: "7 6 * * *" }, async ({ step }) => {
   const n = await step.run("count", () => 1);
   return step.run("record", () => n);
 });

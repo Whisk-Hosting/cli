@@ -134,6 +134,7 @@ var ruleTable = []rule{
 	{"W179", true, w179},
 	{"W180", true, w180},
 	{"W181", false, w181},
+	{"W182", false, w182},
 }
 
 const manifestFile = "whisk.yaml"

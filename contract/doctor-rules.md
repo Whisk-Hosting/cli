@@ -1078,3 +1078,15 @@ at an angle that is not a multiple of 90 degrees, `to bottom right` and the like
 that is neither a mask nor a pattern of dots. The template indigo is #6366f1, #8b5cf6, #7c3aed,
 #4f46e5, #a855f7 or #9333ea set as an accent, primary or brand colour. At most 20 findings are
 listed, then a count of the rest.
+
+## W182
+
+Level: warning
+Check: a function's cron runs only on round minutes, every one a multiple of 5 (`0 * * * *`, `30 9 * * *`, `*/15 * * * *`).
+Fix: Move the schedule to an odd minute, such as `7 * * * *` or `2-59/5 * * * *`.
+Safe fix: no
+
+Details: most schedules start on the hour or a round minute, so they all start together. The
+platform starts a cron whose minutes are all multiples of 5 up to a minute after its time, at a
+moment that changes each run; a schedule on an odd minute runs on time. A cron that runs every
+minute is left alone.

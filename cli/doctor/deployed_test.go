@@ -202,7 +202,7 @@ func TestBuiltStepNames(t *testing.T) {
 	}
 	files := with(passing, map[string]string{
 		"workflows/nightly.graph.yaml": "steps:\n  - id: count\n    next: send-orders\n  - id: send-orders\n",
-		"src/functions.ts":             "export const nightly = inngest.createFunction({ id: \"nightly\" }, { cron: \"0 6 * * *\" }, async ({ step }) => {\n  const n = await step.run(\"count\", () => 1);\n  for (const id of batches) await step.run(`send-orders-${id}`, () => n);\n});\n",
+		"src/functions.ts":             "export const nightly = inngest.createFunction({ id: \"nightly\" }, { cron: \"7 6 * * *\" }, async ({ step }) => {\n  const n = await step.run(\"count\", () => 1);\n  for (const id of batches) await step.run(`send-orders-${id}`, () => n);\n});\n",
 	})
 	if rep := runDoctor(t, files, false); has(rep, "W041") {
 		t.Errorf("W041 for a step built at runtime; findings %+v", rep.Findings)
