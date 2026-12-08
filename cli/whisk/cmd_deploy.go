@@ -36,9 +36,8 @@ type deployOptions struct {
 	Build     string
 }
 
-func deployCmd(s *session) *cobra.Command {
-	var opts deployOptions
-	c := &cobra.Command{
+func deployCommand(run func(*cobra.Command, []string) error) *cobra.Command {
+	return &cobra.Command{
 		Use:   "deploy",
 		Short: "Push the repository to Whisk and follow the deploy until it is live",
 		Long: `Runs doctor (errors abort; --force skips it), makes sure the directory is a git repository with
@@ -51,22 +50,15 @@ until it is live or failed. With --json every event is one JSON line, then one s
 --build <id> deploys that build as it is, with no push and no doctor: the security fix Whisk
 built when the live code's base image had a fix out (SECURITY_FIX_READY), or any earlier build.`,
 		Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			opts.CommitSet = cmd.Flags().Changed("commit")
-			if opts.Build != "" {
-				return runDeployBuild(s, opts)
-			}
-			return runDeploy(s, opts)
-		},
+		RunE: run,
 	}
-	c.Flags().StringVar(&opts.Env, "env", "", "production or preview (default: production from main or master, preview from any other branch)")
-	c.Flags().StringVar(&opts.Branch, "branch", "", "the local branch to push (default: the current one)")
-	c.Flags().BoolVar(&opts.NoWait, "no-wait", false, "print the deploy id and exit once the push is accepted")
-	c.Flags().BoolVar(&opts.Force, "force", false, "skip doctor")
-	c.Flags().BoolVar(&opts.Commit, "commit", false, "commit everything not ignored as \"whisk deploy\" before pushing (default true when the directory is not a repository yet)")
-	c.Flags().StringVarP(&opts.Message, "message", "m", "", "one line saying what changed, shown with the deploy; commits uncommitted changes with it (implies --commit)")
-	c.Flags().StringVar(&opts.Build, "build", "", "deploy this build as it is, with no push (a security fix Whisk built)")
-	return c
+}
+
+func deployRunner(opts deployOptions) func(*session, deployOptions) error {
+	if opts.Build != "" {
+		return runDeployBuild
+	}
+	return runDeploy
 }
 
 func runDeployBuild(s *session, opts deployOptions) error {

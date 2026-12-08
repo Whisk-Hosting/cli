@@ -833,7 +833,7 @@
      },
      {
       "name": "--message string",
-      "usage": "one line saying what changed, shown with the deploy; commits uncommitted changes with it (implies --commit)"
+      "usage": "what changed, shown with the deploy: a title, a blank line, then one line for each thing people will see; commits uncommitted changes with it (implies --commit)"
      },
      {
       "name": "--no-wait",
