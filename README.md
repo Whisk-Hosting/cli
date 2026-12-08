@@ -237,6 +237,8 @@ templates/    starter apps in TypeScript, Python and Go (what whisk init --templ
               in canary/ the fuller apps the platform's checks deploy; each passes doctor with
               zero findings
 skills/       the agent skill
+tools/purity/ a Go linter that infers which functions are pure and refuses effects outside
+              //purity:shell files (its README says how to run it)
 ```
 
 ## Contributing
