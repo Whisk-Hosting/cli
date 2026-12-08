@@ -350,6 +350,11 @@
       "type": "boolean",
       "default": false
     },
+    "propose_secrets": {
+      "description": "true lets the running app ask for secrets of its own at WHISK_PROPOSED_SECRETS_URL; each reaches the app once a person sets it on the Keys tab.",
+      "type": "boolean",
+      "default": false
+    },
     "always_on": {
       "description": "true keeps the app awake. Plan-gated.",
       "type": "boolean",

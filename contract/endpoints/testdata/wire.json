@@ -9116,6 +9116,24 @@
       ],
       "type": "object"
     },
+    "apitypes.Page[apitypes.ProposedSecret]": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/apitypes.ProposedSecret"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
     "apitypes.Page[apitypes.RestoreJSON]": {
       "properties": {
         "items": {
@@ -9818,6 +9836,17 @@
       ],
       "type": "object"
     },
+    "apitypes.ProposeSecretRequest": {
+      "properties": {
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
     "apitypes.ProposedConnection": {
       "properties": {
         "grant_url": {
@@ -9864,6 +9893,45 @@
         "summary",
         "unset",
         "url"
+      ],
+      "type": "object"
+    },
+    "apitypes.ProposedSecret": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "proposed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "set": {
+          "type": "boolean"
+        },
+        "set_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "name",
+        "proposed_at",
+        "set",
+        "set_url"
+      ],
+      "type": "object"
+    },
+    "apitypes.ProposedSecretWithdrawn": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
       ],
       "type": "object"
     },
@@ -13471,6 +13539,11 @@
         "$ref": "#/$defs/apitypes.ProposalWithdrawn"
       }
     },
+    "DELETE /v1/orgs/{org}/apps/{app}/proposed-secrets/{name}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ProposedSecretWithdrawn"
+      }
+    },
     "DELETE /v1/orgs/{org}/apps/{app}/push/devices": {
       "answer": {
         "$ref": "#/$defs/apitypes.PushDevicesRemoved"
@@ -14525,6 +14598,16 @@
     "GET /v1/orgs/{org}/apps/{app}/proposed-connections/{name}": {
       "answer": {
         "$ref": "#/$defs/apitypes.ProposedConnection"
+      }
+    },
+    "GET /v1/orgs/{org}/apps/{app}/proposed-secrets": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.Page[apitypes.ProposedSecret]"
+      }
+    },
+    "GET /v1/orgs/{org}/apps/{app}/proposed-secrets/{name}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ProposedSecret"
       }
     },
     "GET /v1/orgs/{org}/apps/{app}/push/devices": {
@@ -15970,6 +16053,14 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.ProposeConnectionRequest"
+      }
+    },
+    "PUT /v1/orgs/{org}/apps/{app}/proposed-secrets/{name}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ProposedSecret"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ProposeSecretRequest"
       }
     },
     "PUT /v1/orgs/{org}/dns/records/{id}": {

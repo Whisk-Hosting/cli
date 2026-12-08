@@ -708,6 +708,18 @@ Keys page as a separate step. Where a command still reports a key missing that a
 and the one approval adds the app to it. Keys never move between businesses. Values shorter than 8 characters
 are refused (`SECRET_TOO_SHORT`) because they cannot be scrubbed; put those under `env`.
 
+**Secrets the app asks for.** When the people using the app choose what it reaches and that is not
+HTTP (their own Postgres, MySQL or SQL Server database), let the running app ask for the secret
+with no deploy. Put `propose_secrets: true` in whisk.yaml; the app then gets
+`WHISK_PROPOSED_SECRETS_URL`. From production, `PUT $WHISK_PROPOSED_SECRETS_URL/<NAME>` with
+`Authorization: Bearer $WHISK_SERVICE_TOKEN` and `{"label":"Sales database address"}`. It answers
+`set` and `set_url`: show the person `set_url`, where they enter the value. Production and
+previews then restart with it in the environment and scrubbed from logs, as a declared secret. Name
+a database `<SOURCE>_DATABASE_URL` and hold a whole connection URL. `GET` lists them and `DELETE
+…/<NAME>` withdraws one; the value stays until the person deletes it. An unset one never holds a
+deploy. A key a connection reads stays with the broker (`SECRET_PROPOSAL_INVALID`), a name under
+`secrets` is already delivered (`SECRET_DECLARED`), and an app has at most 50.
+
 ## 7. Jobs and workflows
 
 **Enqueue.** `POST $WHISK_QUEUE_URL` with `Authorization: Bearer $WHISK_SERVICE_TOKEN` and

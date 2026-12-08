@@ -91,3 +91,23 @@ func TestConnectionBase(t *testing.T) {
 		}
 	}
 }
+
+func TestAskedTarget(t *testing.T) {
+	base := "https://api.whisk.run/v1/orgs/o/apps/a/proposed-secrets"
+	for _, c := range []struct {
+		base, method, name, want string
+		fails                    bool
+	}{
+		{base, "GET", "", base, false},
+		{base, "PUT", "SALES_DATABASE_URL", base + "/SALES_DATABASE_URL", false},
+		{base, "DELETE", "SALES_DATABASE_URL", base + "/SALES_DATABASE_URL", false},
+		{base, "POST", "SALES_DATABASE_URL", "", true},
+		{base, "PUT", "../x", "", true},
+		{"", "GET", "", "", true},
+	} {
+		got, err := askedTarget(c.base, c.method, c.name)
+		if (err != nil) != c.fails || got != c.want {
+			t.Errorf("%s %s %q: %q %v", c.base, c.method, c.name, got, err)
+		}
+	}
+}

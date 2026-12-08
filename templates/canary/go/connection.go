@@ -63,10 +63,18 @@ type connectionAsk struct {
 	headers http.Header
 }
 
-func askConnection(q url.Values, declared, proposals, token string) (connectionAsk, error) {
-	if q.Get("proposed") != "" {
-		return askProposed(q, proposals, token)
+type askBases struct {
+	declared, proposals, secrets string
+}
+
+func askConnection(q url.Values, bases askBases, token string) (connectionAsk, error) {
+	if q.Get("asked") != "" {
+		return askSecret(q, bases.secrets, token)
 	}
+	if q.Get("proposed") != "" {
+		return askProposed(q, bases.proposals, token)
+	}
+	declared := bases.declared
 	method := cmp.Or(strings.ToUpper(q.Get("method")), http.MethodGet)
 	if !connectionMethods[method] {
 		return connectionAsk{}, errors.New("method is one of GET, HEAD, POST, PUT, PATCH, DELETE")
@@ -106,6 +114,29 @@ func askProposed(q url.Values, base, token string) (connectionAsk, error) {
 	target, err := proposedTarget(base, method, q.Get("name"))
 	return connectionAsk{method: method, target: target, body: []byte(q.Get("body")),
 		headers: http.Header{"Accept": {"application/json"}, "Content-Type": {"application/json"}, "Authorization": {"Bearer " + token}}}, err
+}
+
+var secretName = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,63}$`)
+
+func askSecret(q url.Values, base, token string) (connectionAsk, error) {
+	method := strings.ToUpper(q.Get("asked"))
+	target, err := askedTarget(base, method, q.Get("name"))
+	return connectionAsk{method: method, target: target, body: []byte(q.Get("body")),
+		headers: http.Header{"Accept": {"application/json"}, "Content-Type": {"application/json"}, "Authorization": {"Bearer " + token}}}, err
+}
+
+func askedTarget(base, method, name string) (string, error) {
+	switch {
+	case base == "":
+		return "", errors.New("WHISK_PROPOSED_SECRETS_URL is not set")
+	case method == http.MethodGet && name == "":
+		return base, nil
+	case method != http.MethodGet && method != http.MethodPut && method != http.MethodDelete:
+		return "", errors.New("asked is GET, PUT or DELETE")
+	case !secretName.MatchString(name):
+		return "", errors.New("name is a secret name, such as SALES_DATABASE_URL")
+	}
+	return base + "/" + name, nil
 }
 
 func proposedTarget(base, method, name string) (string, error) {

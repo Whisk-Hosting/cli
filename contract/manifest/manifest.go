@@ -67,6 +67,7 @@ type Manifest struct {
 	AcceptedCallers  *[]string                     `json:"accepted_callers,omitempty"`
 	Connections      map[string]connect.Connection `json:"connections"`
 	ProposeConns     bool                          `json:"propose_connections"`
+	ProposeSecrets   bool                          `json:"propose_secrets"`
 	Flags            map[string]Flag               `json:"flags"`
 	CustomerIdentity string                        `json:"customer_identity"`
 	SignIn           *SignIn                       `json:"sign_in,omitempty"`
@@ -1182,6 +1183,33 @@ func (m Manifest) WithFile(src []byte) (Manifest, []string) {
 }
 
 func (m Manifest) IsApps(path string) bool { return routes.MatchAny(m.Routes.Apps, path) }
+
+func CheckSecretProposal(live Manifest, name, label string, connectionKeys []string) Problems {
+	return slices.Concat(
+		problemsAt([]string{name}, func(int) string { return "/name" }, secretNameProblem),
+		problemIf(contains(live.Secrets, name), Problem{Path: "/name", Message: name + " is under secrets in whisk.yaml, so the app already receives it", Code: "SECRET_DECLARED"}),
+		problemIf(contains(connectionKeys, name), invalid("/name", name+" is a key a connection's recipe reads; the broker keeps it from the app")),
+		problemIf(strings.TrimSpace(label) == "" || len([]rune(label)) > MostSecretLabel, invalid("/label", fmt.Sprintf("a label of 1 to %d characters says what the person should enter", MostSecretLabel))),
+	)
+}
+
+const MostSecretLabel = 80
+
+var secretName = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,63}$`)
+
+func problemIf(bad bool, p Problem) Problems {
+	if bad {
+		return Problems{p}
+	}
+	return nil
+}
+
+func secretNameProblem(n string) string {
+	if !secretName.MatchString(n) {
+		return n + " is not a secret name: capital letters, digits and _, starting with a letter, 2 to 64 long"
+	}
+	return reservedName(n)
+}
 
 func reservedName(n string) string {
 	switch {

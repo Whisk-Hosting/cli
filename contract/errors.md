@@ -1139,6 +1139,84 @@ Fix: Relay the preview deploy's `GRANT_OFFERED` link.
 {"error":{"code":"SECRET_NOT_GRANTED","message":"The preview started without the shared secret MAPS_KEY: crm is not on the list of apps the business shares it with.","fix":"If crm should use it, deploy to production and relay the approval link of the deploy that waits for it: one tap there adds crm to its apps (https://whisk.run/o/acme/keys?key=MAPS_KEY).","docs":"https://skill.whisk.run/errors/SECRET_NOT_GRANTED","details":{"names":["MAPS_KEY"],"url":"https://whisk.run/o/acme/keys?key=MAPS_KEY"}}}
 ```
 
+## SECRET_PROPOSALS_OFF
+
+Status: 403 · Surface: api
+
+When: an app asks for or withdraws a secret of its own while its running deploy's `whisk.yaml`
+does not say `propose_secrets: true`.
+
+Fix: Add `propose_secrets: true` to whisk.yaml and deploy, or declare the name under `secrets`
+instead.
+
+```json
+{"error":{"code":"SECRET_PROPOSALS_OFF","message":"This deploy of reports does not ask for secrets of its own.","fix":"Add propose_secrets: true to whisk.yaml and deploy, or declare SALES_DATABASE_URL under secrets.","docs":"https://skill.whisk.run/errors/SECRET_PROPOSALS_OFF","details":{"secret":"SALES_DATABASE_URL"}}}
+```
+
+## SECRET_PROPOSAL_INVALID
+
+Status: 400 · Surface: api
+
+When: a secret an app asks for has a name that is not capital letters, digits and `_`, a name
+Whisk sets itself, no label or one over 80 characters, or is a key a connection's recipe reads,
+which the broker keeps from the app. `details.problems` names each one.
+
+Fix: Correct each problem listed and ask for the secret again.
+
+```json
+{"error":{"code":"SECRET_PROPOSAL_INVALID","message":"The secret WHISK_KEY has 1 problem(s): /name: WHISK_KEY begins with WHISK_, which is reserved for the platform.","fix":"Correct each problem listed and ask for WHISK_KEY again.","docs":"https://skill.whisk.run/errors/SECRET_PROPOSAL_INVALID","details":{"secret":"WHISK_KEY","problems":[{"path":"/name","message":"WHISK_KEY begins with WHISK_, which is reserved for the platform","code":"MANIFEST_INVALID"}]}}}
+```
+
+## SECRET_DECLARED
+
+Status: 409 · Surface: api
+
+When: an app asks for a secret its running `whisk.yaml` already declares under `secrets`, so it
+already receives it.
+
+Fix: Read it from the environment as it is, or ask for it under another name.
+
+```json
+{"error":{"code":"SECRET_DECLARED","message":"SALES_DATABASE_URL is under secrets in whisk.yaml, so the app already receives it.","fix":"Read SALES_DATABASE_URL from the environment, or ask for it under another name.","docs":"https://skill.whisk.run/errors/SECRET_DECLARED","details":{"secret":"SALES_DATABASE_URL"}}}
+```
+
+## SECRET_PROPOSALS_FULL
+
+Status: 409 · Surface: api
+
+When: an app already asks for 50 secrets of its own and asks for another name.
+
+Fix: Withdraw a secret the app no longer uses, then ask for the new one.
+
+```json
+{"error":{"code":"SECRET_PROPOSALS_FULL","message":"reports already asks for 50 secrets of its own.","fix":"Withdraw one it no longer uses, then ask for SALES_DATABASE_URL again.","docs":"https://skill.whisk.run/errors/SECRET_PROPOSALS_FULL","details":{"secret":"SALES_DATABASE_URL","most":50}}}
+```
+
+## SECRET_PROPOSAL_FROM_PREVIEW
+
+Status: 403 · Surface: api
+
+When: a preview asks for or withdraws a secret. Only the live production version changes what
+the app receives.
+
+Fix: Ask for or withdraw it from production. Previews receive it once it is set.
+
+```json
+{"error":{"code":"SECRET_PROPOSAL_FROM_PREVIEW","message":"A preview cannot ask for or withdraw the secret SALES_DATABASE_URL.","fix":"Ask for or withdraw it from the app's production deploy.","docs":"https://skill.whisk.run/errors/SECRET_PROPOSAL_FROM_PREVIEW","details":{"secret":"SALES_DATABASE_URL"}}}
+```
+
+## SECRET_PROPOSAL_UNKNOWN
+
+Status: 404 · Surface: api
+
+When: an app reads or withdraws a secret it never asked for.
+
+Fix: List the secrets it asked for at `WHISK_PROPOSED_SECRETS_URL`, or ask for this one first.
+
+```json
+{"error":{"code":"SECRET_PROPOSAL_UNKNOWN","message":"reports has not asked for a secret named SALES_DATABASE_URL.","fix":"List the secrets it asked for, or ask for SALES_DATABASE_URL first.","docs":"https://skill.whisk.run/errors/SECRET_PROPOSAL_UNKNOWN","details":{"secret":"SALES_DATABASE_URL"}}}
+```
+
 ## CONFIRMATION_NEEDED
 
 Status: 403 · Surface: api

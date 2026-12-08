@@ -14,7 +14,7 @@ import (
 
 func diagConnection(w http.ResponseWriter, req *http.Request) {
 	q := req.URL.Query()
-	ask, err := askConnection(q, os.Getenv("WHISK_CONNECTION_"+strings.ToUpper(q.Get("name"))+"_URL"), os.Getenv("WHISK_PROPOSED_CONNECTIONS_URL"), os.Getenv("WHISK_SERVICE_TOKEN"))
+	ask, err := askConnection(q, askBases{declared: os.Getenv("WHISK_CONNECTION_" + strings.ToUpper(q.Get("name")) + "_URL"), proposals: os.Getenv("WHISK_PROPOSED_CONNECTIONS_URL"), secrets: os.Getenv("WHISK_PROPOSED_SECRETS_URL")}, os.Getenv("WHISK_SERVICE_TOKEN"))
 	if err != nil {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
