@@ -17,6 +17,7 @@ type Entry struct {
 	Status   int      `json:"status"`
 	Surfaces []string `json:"surfaces"`
 	When     string   `json:"when"`
+	Message  string   `json:"message"`
 	Fix      string   `json:"fix"`
 	Example  string   `json:"example"`
 }
@@ -37,7 +38,7 @@ const DocsBase = "https://skill.whisk.run/errors/"
 
 func New(code, message, fix string, details map[string]any) Body {
 	e, _ := Lookup(code)
-	return Body{Error: Detail{Code: code, Message: cmp.Or(message, e.When), Fix: cmp.Or(fix, e.Fix), Docs: DocsBase + code, Details: details}}
+	return Body{Error: Detail{Code: code, Message: cmp.Or(message, e.Message), Fix: cmp.Or(fix, e.Fix), Docs: DocsBase + code, Details: details}}
 }
 
 func (b Body) JSON() []byte {
@@ -100,8 +101,17 @@ func sectionEnd(locs [][]int, i, docEnd int) int {
 
 func entryOf(code, section string) Entry {
 	status, surfaces := statusOf(section)
+	example := firstGroup(reExample, section)
 	return Entry{Code: code, Status: status, Surfaces: surfaces, When: oneLine(firstGroup(reWhen, section)),
-		Fix: oneLine(firstGroup(reFix, section)), Example: firstGroup(reExample, section)}
+		Message: exampleMessage(example), Fix: oneLine(firstGroup(reFix, section)), Example: example}
+}
+
+func exampleMessage(example string) string {
+	var b Body
+	if json.Unmarshal([]byte(example), &b) != nil {
+		return ""
+	}
+	return b.Error.Message
 }
 
 func statusOf(section string) (int, []string) {

@@ -34,7 +34,7 @@ func TestNaughtyCatalogue(t *testing.T) {
 			want := s
 			if want == "" {
 				e, _ := Lookup(code)
-				want = e.When
+				want = e.Message
 			}
 			if back.Error.Code != code || back.Error.Message != want || back.Error.Details["input"] != s {
 				t.Errorf("New(%q, %q) read back as %+v", code, s, back.Error)

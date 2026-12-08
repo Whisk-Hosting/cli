@@ -58,6 +58,9 @@ func TestEveryCodeDocumented(t *testing.T) {
 		if e.Fix == "" || e.When == "" || len(e.Surfaces) == 0 {
 			t.Errorf("%s: section needs Status, Surface, When and Fix lines: %+v", code, e)
 		}
+		if e.Message == "" || e.Message == e.When {
+			t.Errorf("%s: the example's message is what a caller shows when it names none, so it is a sentence of its own: %q", code, e.Message)
+		}
 		if e.Example == "" {
 			t.Errorf("%s: no example", code)
 			continue
