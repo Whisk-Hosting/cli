@@ -4698,6 +4698,66 @@ report the deploy id with `whisk feedback`.
 {"error":{"code":"CONTENT_ENGINE_UNAVAILABLE","message":"The site's editor could not be answered on the machine this deploy was placed on, so the deploy stopped. The version that was live is still live.","fix":"Run whisk deploy again later; if it fails the same way, report the deploy id with whisk feedback.","docs":"https://skill.whisk.run/errors/CONTENT_ENGINE_UNAVAILABLE","details":{"step":"start"}}}
 ```
 
+## SUITE_NOT_FROM_EDGE
+
+Status: 403 · Surface: edge
+
+When: a request reached Whisk's suite server for a books app (`suite: books`) from somewhere other than Whisk's edge or the app's own containers.
+
+Fix: Reach the app at its own address.
+
+```json
+{"error":{"code":"SUITE_NOT_FROM_EDGE","message":"The suite engine answers Whisk's edge and the app's own network alone.","fix":"Reach the app at its own address.","docs":"https://skill.whisk.run/errors/SUITE_NOT_FROM_EDGE","details":{}}}
+```
+
+## SUITE_NO_APP
+
+Status: 400 · Surface: edge
+
+When: a request reached Whisk's suite server without naming the app it is for.
+
+Fix: Reach the app at its own address.
+
+```json
+{"error":{"code":"SUITE_NO_APP","message":"The request names no app the suite engine could serve.","fix":"Reach the app at its own address.","docs":"https://skill.whisk.run/errors/SUITE_NO_APP","details":{}}}
+```
+
+## SUITE_APP_UNKNOWN
+
+Status: 404 · Surface: edge
+
+When: a request reached Whisk's suite server for an app it does not answer on that machine, such as one whose newest deploy is still starting.
+
+Fix: Deploy the app again so Whisk places it.
+
+```json
+{"error":{"code":"SUITE_APP_UNKNOWN","message":"This app is not served by the suite engine on this machine.","fix":"Deploy the app again so Whisk places it.","docs":"https://skill.whisk.run/errors/SUITE_APP_UNKNOWN","details":{}}}
+```
+
+## SUITE_APP_UNAVAILABLE
+
+Status: 503 · Surface: edge
+
+When: Whisk's suite server could not open a books app just now, for example because its database did not answer.
+
+Fix: Try again in a minute.
+
+```json
+{"error":{"code":"SUITE_APP_UNAVAILABLE","message":"The app could not be opened just now.","fix":"Try again in a minute.","docs":"https://skill.whisk.run/errors/SUITE_APP_UNAVAILABLE","details":{}}}
+```
+
+## SUITE_APP_BUSY
+
+Status: 429 · Surface: edge
+
+When: a books app is answering as many requests as it may at once on Whisk's suite server. Other apps are not slowed by it. `Retry-After` says when to try again.
+
+Fix: Try again in a second.
+
+```json
+{"error":{"code":"SUITE_APP_BUSY","message":"The app is answering as many requests as it may at once.","fix":"Try again in a second.","docs":"https://skill.whisk.run/errors/SUITE_APP_BUSY","details":{}}}
+```
+
 ## ENGINE_SHOP_BUSY
 
 Status: 503 · Surface: edge

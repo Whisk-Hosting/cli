@@ -410,6 +410,7 @@ always_on: false                  # never sleeps · paid
 b2b: false                        # the shop template's trade ordering, any paid plan or a Promoted app (§4) · paid
 commerce: medusa                  # the shop template's own setting: keep it in a shop made from it (§4)
 content: payload                  # the site and shop templates' own setting: keep it (§4)
+suite: books                      # Whisk's Finance, Inventory and Payroll's own setting: keep it in a copy of one (§4)
 workers: []                       # an existing app's own job processes: one on a paid plan, more on a Promoted app (§4) · paid
 calls: []                         # other apps of the business this one calls (§8)
 accepted_callers: []              # other apps of the business that may call this one (§8)

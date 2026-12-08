@@ -368,6 +368,10 @@
       "description": "payload when the app's site editor (/cms) and its API (/cms/api) are the site template's Payload server. Whisk may then answer both for the app with its own content server, on the same database and with the same answers; the app keeps serving its pages.",
       "enum": ["payload"]
     },
+    "suite": {
+      "description": "books when the app is Whisk's Finance, Inventory or Payroll, or a business's copy of one. Whisk may then answer the app's API (/api, /v1, /mcp) with its own suite server, on the same database and with the same answers; the app keeps serving its pages.",
+      "enum": ["books"]
+    },
     "b2b": {
       "description": "true asks the build for trade ordering, the shop template's private plugin, given only to Promoted apps in force: a production deploy waits until the app is one.",
       "type": "boolean",

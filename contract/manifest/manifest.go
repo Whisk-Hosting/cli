@@ -61,6 +61,7 @@ type Manifest struct {
 	B2B              bool                          `json:"b2b"`
 	Commerce         string                        `json:"commerce,omitempty"`
 	Content          string                        `json:"content,omitempty"`
+	Suite            string                        `json:"suite,omitempty"`
 	Workers          []Worker                      `json:"workers"`
 	Calls            []string                      `json:"calls"`
 	AcceptedCallers  *[]string                     `json:"accepted_callers,omitempty"`
