@@ -2108,12 +2108,26 @@ the `altcha` form field or the `X-Altcha` header.
 {"error":{"code":"CHALLENGE_REQUIRED","message":"POST /contact needs a solved challenge.","fix":"Solve the challenge in details with the Altcha widget and resend with the payload in the altcha form field or the X-Altcha header.","docs":"https://skill.whisk.run/errors/CHALLENGE_REQUIRED","details":{"route":"/contact","challenge":{"algorithm":"SHA-256","challenge":"…","salt":"…","signature":"…","maxnumber":100000}}}}
 ```
 
+## API_BUSY
+
+Status: 503 · Surface: api
+
+When: the control plane is already working on as many API requests as it takes at once, so it
+answered this one straight away instead of making it wait behind the others. Nothing was changed.
+`Retry-After` is 1.
+
+Fix: Retry after a second. A client that sends many requests at once should send fewer.
+
+```json
+{"error":{"code":"API_BUSY","message":"Whisk is working on as many API requests as it takes at once.","fix":"Retry after a second. Nothing was changed.","docs":"https://skill.whisk.run/errors/API_BUSY","details":{"limit":256,"retry_after":1}}}
+```
+
 ## RATE_LIMITED
 
 Status: 429 · Surface: edge, api, auth
 
 When: a client exceeded a rate limit: per IP for a visitor who is not signed in, per user for
-one who is, per app, or per token on the API; or sent more feedback in an hour than `POST /v1/feedback` takes
+one who is, per app, or per token or agent on the API (`details.scope` is `api`, 600 calls a minute); or sent more feedback in an hour than `POST /v1/feedback` takes
 (`details.scope` is `feedback`); or an app's own service token added or removed more than 30
 custom domains, or asked to verify more than 120, in an hour (`details.scope` is
 `app_domains`); or sent more than ten browser error reports in a minute from
