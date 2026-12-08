@@ -17,7 +17,7 @@ The person wants something live they can open, so get them an address first and 
 Do these in order, before writing any of their app:
 
 1. Install the CLI if `whisk` is not on the PATH:
-   `curl -fsSL https://github.com/Whisk-Hosting/cli/releases/latest/download/install.sh | sh`
+   `curl -fsSL https://github.com/whiskcloud/cli/releases/latest/download/install.sh | sh`
    (Windows in §3). If it says its folder is not on your PATH, run `whisk` by the full path it
    prints.
 2. `whisk login --agent "<your name>"`. Show the person the link and code at once, while they
@@ -156,9 +156,9 @@ is checked when it opens, and the reconnect checks it again.
 If `whisk` is not on the PATH, install it first; neither script needs root:
 
 ```
-curl -fsSL https://github.com/Whisk-Hosting/cli/releases/latest/download/install.sh | sh        # linux, macOS
-irm https://github.com/Whisk-Hosting/cli/releases/latest/download/install.ps1 | iex             # windows PowerShell
-powershell -NoProfile -Command "irm https://github.com/Whisk-Hosting/cli/releases/latest/download/install.ps1 | iex"   # windows Git Bash or cmd
+curl -fsSL https://github.com/whiskcloud/cli/releases/latest/download/install.sh | sh        # linux, macOS
+irm https://github.com/whiskcloud/cli/releases/latest/download/install.ps1 | iex             # windows PowerShell
+powershell -NoProfile -Command "irm https://github.com/whiskcloud/cli/releases/latest/download/install.ps1 | iex"   # windows Git Bash or cmd
 ```
 
 Each command runs in a fresh shell for most agents, so an `export PATH` does not last: when the

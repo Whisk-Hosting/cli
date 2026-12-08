@@ -122,11 +122,11 @@ environment variables, error codes and doctor rules are in [`contract/`](contrac
 ## Install
 
 ```sh
-curl -fsSL https://github.com/Whisk-Hosting/cli/releases/latest/download/install.sh | sh        # Linux, macOS
+curl -fsSL https://github.com/whiskcloud/cli/releases/latest/download/install.sh | sh        # Linux, macOS
 ```
 
 ```powershell
-irm https://github.com/Whisk-Hosting/cli/releases/latest/download/install.ps1 | iex             # Windows
+irm https://github.com/whiskcloud/cli/releases/latest/download/install.ps1 | iex             # Windows
 ```
 
 No root needed. Or give your agent this one line:
@@ -222,7 +222,7 @@ The same text is printed by `whisk skill` and served at https://whisk.run/skill.
 Go 1.26 or newer:
 
 ```sh
-git clone https://github.com/Whisk-Hosting/cli && cd cli/cli
+git clone https://github.com/whiskcloud/cli && cd cli/cli
 go build -o ../dist/ ./cmd/whisk     # the binary lands in dist/
 go test ./...
 ```

@@ -23,7 +23,7 @@ const (
 	ProvenanceName = "provenance.intoto.jsonl"
 )
 
-const SourceRepo = "https://github.com/Whisk-Hosting/cli"
+const SourceRepo = "https://github.com/whiskcloud/cli"
 
 type component struct {
 	Type       string     `json:"type"`
@@ -58,7 +58,7 @@ func SBOM(version string, released int64, infos []*debug.BuildInfo) ([]byte, err
 		"metadata": map[string]any{
 			"timestamp": time.Unix(released, 0).UTC().Format(time.RFC3339),
 			"component": component{Type: "application", BOMRef: "whisk", Name: "whisk", Version: version,
-				PURL: "pkg:github/Whisk-Hosting/cli@" + version},
+				PURL: "pkg:github/whiskcloud/cli@" + version},
 			"supplier": map[string]any{"name": "Whisk", "url": []string{"https://whisk.run"}},
 		},
 		"components": comps,

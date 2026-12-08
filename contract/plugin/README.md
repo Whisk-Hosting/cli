@@ -15,7 +15,7 @@ questions from its data.
 In Claude Code:
 
 ```
-/plugin marketplace add Whisk-Hosting/cli
+/plugin marketplace add whiskcloud/cli
 /plugin install whisk@whisk
 ```
 
@@ -57,7 +57,7 @@ OpenAI's package is a ZIP of this folder, with the files at its root:
 cd contract/plugin && zip -r ../../whisk-plugin.zip plugin.json mcp.json skills assets
 ```
 
-Claude's directory reads this folder from `Whisk-Hosting/cli` at `contract/plugin`.
+Claude's directory reads this folder from `whiskcloud/cli` at `contract/plugin`.
 
 A change to the connector's tools needs no new package: both directories read the live server. A
 change to anything in this folder is a new version: raise `version` in the manifest it changes.

@@ -3982,7 +3982,7 @@ Status: - · Surface: cli
 
 When: `whisk init --template shop` or `--template site` could not download the template. The shop
 and the website are not carried in the CLI: each is its own public repository
-(`github.com/whisk-hosting/shop`, `github.com/whisk-hosting/site`), and the CLI downloads the
+(`github.com/whiskcloud/shop`, `github.com/whiskcloud/site`), and the CLI downloads the
 copy released with it, or `main` for a build that is not a release. The download failed, answered
 something other than 200, or was not a template (a gzip archive of plain files with a
 `whisk.yaml`). `details.url` names the address. Nothing was written.
@@ -3991,7 +3991,7 @@ Fix: Check the connection and run the same `whisk init` again. `WHISK_TEMPLATES_
 address) overrides where the template repositories are.
 
 ```json
-{"error":{"code":"TEMPLATE_UNAVAILABLE","message":"The shop template could not be downloaded from https://github.com/whisk-hosting/shop/archive/refs/tags/2026.10.10-d6839a41.tar.gz: it answered HTTP 404.","fix":"Check the connection and run whisk init --template shop again. WHISK_TEMPLATES_URL overrides where templates come from.","docs":"https://skill.whisk.run/errors/TEMPLATE_UNAVAILABLE","details":{"url":"https://github.com/whisk-hosting/shop/archive/refs/tags/2026.10.10-d6839a41.tar.gz"}}}
+{"error":{"code":"TEMPLATE_UNAVAILABLE","message":"The shop template could not be downloaded from https://github.com/whiskcloud/shop/archive/refs/tags/2026.10.10-d6839a41.tar.gz: it answered HTTP 404.","fix":"Check the connection and run whisk init --template shop again. WHISK_TEMPLATES_URL overrides where templates come from.","docs":"https://skill.whisk.run/errors/TEMPLATE_UNAVAILABLE","details":{"url":"https://github.com/whiskcloud/shop/archive/refs/tags/2026.10.10-d6839a41.tar.gz"}}}
 ```
 
 ## LOCAL_DOCKER_UNAVAILABLE

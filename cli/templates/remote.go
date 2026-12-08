@@ -14,7 +14,7 @@ import (
 
 var Remote = map[string]string{"shop": "shop", "site": "site"}
 
-const RemoteBase = "https://github.com/whisk-hosting"
+const RemoteBase = "https://github.com/whiskcloud"
 
 const (
 	maxArchive = 64 << 20

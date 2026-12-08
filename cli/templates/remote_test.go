@@ -10,10 +10,10 @@ import (
 
 func TestArchiveURL(t *testing.T) {
 	for _, c := range []struct{ version, want string }{
-		{"2026.10.10-d6839a41", "https://github.com/whisk-hosting/shop/archive/refs/tags/2026.10.10-d6839a41.tar.gz"},
-		{"dev", "https://github.com/whisk-hosting/shop/archive/refs/heads/main.tar.gz"},
-		{"2026.10.10-d6839a41-dirty", "https://github.com/whisk-hosting/shop/archive/refs/heads/main.tar.gz"},
-		{"", "https://github.com/whisk-hosting/shop/archive/refs/heads/main.tar.gz"},
+		{"2026.10.10-d6839a41", "https://github.com/whiskcloud/shop/archive/refs/tags/2026.10.10-d6839a41.tar.gz"},
+		{"dev", "https://github.com/whiskcloud/shop/archive/refs/heads/main.tar.gz"},
+		{"2026.10.10-d6839a41-dirty", "https://github.com/whiskcloud/shop/archive/refs/heads/main.tar.gz"},
+		{"", "https://github.com/whiskcloud/shop/archive/refs/heads/main.tar.gz"},
 	} {
 		if got := ArchiveURL(RemoteBase+"/", "shop", c.version); got != c.want {
 			t.Errorf("%q: got %s, want %s", c.version, got, c.want)

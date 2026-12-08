@@ -1,10 +1,10 @@
 # Installs the whisk CLI from its GitHub releases (CLI.md §2). Windows, amd64 and arm64:
-#   irm https://github.com/Whisk-Hosting/cli/releases/latest/download/install.ps1 | iex
+#   irm https://github.com/whiskcloud/cli/releases/latest/download/install.ps1 | iex
 # WHISK_INSTALL_DIR sets where it goes (default %LOCALAPPDATA%\Programs\whisk).
 $ErrorActionPreference = "Stop"
 # Windows PowerShell 5 draws a progress bar per byte, which makes a download many times slower.
 $ProgressPreference = "SilentlyContinue"
-$releases = "https://github.com/Whisk-Hosting/cli/releases"
+$releases = "https://github.com/whiskcloud/cli/releases"
 # GitHub serves release files as application/octet-stream, which Invoke-WebRequest answers as bytes.
 function Get-Text($uri) {
   $content = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Uri $uri).Content

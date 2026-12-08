@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-releases="https://github.com/Whisk-Hosting/cli/releases"
+releases="https://github.com/whiskcloud/cli/releases"
 ps1="$releases/latest/download/install.ps1"
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$os" in

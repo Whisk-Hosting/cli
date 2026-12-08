@@ -10,7 +10,7 @@
   },
   "homepage": "https://whisk.run",
   "privacyPolicyUrl": "https://whisk.run/legal/privacy",
-  "repository": "https://github.com/Whisk-Hosting/cli",
+  "repository": "https://github.com/whiskcloud/cli",
   "license": "MIT",
   "keywords": [
     "hosting",
