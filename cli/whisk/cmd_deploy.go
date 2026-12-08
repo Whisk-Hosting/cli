@@ -862,16 +862,18 @@ func (s *session) eventFromDeploy(client *api.Client, org, app string, d api.Dep
 	return ev, nil
 }
 
-func printEvent(s *session, ev api.DeployEvent) {
-	if s.json {
-		s.printer.Line(ev, "")
-		return
+func phaseLine(p api.Phase, at time.Time) (string, bool) {
+	if p.Phase == string(status.DeployQueued) {
+		return "", false
 	}
-	detail := ""
-	if ev.Phase.Detail != "" {
-		detail = "  " + ev.Phase.Detail
+	return "  " + at.Format("15:04:05") + "  " + p.Phase + detailSuffix(p.Detail), true
+}
+
+func detailSuffix(detail string) string {
+	if detail == "" {
+		return ""
 	}
-	s.printer.Progress("  %s  %s%s", ev.Phase.At.Local().Format("15:04:05"), ev.Phase.Phase, detail)
+	return "  " + detail
 }
 
 func (s *session) finishDeploy(client *api.Client, org, app string, ev api.DeployEvent, environment string) error {
