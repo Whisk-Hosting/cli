@@ -171,6 +171,33 @@ echoes back arrives as `[redacted by Whisk]`. Each connection may make 600 calls
 holds from the next call with no push, and keep them below what the outside system itself
 allows. If the app may be misbehaving, `whisk connections pause NAME` stops its calls at once. A system that is not HTTP (a database, SFTP) still uses a plain secret (§6).
 
+**Connections the app adds itself.** When the people using the app choose which systems it
+reaches (a reporting app where someone adds their Stripe or HubSpot, or pastes a connector
+someone shared), let the running app add connections with no deploy. Put
+`propose_connections: true` in whisk.yaml; the app then gets `WHISK_PROPOSED_CONNECTIONS_URL`.
+From production, `PUT $WHISK_PROPOSED_CONNECTIONS_URL/<name>` with `Authorization: Bearer
+$WHISK_SERVICE_TOKEN` and a body that is a connection block as JSON:
+
+```json
+{"url":"https://api.stripe.com/v1",
+ "auth":{"headers":{"Authorization":"Bearer {secret.STRIPE_API_KEY}"}},
+ "operations":[{"name":"Read charges","method":"GET","path":"/charges"}]}
+```
+
+It answers the connection with `url` (call it as you would `WHISK_CONNECTION_<NAME>_URL`, with
+`Whisk-Service-Token`), `state` for production and `previews` (`waiting`, `sign_in_needed`,
+`granted`, `paused`, `revoked`), `unset` (the keys a person still sets) and `grant_url`. Show the
+person `grant_url`: there they set the keys, sign in if the system asks, and allow the
+connection. Until then calls are `CONNECTION_NOT_GRANTED`. Every rule above holds: the same
+recipes, limits, pause and audit, and the app never sees a key. Name a connection after the
+system (`stripe`, `hubspot`) and its keys by the system's usual names (`STRIPE_API_KEY`), so a
+key another app of the business holds can be shared instead of pasted again. Sending the same
+name again replaces it; a new address or recipe stops its calls until a person allows it again,
+and an added operation waits while the rest keep working. `GET $WHISK_PROPOSED_CONNECTIONS_URL`
+lists them and `DELETE …/<name>` withdraws one, revoking it and deleting keys only it used. A
+name declared under `connections` always wins (`CONNECTION_DECLARED`); a preview may call a
+connection a person allowed in previews but cannot add or withdraw one. An app has at most 50.
+
 **One-off calls through a connection.** To answer a question from a system an app already reaches
 (this month's profit and loss from Xero), make the call yourself instead of building anything:
 `whisk connections call NAME [METHOD] PATH --query ... -H "Name: value"`, or `call_connection` from

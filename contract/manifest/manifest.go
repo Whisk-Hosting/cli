@@ -65,6 +65,7 @@ type Manifest struct {
 	Calls            []string                      `json:"calls"`
 	AcceptedCallers  *[]string                     `json:"accepted_callers,omitempty"`
 	Connections      map[string]connect.Connection `json:"connections"`
+	ProposeConns     bool                          `json:"propose_connections"`
 	Flags            map[string]Flag               `json:"flags"`
 	CustomerIdentity string                        `json:"customer_identity"`
 	SignIn           *SignIn                       `json:"sign_in,omitempty"`
@@ -1035,6 +1036,19 @@ func checkWebhooks(m Manifest) Problems {
 		}
 	}
 	return ps
+}
+
+func proposalProblems(live Manifest, name string, found Problems) Problems {
+	if _, declared := live.Connections[name]; declared {
+		return Problems{{Path: "/name", Message: name + " is declared in whisk.yaml; the declared connection is the one the app uses", Code: "CONNECTION_DECLARED"}}
+	}
+	return slices.Collect(func(yield func(Problem) bool) {
+		for _, p := range found {
+			if !yield(Problem{Path: strings.TrimPrefix(p.Path, "/connections/"+name), Message: p.Message, Code: p.Code}) {
+				return
+			}
+		}
+	})
 }
 
 func checkConnections(m Manifest) Problems {

@@ -1175,13 +1175,82 @@ app's own code, to the address in `WHISK_CONNECTION_<NAME>_URL`.
 
 Status: 404 · Surface: container
 
-When: a call names a connection the running deploy's `whisk.yaml` does not declare.
+When: a call names a connection the running deploy's `whisk.yaml` does not declare and the app
+has not proposed, or an app reads or withdraws a connection it never proposed.
 
 Fix: Declare the connection under `connections` and deploy, or call one the app declares
 (`WHISK_CONNECTION_<NAME>_URL` holds each address).
 
 ```json
 {"error":{"code":"CONNECTION_UNKNOWN","message":"This app declares no connection named billing.","fix":"Declare billing under connections in whisk.yaml and deploy.","docs":"https://skill.whisk.run/errors/CONNECTION_UNKNOWN","details":{"connection":"billing"}}}
+```
+
+## CONNECTION_PROPOSALS_OFF
+
+Status: 403 · Surface: api
+
+When: an app proposes or withdraws a connection while its running deploy's `whisk.yaml` does not
+say `propose_connections: true`.
+
+Fix: Add `propose_connections: true` to whisk.yaml and deploy, or declare the connection under
+`connections` instead.
+
+```json
+{"error":{"code":"CONNECTION_PROPOSALS_OFF","message":"This deploy of reports does not add connections of its own.","fix":"Add propose_connections: true to whisk.yaml and deploy, or declare stripe under connections.","docs":"https://skill.whisk.run/errors/CONNECTION_PROPOSALS_OFF","details":{"connection":"stripe"}}}
+```
+
+## CONNECTION_PROPOSAL_INVALID
+
+Status: 400 · Surface: api
+
+When: a connection an app proposes breaks a rule a declared connection keeps: its name, an
+address that is not absolute or carries a query or credentials, a recipe that does not parse, an
+operation with no name, or a key the app already receives under `secrets`. `details.problems`
+names each one by its JSON pointer in the proposal.
+
+Fix: Correct each problem listed and propose the connection again.
+
+```json
+{"error":{"code":"CONNECTION_PROPOSAL_INVALID","message":"The connection stripe has 1 problem(s): /url: no query or fragment; put fixed query values under auth.query.","fix":"Correct each problem listed and propose stripe again.","docs":"https://skill.whisk.run/errors/CONNECTION_PROPOSAL_INVALID","details":{"connection":"stripe","problems":[{"path":"/url","message":"no query or fragment; put fixed query values under auth.query","code":"MANIFEST_INVALID"}]}}}
+```
+
+## CONNECTION_DECLARED
+
+Status: 409 · Surface: api
+
+When: an app proposes a connection under a name its running `whisk.yaml` declares. The declared
+connection is the one the app uses.
+
+Fix: Propose it under another name, or change the declared connection in whisk.yaml and deploy.
+
+```json
+{"error":{"code":"CONNECTION_DECLARED","message":"erp is declared in whisk.yaml, so the app cannot propose it.","fix":"Propose it under another name, or change erp in whisk.yaml and deploy.","docs":"https://skill.whisk.run/errors/CONNECTION_DECLARED","details":{"connection":"erp"}}}
+```
+
+## CONNECTION_PROPOSALS_FULL
+
+Status: 409 · Surface: api
+
+When: an app already has 50 connections of its own and proposes another name.
+
+Fix: Withdraw a connection the app no longer uses, then propose the new one.
+
+```json
+{"error":{"code":"CONNECTION_PROPOSALS_FULL","message":"reports already has 50 connections of its own.","fix":"Withdraw one it no longer uses with DELETE on its proposed-connections address, then propose stripe again.","docs":"https://skill.whisk.run/errors/CONNECTION_PROPOSALS_FULL","details":{"connection":"stripe","most":50}}}
+```
+
+## CONNECTION_PROPOSAL_FROM_PREVIEW
+
+Status: 403 · Surface: api
+
+When: a preview proposes or withdraws a connection. Only the live production version changes
+what the app connects to, since a preview runs code nobody approved for production.
+
+Fix: Propose or withdraw it from production. A preview calls a connection once a person allows
+previews on the Keys tab.
+
+```json
+{"error":{"code":"CONNECTION_PROPOSAL_FROM_PREVIEW","message":"A preview cannot propose the connection stripe.","fix":"Propose it from the app's production deploy.","docs":"https://skill.whisk.run/errors/CONNECTION_PROPOSAL_FROM_PREVIEW","details":{"connection":"stripe"}}}
 ```
 
 ## CONNECTION_CALL_INVALID

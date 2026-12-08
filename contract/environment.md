@@ -41,6 +41,7 @@ version. Read them from the environment at start; never commit values; never ren
 | `WHISK_STORAGE_ENDPOINT`, `WHISK_STORAGE_BUCKET`, `WHISK_STORAGE_ACCESS_KEY`, `WHISK_STORAGE_SECRET_KEY`, `WHISK_STORAGE_PREFIX`, `WHISK_STORAGE_REGION` | `storage: true` | S3-compatible credentials of this environment's own, which reach its prefix in the app's own bucket (the business's, before the app has one) and nothing else; the bucket's name can change once, keys staying where they are; list with the prefix. A preview has a prefix and key of its own, apart from production's. On a bucket the owner brought the key is the owner's, which Whisk cannot narrow. Use path-style addressing; the endpoint is reachable from the container and from browsers. |
 | `WHISK_KV_URL` | `kv: true` | `redis://…` to a Valkey the app has to itself: no prefix, no sharing. Empty after the app sleeps; sized by the plan, and full means the app's own least recently used keys go. |
 | `WHISK_CONNECTION_<NAME>_URL` | each entry under `connections` | `http://connect.internal.whisk:8443/<name>`, the broker's address for that connection. The connection's secrets are never set. |
+| `WHISK_PROPOSED_CONNECTIONS_URL` | `propose_connections: true` | `https://api.whisk.run/v1/orgs/<org>/apps/<app>/proposed-connections`; the app adds, lists and withdraws connections of its own here with `WHISK_SERVICE_TOKEN`. |
 | every name in `secrets:` | always | the value a human set; absent until then |
 | every name in `env:` | always | the literal value from the manifest |
 

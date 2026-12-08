@@ -345,6 +345,11 @@
       "uniqueItems": true,
       "default": []
     },
+    "propose_connections": {
+      "description": "true lets the running app add connections of its own at WHISK_PROPOSED_CONNECTIONS_URL; each waits for a person's grant on the Keys tab.",
+      "type": "boolean",
+      "default": false
+    },
     "always_on": {
       "description": "true keeps the app awake. Plan-gated.",
       "type": "boolean",

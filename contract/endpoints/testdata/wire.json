@@ -3200,6 +3200,9 @@
         "name": {
           "type": "string"
         },
+        "proposed": {
+          "type": "boolean"
+        },
         "redirect_uri": {
           "type": "string"
         },
@@ -9095,6 +9098,24 @@
       ],
       "type": "object"
     },
+    "apitypes.Page[apitypes.ProposedConnection]": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/apitypes.ProposedConnection"
+          },
+          "type": "array"
+        },
+        "next_cursor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "type": "object"
+    },
     "apitypes.Page[apitypes.RestoreJSON]": {
       "properties": {
         "items": {
@@ -9744,6 +9765,105 @@
       "required": [
         "label",
         "values"
+      ],
+      "type": "object"
+    },
+    "apitypes.ProposalWithdrawn": {
+      "properties": {
+        "deleted": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "revoked": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "deleted",
+        "name",
+        "revoked"
+      ],
+      "type": "object"
+    },
+    "apitypes.ProposeConnectionRequest": {
+      "properties": {
+        "ai": {
+          "$ref": "#/$defs/connect.AI"
+        },
+        "auth": {
+          "$ref": "#/$defs/connect.Auth"
+        },
+        "operations": {
+          "items": {
+            "$ref": "#/$defs/connect.Operation"
+          },
+          "type": "array"
+        },
+        "pin": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "auth",
+        "operations",
+        "url"
+      ],
+      "type": "object"
+    },
+    "apitypes.ProposedConnection": {
+      "properties": {
+        "grant_url": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "previews": {
+          "type": "string",
+          "x-type": "apitypes.ProposalState"
+        },
+        "proposed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "x-type": "apitypes.ProposalState"
+        },
+        "summary": {
+          "$ref": "#/$defs/connect.Summary"
+        },
+        "unset": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "grant_url",
+        "hash",
+        "name",
+        "previews",
+        "proposed_at",
+        "state",
+        "summary",
+        "unset",
+        "url"
       ],
       "type": "object"
     },
@@ -12726,6 +12846,29 @@
       ],
       "type": "object"
     },
+    "connect.AI": {
+      "properties": {
+        "cost": {
+          "items": {
+            "$ref": "#/$defs/connect.CostPart"
+          },
+          "type": "array"
+        },
+        "free": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "spend_cap": {
+          "$ref": "#/$defs/connect.SpendCap"
+        }
+      },
+      "required": [
+        "cost"
+      ],
+      "type": "object"
+    },
     "connect.AIPart": {
       "properties": {
         "at": {
@@ -12774,6 +12917,75 @@
       ],
       "type": "object"
     },
+    "connect.Auth": {
+      "properties": {
+        "body": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "query": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "sign_in": {
+          "$ref": "#/$defs/connect.SignIn"
+        },
+        "token": {
+          "$ref": "#/$defs/connect.TokenStep"
+        }
+      },
+      "type": "object"
+    },
+    "connect.CostPart": {
+      "properties": {
+        "at": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "usd_each": {
+          "type": "number"
+        },
+        "usd_per_million": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
+    "connect.LogoutStep": {
+      "properties": {
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "method": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
     "connect.Operation": {
       "properties": {
         "body": {
@@ -12796,6 +13008,72 @@
         "method",
         "name",
         "path"
+      ],
+      "type": "object"
+    },
+    "connect.RevokeStep": {
+      "properties": {
+        "form": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
+    "connect.SignIn": {
+      "properties": {
+        "authorize": {
+          "type": "string"
+        },
+        "client_auth": {
+          "type": "string"
+        },
+        "client_id": {
+          "type": "string"
+        },
+        "client_secret": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "revoke": {
+          "type": "string"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "authorize",
+        "client_id",
+        "token"
       ],
       "type": "object"
     },
@@ -12935,6 +13213,59 @@
         "method",
         "path",
         "verb"
+      ],
+      "type": "object"
+    },
+    "connect.TokenStep": {
+      "properties": {
+        "cookies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expires_field": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "form": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "json": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "lifetime": {
+          "type": "integer"
+        },
+        "logout": {
+          "$ref": "#/$defs/connect.LogoutStep"
+        },
+        "method": {
+          "type": "string"
+        },
+        "revoke": {
+          "$ref": "#/$defs/connect.RevokeStep"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
       ],
       "type": "object"
     },
@@ -13133,6 +13464,11 @@
     "DELETE /v1/orgs/{org}/apps/{app}/promoted": {
       "answer": {
         "$ref": "#/$defs/apitypes.App"
+      }
+    },
+    "DELETE /v1/orgs/{org}/apps/{app}/proposed-connections/{name}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ProposalWithdrawn"
       }
     },
     "DELETE /v1/orgs/{org}/apps/{app}/push/devices": {
@@ -14179,6 +14515,16 @@
     "GET /v1/orgs/{org}/apps/{app}/packages/scans/{id}": {
       "answer": {
         "$ref": "#/$defs/apitypes.PackageScan"
+      }
+    },
+    "GET /v1/orgs/{org}/apps/{app}/proposed-connections": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.Page[apitypes.ProposedConnection]"
+      }
+    },
+    "GET /v1/orgs/{org}/apps/{app}/proposed-connections/{name}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ProposedConnection"
       }
     },
     "GET /v1/orgs/{org}/apps/{app}/push/devices": {
@@ -15616,6 +15962,14 @@
     "PUT /v1/orgs/{org}/apps/{app}/promoted": {
       "answer": {
         "$ref": "#/$defs/apitypes.App"
+      }
+    },
+    "PUT /v1/orgs/{org}/apps/{app}/proposed-connections/{name}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.ProposedConnection"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.ProposeConnectionRequest"
       }
     },
     "PUT /v1/orgs/{org}/dns/records/{id}": {

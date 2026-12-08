@@ -1,14 +1,16 @@
 package main
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
-	"time"
 )
 
 var connectionName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,29}$`)
@@ -52,53 +54,82 @@ func envPresence(names string, lookup func(string) (string, bool)) (map[string]b
 
 var noRedirects = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
-func diagConnection(w http.ResponseWriter, req *http.Request) {
-	q := req.URL.Query()
-	method := strings.ToUpper(q.Get("method"))
-	if method == "" {
-		method = http.MethodGet
+const brokerAddress = "http://connect.internal.whisk:8443/"
+
+type connectionAsk struct {
+	method  string
+	target  string
+	body    []byte
+	headers http.Header
+}
+
+func askConnection(q url.Values, declared, proposals, token string) (connectionAsk, error) {
+	if q.Get("proposed") != "" {
+		return askProposed(q, proposals, token)
 	}
+	method := cmp.Or(strings.ToUpper(q.Get("method")), http.MethodGet)
 	if !connectionMethods[method] {
-		writeJSON(w, 400, map[string]string{"error": "method is one of GET, HEAD, POST, PUT, PATCH, DELETE"})
-		return
+		return connectionAsk{}, errors.New("method is one of GET, HEAD, POST, PUT, PATCH, DELETE")
 	}
-	target, err := connectionTarget(os.Getenv, q.Get("name"), q.Get("path"))
-	if err != nil {
-		writeJSON(w, 400, map[string]string{"error": err.Error()})
-		return
+	base := connectionBase(q.Get("base"), q.Get("name"), declared)
+	target, err := connectionTarget(func(string) string { return base }, q.Get("name"), q.Get("path"))
+	return connectionAsk{method: method, target: target, body: []byte(q.Get("body")), headers: connectionHeaders(q.Get("body") != "", q.Get("token") != "none", token)}, err
+}
+
+func connectionBase(asked, name, declared string) string {
+	switch {
+	case asked == "":
+		return declared
+	case asked == brokerAddress+name:
+		return asked
 	}
-	ctx, cancel := context.WithTimeout(req.Context(), 20*time.Second)
-	defer cancel()
-	var body io.Reader
-	if b := q.Get("body"); b != "" {
-		body = strings.NewReader(b)
+	return ""
+}
+
+func connectionHeaders(body, withToken bool, token string) http.Header {
+	return http.Header{
+		"Accept":              {"application/json"},
+		"Content-Type":        headerIf(body, "application/json"),
+		"Whisk-Service-Token": headerIf(withToken, token),
 	}
-	out, err := http.NewRequestWithContext(ctx, method, target, body)
-	if err != nil {
-		writeJSON(w, 400, map[string]string{"error": err.Error()})
-		return
+}
+
+func headerIf(present bool, value string) []string {
+	if present {
+		return []string{value}
 	}
-	if body != nil {
-		out.Header.Set("Content-Type", "application/json")
+	return nil
+}
+
+func askProposed(q url.Values, base, token string) (connectionAsk, error) {
+	method := strings.ToUpper(q.Get("proposed"))
+	target, err := proposedTarget(base, method, q.Get("name"))
+	return connectionAsk{method: method, target: target, body: []byte(q.Get("body")),
+		headers: http.Header{"Accept": {"application/json"}, "Content-Type": {"application/json"}, "Authorization": {"Bearer " + token}}}, err
+}
+
+func proposedTarget(base, method, name string) (string, error) {
+	switch {
+	case base == "":
+		return "", errors.New("WHISK_PROPOSED_CONNECTIONS_URL is not set")
+	case method == http.MethodGet && name == "":
+		return base, nil
+	case method != http.MethodGet && method != http.MethodPut && method != http.MethodDelete:
+		return "", errors.New("proposed is GET, PUT or DELETE")
+	case !connectionName.MatchString(name):
+		return "", errors.New("name is a connection name, such as stripe")
 	}
-	out.Header.Set("Accept", "application/json")
-	if q.Get("token") != "none" {
-		out.Header.Set("Whisk-Service-Token", os.Getenv("WHISK_SERVICE_TOKEN"))
-	}
-	resp, err := noRedirects.Do(out)
-	if err != nil {
-		writeJSON(w, 200, map[string]any{"status": 0, "error": err.Error()})
-		return
-	}
-	defer resp.Body.Close()
-	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
-	writeJSON(w, 200, map[string]any{
-		"status":   resp.StatusCode,
-		"broker":   resp.Header.Get("Whisk-Broker"),
-		"location": resp.Header.Get("Location"),
-		"code":     errorCode(answer),
-		"body":     string(answer),
-	})
+	return base + "/" + name, nil
+}
+
+func connectionRequest(ctx context.Context, ask connectionAsk, u *url.URL) *http.Request {
+	r := &http.Request{Method: ask.method, URL: u, Host: u.Host, Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1, Header: ask.headers,
+		Body: io.NopCloser(bytes.NewReader(ask.body)), ContentLength: int64(len(ask.body))}
+	return r.WithContext(ctx)
+}
+
+func connectionAnswer(status int, header http.Header, answer []byte) map[string]any {
+	return map[string]any{"status": status, "broker": header.Get("Whisk-Broker"), "location": header.Get("Location"), "code": errorCode(answer), "body": string(answer)}
 }
 
 func diagEnv(w http.ResponseWriter, req *http.Request) {

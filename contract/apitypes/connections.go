@@ -101,6 +101,7 @@ type Connection struct {
 	Keypair     *ConnectionKeypair  `json:"keypair,omitempty"`
 	AI          *ConnectionAI       `json:"ai,omitempty"`
 	RedirectURI string              `json:"redirect_uri,omitempty"`
+	Proposed    bool                `json:"proposed,omitempty"`
 }
 
 type AIPeriod string

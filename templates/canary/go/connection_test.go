@@ -57,3 +57,37 @@ func TestEnvPresence(t *testing.T) {
 		}
 	}
 }
+
+func TestProposedTarget(t *testing.T) {
+	base := "https://api.whisk.run/v1/orgs/o/apps/a/proposed-connections"
+	for _, c := range []struct {
+		base, method, name, want string
+		fails                    bool
+	}{
+		{base, "GET", "", base, false},
+		{base, "GET", "stripe", base + "/stripe", false},
+		{base, "PUT", "stripe", base + "/stripe", false},
+		{base, "DELETE", "stripe", base + "/stripe", false},
+		{base, "POST", "stripe", "", true},
+		{base, "PUT", "../x", "", true},
+		{"", "GET", "", "", true},
+	} {
+		got, err := proposedTarget(c.base, c.method, c.name)
+		if (err != nil) != c.fails || got != c.want {
+			t.Errorf("%s %s %q: %q %v", c.base, c.method, c.name, got, err)
+		}
+	}
+}
+
+func TestConnectionBase(t *testing.T) {
+	declared := "http://connect.internal.whisk:8443/stripe"
+	for _, c := range []struct{ asked, want string }{
+		{"", declared},
+		{"http://connect.internal.whisk:8443/stripe", "http://connect.internal.whisk:8443/stripe"},
+		{"https://elsewhere.example/stripe", ""},
+	} {
+		if got := connectionBase(c.asked, "stripe", declared); got != c.want {
+			t.Errorf("%q: %q", c.asked, got)
+		}
+	}
+}
