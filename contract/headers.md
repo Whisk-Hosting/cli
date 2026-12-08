@@ -189,11 +189,13 @@ the request headers it names. `HEAD` is answered from the `GET`'s entry. Request
 `/.whisk/*`, to the health path, with `Authorization`, `Range` or `Upgrade`, and every other
 method always reach the app; a request with `Cache-Control: no-cache` or `Pragma: no-cache` (a
 hard refresh) reaches the app and replaces the entry. Preview hosts and app-to-app calls are
-never cached.
+never cached. Once an entry is past its age, the edge still keeps it for a day, or for the
+answer's own `stale-if-error` seconds up to a week, and answers with it when the app fails: a
+`5xx` from the app, or no answer at all.
 
 | Header | Present when | Value |
 |---|---|---|
-| `X-Whisk-Cache` | the answer was eligible for the edge cache | `hit`: served from the edge cache, with `Age` in seconds since the app gave it; `miss`: the app answered and the edge kept the answer (when its body was within the limit) |
+| `X-Whisk-Cache` | the answer was eligible for the edge cache | `hit`: served from the edge cache, with `Age` in seconds since the app gave it; `miss`: the app answered and the edge kept the answer (when its body was within the limit); `stale`: the app failed and the edge answered with the answer it kept |
 
 Send `Cache-Control: private, max-age=<seconds>` on pages and reads that may be a little old, and
 `public` on a page anyone may see. Never put a `max-age` on an answer that must be current, and
