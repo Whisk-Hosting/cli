@@ -129,7 +129,7 @@ These paths are reserved on every app hostname and never reach the app:
 
 | Path | Behaviour |
 |---|---|
-| `/.whisk/login?return=<path>` | Forces login, then redirects to `return`. Use it to sign someone in from a public route. |
+| `/.whisk/login?return=<path>&login_hint=<email>` | Forces login, then redirects to `return`. Use it to sign someone in from a public route. `login_hint` is optional: when the app already knows who is signing in, sign-in goes straight on with that address, so someone who signs in with a code is asked only for the code. |
 | `/.whisk/logout?return=<path>` | Ends the session on this hostname, then redirects to `return`. |
 | `/.whisk/ready` | 200 when the app is awake; used by the waking page. |
 | `/.whisk/media/<id>`, `/.whisk/player.js` | An uploaded video or audio file and the player that plays it. |
