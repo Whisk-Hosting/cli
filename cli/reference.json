@@ -832,8 +832,8 @@
       "usage": "skip doctor"
      },
      {
-      "name": "--message string",
-      "usage": "what changed, shown with the deploy: a title, a blank line, then one line for each thing people will see; commits uncommitted changes with it (implies --commit)"
+      "name": "--message stringArray",
+      "usage": "what changed, shown with the deploy: the first -m is the title (at most 72 characters), each further -m one thing people will see (at most 160); commits uncommitted changes with it (implies --commit)"
      },
      {
       "name": "--no-wait",

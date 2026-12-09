@@ -11086,6 +11086,9 @@
         },
         "environment": {
           "type": "string"
+        },
+        "note_advice": {
+          "type": "string"
         }
       },
       "required": [
@@ -11149,6 +11152,12 @@
         "base_commit": {
           "type": "string"
         },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "delete": {
           "items": {
             "type": "string"
@@ -11163,13 +11172,15 @@
         },
         "message": {
           "type": "string"
+        },
+        "title": {
+          "type": "string"
         }
       },
       "required": [
         "base_commit",
         "delete",
-        "files",
-        "message"
+        "files"
       ],
       "type": "object"
     },

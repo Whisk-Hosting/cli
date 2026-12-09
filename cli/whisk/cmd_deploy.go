@@ -22,6 +22,7 @@ import (
 	"github.com/whisk-run/contract/apitypes"
 	"github.com/whisk-run/contract/endpoints"
 	werrors "github.com/whisk-run/contract/errors"
+	"github.com/whisk-run/contract/note"
 	"github.com/whisk-run/contract/status"
 )
 
@@ -42,7 +43,10 @@ func deployCommand(run func(*cobra.Command, []string) error) *cobra.Command {
 		Short: "Push the repository to Whisk and follow the deploy until it is live",
 		Long: `Runs doctor (errors abort; --force skips it), makes sure the directory is a git repository with
 everything committed (--commit commits what is not ignored as "whisk deploy"; it is the default for
-a directory that is not a repository yet; -m "what changed" commits it with that message instead),
+a directory that is not a repository yet). -m commits it with a note the business reads instead: the
+first -m is the title, at most 72 characters, and each further -m one thing that changed, at most
+160 characters, such as -m "Invoices can be paid by card" -m "The invoice page has a Pay button".
+A note that does not fit is refused with CHANGE_NOTE_INVALID before anything is pushed.
 points the remote "whisk" at the app's repository, pushes
 with the token as the credential (never written to .git/config), and streams the deploy's phases
 until it is live or failed. With --json every event is one JSON line, then one summary object.
@@ -371,10 +375,21 @@ func localOnly(p string) bool {
 }
 
 func commitMessage(given string) string {
-	if m := strings.TrimSpace(given); m != "" {
-		return m
+	if strings.TrimSpace(given) != "" {
+		return note.Message(note.Read(given))
 	}
 	return "whisk deploy"
+}
+
+func messageRefused(given string) error {
+	if strings.TrimSpace(given) == "" {
+		return nil
+	}
+	problems := note.Problems(note.Read(given))
+	if len(problems) == 0 {
+		return nil
+	}
+	return output.New(note.Code, strings.Join(problems, " "), note.Fix+` With whisk deploy the first -m is the title and each further -m is one line under it: whisk deploy -m "Invoices can be paid by card" -m "The invoice page has a Pay button".`, map[string]any{"problems": problems})
 }
 
 func (s *session) identityArgs() []string {

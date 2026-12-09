@@ -456,14 +456,16 @@ app changes what it is for, change the description in the same commit. An owner 
 three on the home, and what they set stays, so doctor tells you when your values are no longer the
 ones shown.
 
-**Say what changed, plainly.** The business reads every deploy on its home page and the app's page:
-the first line of the commit is the change's title, and each line of the body after a blank line is
-one thing that changed. Write for the people who use the app, as you would say it to them out loud.
-Say what they will see or can now do, in their words, in the present tense. One plain sentence a
-line, under 72 characters. No file, function, table or library names, no "refactor", "handle",
+**Say what changed, plainly.** The business reads every deploy on its home page and the app's page,
+as a title and the lines under it. The title is one plain line of at most 72 characters; under it
+go up to 12 lines of at most 160, one thing that changed each. Write for the people who use the
+app, as you would say it to them out loud. Say what they will see or can now do, in their words,
+in the present tense. No file, function, table or library names, no "refactor", "handle",
 "ensure", "update logic", "improve", "via" or "so that", and no ticket numbers. A change to stored
-data says what it holds, in words. `-m` takes the whole message, title and lines; when you commit
-yourself, write the body too.
+data says what it holds, in words. With `whisk deploy`, the first `-m` is the title and each further
+`-m` one line; deploy_app takes `title` and `changes`; a commit of your own is the title, a blank
+line, then one line per change. A note that does not fit is refused (`CHANGE_NOTE_INVALID`); a
+commit pushed with git deploys with its title cut down to fit, which reads worse than one you wrote.
 
 | Write | Not |
 |---|---|
@@ -475,12 +477,11 @@ yourself, write the body too.
 | Remind signers again after two days | Ensure reminder cron handles 48h threshold |
 
 ```
-whisk deploy -m "Show the same-day cutoff on every order
-
-Orders placed before 2 pm say they ship today
-The cutoff time can be changed in Settings
-The packing list puts same-day orders first
-Orders remember whether they ship the same day"
+whisk deploy -m "Show the same-day cutoff on every order" \
+  -m "Orders placed before 2 pm say they ship today" \
+  -m "The cutoff time can be changed in Settings" \
+  -m "The packing list puts same-day orders first" \
+  -m "Orders remember whether they ship the same day"
 ```
 
 **Design plainly.** Every colour, border, badge and animation on a page shows the person where

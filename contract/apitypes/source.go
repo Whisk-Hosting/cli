@@ -5,6 +5,7 @@ type SourceCommit struct {
 	Changed     bool   `json:"changed"`
 	DeployID    string `json:"deploy_id,omitempty"`
 	Environment string `json:"environment,omitempty"`
+	NoteAdvice  string `json:"note_advice,omitempty"`
 }
 
 type SourceTreeEntry struct {

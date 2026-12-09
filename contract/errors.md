@@ -698,6 +698,26 @@ release first, make a branch from `whisk/upstream`, push it and start its previe
 {"error":{"code":"BRANCH_RESERVED","message":"upstream is where Whisk puts CRM's releases in crm's repository, so nothing else moves it.","fix":"Work on a branch of your own. To take a release, run whisk managed merge with main checked out (or git fetch whisk, git merge whisk/upstream), then whisk deploy. To try one first, make a branch from whisk/upstream, push it and start its preview.","docs":"https://skill.whisk.run/errors/BRANCH_RESERVED","details":{"app":"crm","branch":"upstream"}}}
 ```
 
+## CHANGE_NOTE_INVALID
+
+Status: 400 · Surface: api, cli, git
+
+When: a deploy's note does not fit the shape the business reads it in. A note is a title of at most
+72 characters and up to 12 lines under it of at most 160 characters each. A deploy that gives
+`title` and `changes` is refused when they do not fit, and so is `whisk deploy -m`. A commit pushed
+with git, or an older client's `message`, deploys with its note fitted: a long title becomes its
+first sentence or the words before its colon, and the rest moves under it. The push answers a
+`whisk:` line, and the API answers `note_advice`. `details.problems` lists each thing that does not
+fit.
+
+Fix: Give the change a title of at most 72 characters that says what people will notice, such as
+"Invoices can be paid by card". Put each thing that changed on a line of its own under it, at most
+12 lines of 160 characters, in the words of the people who use the app.
+
+```json
+{"error":{"code":"CHANGE_NOTE_INVALID","message":"The change's title is 204 characters, and a title is at most 72.","fix":"Give the change a title of at most 72 characters that says what people will notice, such as \"Invoices can be paid by card\". Put each thing that changed on a line of its own under it, at most 12 lines of 160 characters, in the words of the people who use the app.","docs":"https://skill.whisk.run/errors/CHANGE_NOTE_INVALID","details":{"problems":["The change's title is 204 characters, and a title is at most 72."]}}}
+```
+
 ## CHANNEL_INVALID
 
 Status: 400 · Surface: api, cli
