@@ -669,6 +669,18 @@ Fix: Try again later; nothing in the business needs to change.
 {"error":{"code":"MANAGED_NO_RELEASE","message":"The ERP link has no release ready yet.","fix":"Try again later.","docs":"https://skill.whisk.run/errors/MANAGED_NO_RELEASE","details":{"product":"erp-link"}}}
 ```
 
+## MANAGED_COPY_EXISTS
+
+Status: 409 · Surface: api
+
+When: a business asked to add a product it already has a copy of, or while that product is still being added to it. A business keeps one copy of each product, so a repeated or retried add never makes, or bills, a second.
+
+Fix: Use the copy the business has. To start again, delete it first, then add the product.
+
+```json
+{"error":{"code":"MANAGED_COPY_EXISTS","message":"The business already has The ERP link as erp-link.","fix":"Use erp-link. To start again, delete erp-link first, then add erp-link.","docs":"https://skill.whisk.run/errors/MANAGED_COPY_EXISTS","details":{"product":"erp-link","app":"erp-link"}}}
+```
+
 ## MANAGED_SOURCE_IN_USE
 
 Status: 409 · Surface: api
