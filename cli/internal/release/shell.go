@@ -94,12 +94,7 @@ func VerifyMLDSA(publicB64 string, sums []byte) error {
 	if err != nil {
 		return errors.New("the embedded ML-DSA release public key is not an ML-DSA-65 key")
 	}
-	signed, sig, err := mldsaSigned(sums)
-	if err != nil {
-		return err
-	}
-	if err := mldsa.Verify(pub, signed, sig, &mldsa.Options{Context: mldsaContextText}); err != nil {
-		return ErrBadSignature
-	}
-	return nil
+	return anyVerifies(mldsaSignatures(sums), func(signed, sig []byte) error {
+		return mldsa.Verify(pub, signed, sig, &mldsa.Options{Context: mldsaContextText})
+	})
 }

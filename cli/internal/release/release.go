@@ -8,8 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/samber/lo"
 )
 
 func AssetName(goos, goarch string) string {
@@ -153,19 +156,36 @@ func mldsaPublicRaw(publicB64 string) ([]byte, error) {
 	return raw, nil
 }
 
+func MLDSASignatureLine(sig []byte) string { return mldsaSignatureLine(sig) }
+
 func mldsaSignatureLine(sig []byte) string {
 	return mldsaMark + base64.StdEncoding.EncodeToString(sig) + "\n"
 }
 
-func mldsaSigned(sums []byte) (signed, sig []byte, err error) {
+type mldsaSignature struct {
+	signed, sig []byte
+}
+
+func mldsaSignatures(sums []byte) []mldsaSignature {
 	text := strings.TrimSuffix(string(sums), "\n")
-	i := strings.LastIndex(text, "\n"+mldsaMark)
-	if i < 0 {
-		return nil, nil, ErrBadSignature
+	lines := strings.SplitAfter(text, "\n")
+	return lo.FilterMap(lines, func(line string, i int) (mldsaSignature, bool) {
+		encoded, ok := strings.CutPrefix(line, mldsaMark)
+		if !ok || i == 0 {
+			return mldsaSignature{}, false
+		}
+		sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
+		return mldsaSignature{signed: []byte(strings.Join(lines[:i], "")), sig: sig}, err == nil && onlyMarksAfter(lines[i+1:])
+	})
+}
+
+func anyVerifies(sigs []mldsaSignature, verify func(signed, sig []byte) error) error {
+	if slices.ContainsFunc(sigs, func(m mldsaSignature) bool { return verify(m.signed, m.sig) == nil }) {
+		return nil
 	}
-	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(text[i+1+len(mldsaMark):]))
-	if err != nil {
-		return nil, nil, ErrBadSignature
-	}
-	return []byte(text[:i+1]), decoded, nil
+	return ErrBadSignature
+}
+
+func onlyMarksAfter(lines []string) bool {
+	return !slices.ContainsFunc(lines, func(l string) bool { return !strings.HasPrefix(l, mldsaMark) })
 }

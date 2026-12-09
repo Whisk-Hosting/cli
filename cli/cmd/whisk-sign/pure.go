@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -113,4 +115,12 @@ func lastGoVersion(facts []fileFact) string {
 		}
 	}
 	return ""
+}
+
+func publicKeyOf(b64 string) (ed25519.PublicKey, error) {
+	pub, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		return nil, errors.New("a key signed elsewhere needs its public key in WHISK_RELEASE_PUBKEY")
+	}
+	return pub, nil
 }

@@ -134,4 +134,21 @@ func TestMLDSALine(t *testing.T) {
 			t.Errorf("accepted %q", bad[:30])
 		}
 	}
+	older, err := GenerateMLDSAKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	line2, err := SignMLDSA(older.Private, []byte(signed))
+	if err != nil {
+		t.Fatal(err)
+	}
+	both := signed + line2
+	for _, key := range []string{kp.Public, older.Public} {
+		if err := VerifyMLDSA(key, []byte(both)); err != nil {
+			t.Errorf("a release signed by a new and an old key fails for one of them: %v", err)
+		}
+	}
+	if VerifyMLDSA(kp.Public, []byte(strings.Replace(both, "abc", "abd", 1))) == nil {
+		t.Error("a changed checksum passed under two signatures")
+	}
 }

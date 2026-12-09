@@ -44,10 +44,6 @@ func provenance(keyPath, dir, version, released string) error {
 	if err != nil {
 		return fmt.Errorf("released %q is not a unix time", released)
 	}
-	key, err := os.ReadFile(keyPath)
-	if err != nil {
-		return err
-	}
 	paths, err := programs(dir)
 	if err != nil {
 		return err
@@ -61,12 +57,23 @@ func provenance(keyPath, dir, version, released string) error {
 	if err != nil {
 		return err
 	}
-	env, err := attest.Envelope(st, string(key))
+	env, err := envelope(keyPath, st)
 	if err != nil {
 		return err
 	}
 	_, written := os.Stdout.Write(env)
 	return written
+}
+
+func envelope(keyPath string, st []byte) ([]byte, error) {
+	if program, ok := signedElsewhere(keyPath); ok {
+		return envelopeElsewhere(program, st)
+	}
+	key, err := os.ReadFile(keyPath)
+	if err != nil {
+		return nil, err
+	}
+	return attest.Envelope(st, string(key))
 }
 
 func readBuildInfo(p string) (*debug.BuildInfo, error) {

@@ -64,6 +64,9 @@ func pubkey(keyPath string) error {
 }
 
 func sign(keyPath, file string) error {
+	if program, ok := signedElsewhere(keyPath); ok {
+		return signElsewhere(program, file)
+	}
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
 		return err
@@ -126,6 +129,9 @@ func pubkeyMLDSA(keyPath string) error {
 }
 
 func signMLDSA(keyPath, file string) error {
+	if program, ok := signedElsewhere(keyPath); ok {
+		return signMLDSAElsewhere(program, file)
+	}
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
 		return err
