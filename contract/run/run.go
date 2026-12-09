@@ -51,64 +51,6 @@ func once(ctx context.Context, name string, timeout time.Duration, fn func(conte
 	return err
 }
 
-type Option func(*options)
-
-type options struct{ now bool }
-
-func Now() Option { return func(o *options) { o.now = true } }
-
-func Every(ctx context.Context, name string, every, timeout time.Duration, fn func(context.Context) error, opts ...Option) {
-	var o options
-	for _, opt := range opts {
-		opt(&o)
-	}
-	if o.now && ctx.Err() == nil {
-		_ = once(ctx, name, timeout, fn)
-	}
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			_ = once(ctx, name, timeout, fn)
-		}
-	}
-}
-
-func EveryOf(ctx context.Context, name string, every, timeout func() time.Duration, fn func(context.Context) error, opts ...Option) {
-	var o options
-	for _, opt := range opts {
-		opt(&o)
-	}
-	if o.now && ctx.Err() == nil {
-		_ = once(ctx, name, timeout(), fn)
-	}
-	for {
-		wait := every()
-		if wait <= 0 {
-			wait = time.Second
-		}
-		t := time.NewTimer(wait)
-		select {
-		case <-ctx.Done():
-			t.Stop()
-			return
-		case <-t.C:
-			_ = once(ctx, name, timeout(), fn)
-		}
-	}
-}
-
-func EveryInBackground(ctx context.Context, name string, every, timeout time.Duration, fn func(context.Context) error, opts ...Option) {
-	go Every(ctx, name, every, timeout, fn, opts...)
-}
-
-func EveryOfInBackground(ctx context.Context, name string, every, timeout func() time.Duration, fn func(context.Context) error, opts ...Option) {
-	go EveryOf(ctx, name, every, timeout, fn, opts...)
-}
-
 func Backoff(failures int) time.Duration {
 	if failures < 1 {
 		return 0
