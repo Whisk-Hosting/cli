@@ -1,13 +1,16 @@
 package inbound
 
 import (
-	"net/mail"
+	"cmp"
 	"slices"
 	"strings"
 	"time"
 )
 
-const PlanFeature = "inbox"
+const (
+	PlanFeature = "inbox"
+	Allowance   = "emails_received_per_day"
+)
 
 const (
 	MaxMessageBytes = 25 << 20
@@ -15,6 +18,7 @@ const (
 	MaxBodyBytes    = 1 << 20
 	PerMinute       = 30
 	PerDay          = 1000
+	PastAllowance   = 4
 	BytesPerDay     = 1 << 30
 	MaxApps         = 5
 )
@@ -97,33 +101,29 @@ func IsSlug(s string) bool {
 		!strings.ContainsFunc(s, func(r rune) bool { return (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' })
 }
 
-func bare(s string) string {
-	s = strings.TrimSpace(s)
-	if a, err := mail.ParseAddress(s); err == nil {
-		s = a.Address
+func Allowed(allow []string, from, dmarc string) bool {
+	addr := addressOf(from)
+	at := strings.LastIndexByte(addr, '@')
+	switch {
+	case len(allow) == 0:
+		return true
+	case strings.EqualFold(dmarc, "fail"), at <= 0:
+		return false
 	}
-	return strings.ToLower(strings.Trim(s, "<>"))
+	return slices.ContainsFunc(allow, func(raw string) bool {
+		a := strings.ToLower(strings.TrimSpace(raw))
+		return a == addr || (strings.HasPrefix(a, "@") && a == addr[at:])
+	})
 }
 
-func Allowed(allow []string, from, dmarc string) bool {
-	if len(allow) == 0 {
-		return true
+func DayLimit(allowance int64, billsPast bool) int {
+	switch {
+	case allowance <= 0:
+		return PerDay
+	case billsPast:
+		return int(allowance) * PastAllowance
 	}
-	if strings.EqualFold(dmarc, "fail") {
-		return false
-	}
-	addr := bare(from)
-	at := strings.LastIndexByte(addr, '@')
-	if at <= 0 {
-		return false
-	}
-	for _, a := range allow {
-		a = strings.ToLower(strings.TrimSpace(a))
-		if a == addr || (strings.HasPrefix(a, "@") && a == addr[at:]) {
-			return true
-		}
-	}
-	return false
+	return int(allowance)
 }
 
 type Counts struct {
@@ -139,6 +139,7 @@ type Admission struct {
 	AllowFrom []string
 	Paused    bool
 	NotOnPlan bool
+	PerDay    int
 	Counts    Counts
 }
 
@@ -152,7 +153,7 @@ func Admit(a Admission) string {
 		return ReasonNotOnPlan
 	case !Allowed(a.AllowFrom, a.From, a.DMARC):
 		return ReasonSenderNotAllowed
-	case a.Counts.LastMinute >= PerMinute, a.Counts.Today >= PerDay:
+	case a.Counts.LastMinute >= PerMinute, a.Counts.Today >= cmp.Or(a.PerDay, PerDay):
 		return ReasonRateLimited
 	case a.Counts.BytesToday+a.Bytes > BytesPerDay:
 		return ReasonDailyBytes

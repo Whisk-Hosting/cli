@@ -49,6 +49,18 @@ func TestNames(t *testing.T) {
 	}
 }
 
+func TestDayLimit(t *testing.T) {
+	for _, c := range []struct {
+		allowance int64
+		bills     bool
+		want      int
+	}{{0, false, PerDay}, {0, true, PerDay}, {500, false, 500}, {500, true, 500 * PastAllowance}} {
+		if got := DayLimit(c.allowance, c.bills); got != c.want {
+			t.Errorf("DayLimit(%d, %v) = %d, want %d", c.allowance, c.bills, got, c.want)
+		}
+	}
+}
+
 func TestAddress(t *testing.T) {
 	if got := Address("orders", "acme", "In.Whisk.Run"); got != "orders.acme@in.whisk.run" {
 		t.Fatalf("Address = %q", got)
@@ -132,6 +144,8 @@ func TestAdmit(t *testing.T) {
 		{"a sender not on the list", func(a Admission) Admission { a.AllowFrom = []string{"@lab.example"}; return a }, ReasonSenderNotAllowed},
 		{"the minute's limit", func(a Admission) Admission { a.Counts.LastMinute = PerMinute; return a }, ReasonRateLimited},
 		{"the day's limit", func(a Admission) Admission { a.Counts.Today = PerDay; return a }, ReasonRateLimited},
+		{"the plan's allowance", func(a Admission) Admission { a.PerDay, a.Counts.Today = 500, 500; return a }, ReasonRateLimited},
+		{"under a larger allowance", func(a Admission) Admission { a.PerDay, a.Counts.Today = 10000, PerDay; return a }, ""},
 		{"the day's bytes", func(a Admission) Admission { a.Counts.BytesToday = BytesPerDay - 999; return a }, ReasonDailyBytes},
 		{"a refused sender does not reach the rates", func(a Admission) Admission {
 			a.AllowFrom, a.Counts.Today = []string{"@lab.example"}, PerDay
