@@ -2646,6 +2646,22 @@ token that was on that machine.
 {"error":{"code":"PACKAGE_MALICIOUS","message":"flatmap-stream 0.1.1 in package-lock.json (MAL-2025-20690) is a known malicious package, so Whisk stopped this deploy before building it.","fix":"Remove each package in details.packages from the app's dependencies and its lockfile, along with whatever brought it in, then deploy again. Do not install it anywhere to look at it. If it was ever installed, on a laptop, in CI or in an earlier build, treat every secret that machine or the app could read as exposed: ask the human to set new values for the app's secrets and to rotate any token that was on that machine.","docs":"https://skill.whisk.run/errors/PACKAGE_MALICIOUS","details":{"build_id":"01J9","fault":"app","count":1,"packages":[{"package":"flatmap-stream","ecosystem":"npm","version":"0.1.1","path":"package-lock.json","advisory":"MAL-2025-20690","url":"https://osv.dev/vulnerability/MAL-2025-20690"}]}}}
 ```
 
+## CODE_MALWARE
+
+Status: - · Surface: deploy, cli
+
+When: a file in the commit matches a known malware signature. Whisk scans every deploy's code
+while it builds, on every plan, and stops the deploy before it goes live, so the previous deploy
+is still live. `details.signature` names the signature and `details.commit` the commit.
+
+Fix: Find the file that matches and remove it from the repository, along with whatever added it,
+then commit and deploy again. If you did not write it, treat the machine that wrote the commit as
+compromised: ask the human to rotate the app's secrets and any token that machine held.
+
+```json
+{"error":{"code":"CODE_MALWARE","message":"Commit 4f2a9c1 has a file that matches known malware (Php.Webshell.Generic).","fix":"Find the file that matches and remove it from the repository, along with whatever added it, then commit and deploy again. If you did not write it, treat the machine that wrote the commit as compromised: ask the human to rotate the app's secrets and any token that machine held.","docs":"https://skill.whisk.run/errors/CODE_MALWARE","details":{"build_id":"01J9","fault":"app","commit":"4f2a9c1e","signature":"Php.Webshell.Generic"}}}
+```
+
 ## PACKAGE_CHECK_FAILED
 
 Status: - · Surface: deploy
