@@ -3,6 +3,7 @@ package supply
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -241,6 +242,8 @@ func TestAgesAsksEachRegistry(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"time": map[string]string{"24.1.0": when.Format(time.RFC3339), "created": "x"}})
 		case r.URL.Path == "/github.com/!burnt!sushi/toml/@v/v1.4.0.info":
 			_ = json.NewEncoder(w).Encode(map[string]any{"Version": "v1.4.0", "Time": when})
+		case r.URL.Path == "/se/rd/serde":
+			_, _ = fmt.Fprintf(w, "{\"vers\":\"1.0.227\",\"pubtime\":\"2020-01-01T00:00:00Z\"}\n{\"vers\":\"1.0.228\",\"pubtime\":%q}\n", when.Format(time.RFC3339))
 		case r.URL.Path == "/pypi/fastapi/0.120.0/json":
 			_ = json.NewEncoder(w).Encode(map[string]any{"urls": []map[string]any{
 				{"upload_time_iso_8601": when.Add(time.Hour)}, {"upload_time_iso_8601": when}}})
@@ -255,15 +258,17 @@ func TestAgesAsksEachRegistry(t *testing.T) {
 		{Ecosystem: Go, Name: "github.com/BurntSushi/toml", Version: "v1.4.0"},
 		{Ecosystem: PyPI, Name: "fastapi", Version: "0.120.0"},
 		{Ecosystem: PyPI, Name: "gone", Version: "1.0.0"},
+		{Ecosystem: Crate, Name: "serde", Version: "1.0.228"},
+		{Ecosystem: Crate, Name: "serde", Version: "9.9.9"},
 	}
-	o := Options{NPM: srv.URL, GoProxy: srv.URL, PyPI: srv.URL, Client: srv.Client()}
+	o := Options{NPM: srv.URL, GoProxy: srv.URL, PyPI: srv.URL, Crates: srv.URL, Client: srv.Client()}
 	got := Ages(context.Background(), o, ps)
-	for _, p := range []Package{ps[0], ps[2], ps[3]} {
+	for _, p := range []Package{ps[0], ps[2], ps[3], ps[5]} {
 		if a := got[AgeKey(p)]; !a.Published.Equal(when) || a.Err != "" {
 			t.Errorf("%s: got %+v, want %v", AgeKey(p), a, when)
 		}
 	}
-	for _, p := range []Package{ps[1], ps[4]} {
+	for _, p := range []Package{ps[1], ps[4], ps[6]} {
 		if a := got[AgeKey(p)]; a.Err == "" || !a.Published.IsZero() {
 			t.Errorf("%s: got %+v, want why it is unknown", AgeKey(p), a)
 		}
@@ -276,6 +281,28 @@ func TestAgesAsksEachRegistry(t *testing.T) {
 	}
 	if npmAsks != 1 {
 		t.Errorf("npm was asked %d times for one package's two versions", npmAsks)
+	}
+}
+
+func TestCratePathFollowsTheSparseIndex(t *testing.T) {
+	for name, want := range map[string]string{"a": "1/a", "cc": "2/cc", "syn": "3/s/syn", "serde": "se/rd/serde"} {
+		if got := cratePath(name); got != want {
+			t.Errorf("cratePath(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestAdmittedStartsAfreshWhenFull(t *testing.T) {
+	when := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	seen := map[string]time.Time{"a": when, "b": when}
+	if got := admitted(seen, map[string]time.Time{"c": when}, 3); len(got) != 3 {
+		t.Errorf("with room it keeps what it saw: %v", got)
+	}
+	if got := admitted(seen, map[string]time.Time{"c": when, "d": when}, 3); len(got) != 2 || !got["c"].Equal(when) {
+		t.Errorf("when full it keeps only what it learned: %v", got)
+	}
+	if len(seen) != 2 {
+		t.Errorf("admitted changed what it was given: %v", seen)
 	}
 }
 
@@ -318,5 +345,36 @@ func TestVouchedVersionsPassTheWaitForEveryApp(t *testing.T) {
 	mine := Allowed(map[string][]byte{"x": []byte("minimatch@11.0.10 my own reason\n")})
 	if mine["minimatch@11.0.10"] != "my own reason" {
 		t.Errorf("an app's own reason gave way to Whisk's: %q", mine["minimatch@11.0.10"])
+	}
+}
+
+func TestParseCargo(t *testing.T) {
+	lock := `version = 4
+
+[[package]]
+name = "flow-sign"
+version = "0.0.0"
+dependencies = [
+ "hex",
+]
+
+[[package]]
+name = "hex"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
+[[package]]
+name = "forked"
+version = "1.0.0"
+source = "git+https://example.com/forked#abc"
+`
+	got := ParseCargo("flow/Cargo.lock", []byte(lock))
+	want := []Package{
+		{Ecosystem: Crate, Name: "forked", Version: "1.0.0", Source: "git+https://example.com/forked#abc", NoHash: true, Lockfile: "flow/Cargo.lock"},
+		{Ecosystem: Crate, Name: "hex", Version: "0.4.3", Lockfile: "flow/Cargo.lock"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v\nwant %+v", got, want)
 	}
 }

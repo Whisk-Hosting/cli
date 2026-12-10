@@ -14,9 +14,10 @@ import (
 )
 
 const (
-	NPM  = "npm"
-	Go   = "Go"
-	PyPI = "PyPI"
+	NPM   = "npm"
+	Go    = "Go"
+	PyPI  = "PyPI"
+	Crate = "crates.io"
 )
 
 const DefaultDays = 7
@@ -43,7 +44,7 @@ func (p Package) Key() string { return p.Name + "@" + p.Version }
 
 func IsLockfile(p string) bool {
 	switch path.Base(p) {
-	case "package-lock.json", "go.sum", "go.work.sum", "uv.lock":
+	case "package-lock.json", "go.sum", "go.work.sum", "uv.lock", "Cargo.lock":
 		return true
 	}
 	return false
@@ -57,6 +58,8 @@ func Parse(file string, b []byte) ([]Package, error) {
 		return ParseGoSum(file, b), nil
 	case "uv.lock":
 		return ParseUV(file, b), nil
+	case "Cargo.lock":
+		return ParseCargo(file, b), nil
 	}
 	return nil, fmt.Errorf("%s is not a lockfile the check reads", file)
 }
@@ -78,7 +81,8 @@ func ParseNPM(file string, b []byte) ([]Package, error) {
 		return nil, fmt.Errorf("%s is not JSON: %w", file, err)
 	}
 	out := []Package{}
-	for key, e := range lock.Packages {
+	for _, key := range slices.Sorted(maps.Keys(lock.Packages)) {
+		e := lock.Packages[key]
 		i := strings.LastIndex(key, "node_modules/")
 		if i < 0 || e.Link || e.InBundle {
 			continue
@@ -166,6 +170,37 @@ func ParseUV(file string, b []byte) []Package {
 		}
 	}
 	flush()
+	return Unique(out)
+}
+
+const cratesRegistry = "registry+https://github.com/rust-lang/crates.io-index"
+
+func ParseCargo(file string, b []byte) []Package {
+	blocks := strings.Split(string(b), "[[package]]")
+	field := func(block, name string) (string, bool) {
+		for line := range strings.SplitSeq(block, "\n") {
+			k, v, ok := strings.Cut(line, "=")
+			if ok && strings.TrimSpace(k) == name {
+				return strings.Trim(strings.TrimSpace(v), `"`), true
+			}
+		}
+		return "", false
+	}
+	out := []Package{}
+	for _, block := range blocks[1:] {
+		source, fromSomewhere := field(block, "source")
+		if !fromSomewhere {
+			continue
+		}
+		name, _ := field(block, "name")
+		version, _ := field(block, "version")
+		_, hashed := field(block, "checksum")
+		p := Package{Ecosystem: Crate, Name: name, Version: version, Lockfile: file, NoHash: !hashed}
+		if source != cratesRegistry {
+			p.Source = source
+		}
+		out = append(out, p)
+	}
 	return Unique(out)
 }
 

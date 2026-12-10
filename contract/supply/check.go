@@ -3,21 +3,16 @@ package supply
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"github.com/whisk-run/contract/run"
-	"github.com/whisk-run/contract/run/runhttp"
 )
 
 type Options struct {
@@ -27,6 +22,7 @@ type Options struct {
 	Days               int
 	Now                time.Time
 	NPM, GoProxy, PyPI string
+	Crates             string
 	Client             *http.Client
 	Cache              *Cache
 }
@@ -38,28 +34,6 @@ type Cache struct {
 }
 
 func NewCache(max int) *Cache { return &Cache{seen: map[string]time.Time{}, max: max} }
-
-func (c *Cache) get(k string) (time.Time, bool) {
-	if c == nil {
-		return time.Time{}, false
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	t, ok := c.seen[k]
-	return t, ok
-}
-
-func (c *Cache) put(k string, t time.Time) {
-	if c == nil || t.IsZero() {
-		return
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if len(c.seen) >= c.max {
-		c.seen = map[string]time.Time{}
-	}
-	c.seen[k] = t
-}
 
 type Result struct {
 	Added    []Package `json:"added"`
@@ -174,177 +148,4 @@ func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 		return nil, fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(errb.String()))
 	}
 	return out.Bytes(), nil
-}
-
-func Ages(ctx context.Context, o Options, ps []Package) map[string]Age {
-	client := o.Client
-	if client == nil {
-		client = runhttp.Client(60 * time.Second)
-	}
-	reg := func(v, def string) string {
-		if v == "" {
-			return def
-		}
-		return strings.TrimSuffix(v, "/")
-	}
-	npm, goproxy, pypi := reg(o.NPM, "https://registry.npmjs.org"), reg(o.GoProxy, "https://proxy.golang.org"), reg(o.PyPI, "https://pypi.org")
-
-	type ask struct {
-		eco, name string
-		versions  []string
-	}
-	byName := map[string]*ask{}
-	var asks []*ask
-	var mu sync.Mutex
-	out := map[string]Age{}
-	for _, p := range ps {
-		if t, ok := o.Cache.get(AgeKey(p)); ok {
-			out[AgeKey(p)] = Age{Published: t}
-			continue
-		}
-		k := p.Ecosystem + " " + p.Name
-		if p.Ecosystem != NPM {
-			k += "@" + p.Version
-		}
-		a := byName[k]
-		if a == nil {
-			a = &ask{eco: p.Ecosystem, name: p.Name}
-			byName[k] = a
-			asks = append(asks, a)
-		}
-		a.versions = append(a.versions, p.Version)
-	}
-	set := func(eco, name, version string, t time.Time, err error) {
-		mu.Lock()
-		defer mu.Unlock()
-		a := Age{Published: t}
-		if err != nil {
-			a.Err = err.Error()
-		} else {
-			o.Cache.put(eco+" "+name+"@"+version, t)
-		}
-		out[eco+" "+name+"@"+version] = a
-	}
-	_ = run.Each(ctx, 8, asks, func(ctx context.Context, a *ask) error {
-		switch a.eco {
-		case NPM:
-			times, err := npmTimes(ctx, client, npm, a.name)
-			for _, v := range a.versions {
-				t, ok := times[v]
-				if err == nil && !ok {
-					set(a.eco, a.name, v, time.Time{}, fmt.Errorf("the npm registry lists no version %s of %s", v, a.name))
-					continue
-				}
-				set(a.eco, a.name, v, t, err)
-			}
-		case Go:
-			t, err := goTime(ctx, client, goproxy, a.name, a.versions[0])
-			set(a.eco, a.name, a.versions[0], t, err)
-		case PyPI:
-			t, err := pypiTime(ctx, client, pypi, a.name, a.versions[0])
-			set(a.eco, a.name, a.versions[0], t, err)
-		}
-		return nil
-	})
-	return out
-}
-
-func getJSON(ctx context.Context, client *http.Client, u string, v any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Accept", "application/json")
-	var last error
-	for attempt := range 3 {
-		if attempt > 0 {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(time.Duration(attempt) * 2 * time.Second):
-			}
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			last = err
-			continue
-		}
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 256<<20))
-		resp.Body.Close()
-		switch {
-		case err != nil:
-			last = err
-			continue
-		case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
-			return fmt.Errorf("%s answered %d: the registry does not have it", u, resp.StatusCode)
-		case resp.StatusCode != http.StatusOK:
-			last = fmt.Errorf("%s answered %d", u, resp.StatusCode)
-			continue
-		}
-		if err := json.Unmarshal(body, v); err != nil {
-			return fmt.Errorf("%s did not answer JSON: %w", u, err)
-		}
-		return nil
-	}
-	return last
-}
-
-func npmTimes(ctx context.Context, client *http.Client, registry, name string) (map[string]time.Time, error) {
-	var doc struct {
-		Time map[string]string `json:"time"`
-	}
-	if err := getJSON(ctx, client, registry+"/"+strings.Replace(url.PathEscape(name), "%40", "@", 1), &doc); err != nil {
-		return nil, err
-	}
-	out := map[string]time.Time{}
-	for v, s := range doc.Time {
-		if t, err := time.Parse(time.RFC3339, s); err == nil {
-			out[v] = t
-		}
-	}
-	return out, nil
-}
-
-func goTime(ctx context.Context, client *http.Client, proxy, module, version string) (time.Time, error) {
-	var info struct {
-		Time time.Time `json:"Time"`
-	}
-	err := getJSON(ctx, client, proxy+"/"+goEscape(module)+"/@v/"+goEscape(version)+".info", &info)
-	if err == nil && info.Time.IsZero() {
-		info.Time = PseudoTime(version)
-	}
-	return info.Time, err
-}
-
-func goEscape(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		if unicode.IsUpper(r) {
-			b.WriteByte('!')
-			r = unicode.ToLower(r)
-		}
-		b.WriteRune(r)
-	}
-	return b.String()
-}
-
-func pypiTime(ctx context.Context, client *http.Client, index, name, version string) (time.Time, error) {
-	var doc struct {
-		URLs []struct {
-			Uploaded time.Time `json:"upload_time_iso_8601"`
-		} `json:"urls"`
-	}
-	if err := getJSON(ctx, client, index+"/pypi/"+url.PathEscape(name)+"/"+url.PathEscape(version)+"/json", &doc); err != nil {
-		return time.Time{}, err
-	}
-	var first time.Time
-	for _, u := range doc.URLs {
-		if !u.Uploaded.IsZero() && (first.IsZero() || u.Uploaded.Before(first)) {
-			first = u.Uploaded
-		}
-	}
-	if first.IsZero() {
-		return first, fmt.Errorf("PyPI lists no files for %s %s", name, version)
-	}
-	return first, nil
 }
