@@ -454,10 +454,11 @@ Details: known only when the directory is bound to an app, because the answer co
 app on a plan without it (the free app) deploys without a cache and without `WHISK_KV_URL`,
 unless it already had a cache, which it keeps. The push and the deploy's logs then carry the
 line `whisk: W080 kv: the <plan> plan includes no key-value store, …`; the fix is to remove
-`kv` from whisk.yaml or move to Starter or above. `inbox` is not refused either: an app on Free
-or Starter deploys with its inbox declared, every message to it is dropped as `not_on_plan`, and
-the push carries `whisk: W080 inbox: the <plan> plan includes no inbox, …`; the fix is to remove
-`inbox` from whisk.yaml or move to Team or above. Nor is `flags`: an app on Free
+`kv` from whisk.yaml or move to Starter or above. `inbox` is not refused either: every plan
+includes one, and on a plan the operator stopped receiving for the app deploys with its inbox
+declared, every message to it is dropped as `not_on_plan`, and the push carries
+`whisk: W080 inbox: the <plan> plan includes no inbox, …`; the fix is to remove `inbox` from
+whisk.yaml. Nor is `flags`: an app on Free
 deploys with its flags declared, no request carries `X-Whisk-Flags`, so every flag reads as off,
 and the push carries `whisk: W080 flags: the <plan> plan includes no feature flags, …`; the fix
 is to remove `flags` from whisk.yaml or move to Starter or above.

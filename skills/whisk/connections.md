@@ -3,8 +3,8 @@
 The rest of §8 of the Whisk skill (https://skill.whisk.run/), which an agent reads first. Read it when the app receives email, calls another app of the business, reaches the internet, or connects to an outside service or an AI model.
 
 **Receiving email.** Declare an inbox and every message to the app's address is stored, then
-delivered to the handler like a webhook: verified, retried, listed and replayable. The Team plan
-and above include an inbox; on Free and Starter every message is dropped (`W080` says so).
+delivered to the handler like a webhook: verified, retried, listed and replayable. Every plan
+includes an inbox.
 
 ```yaml
 inbox:
