@@ -386,6 +386,75 @@ Fix: Ask an owner to choose a paid plan on the business's billing page. Preview 
 {"error":{"code":"FREE_APP_TAKEN","message":"Acme Labs has no free app: each person and each work email domain gets one, and Acme Ltd already has it.","fix":"Choose a paid plan for Acme Labs on its billing page. Preview deployments remain available.","docs":"https://skill.whisk.run/errors/FREE_APP_TAKEN","details":{"held_by":"Acme Ltd"}}}
 ```
 
+## DRAFT_SIGN_IN
+
+Status: 401 · Surface: api
+
+When: a chat assistant that is not signed in asks to publish a draft, or for anything else that
+needs a business: the person's draft stays as it is, and publishing it waits for them to sign up.
+`details.claim_url` is the draft's own sign-up page.
+
+Fix: Ask the person to connect Whisk when the assistant offers it, or to open the claim_url and
+sign up there. The draft moves into their new business and is published.
+
+```json
+{"error":{"code":"DRAFT_SIGN_IN","message":"Publishing Job Tracker needs a Whisk account.","fix":"Ask the person to connect Whisk, or to sign up at https://whisk.run/drafts/k3x9q2m7, then call deploy_app again.","docs":"https://skill.whisk.run/errors/DRAFT_SIGN_IN","details":{"app":"job-tracker","claim_url":"https://whisk.run/drafts/k3x9q2m7"}}}
+```
+
+## DRAFT_ONE_AT_A_TIME
+
+Status: 409 · Surface: api
+
+When: a chat assistant that is not signed in asks to build a second app while the person's first
+draft is still waiting to be claimed. A person keeps one draft at a time.
+
+Fix: Keep changing the draft named in `details.app`, or ask the person to sign up and publish it
+first.
+
+```json
+{"error":{"code":"DRAFT_ONE_AT_A_TIME","message":"A draft of Job Tracker is already waiting, and a person keeps one draft at a time.","fix":"Keep changing job-tracker with build_draft, or ask the person to sign up to publish it.","docs":"https://skill.whisk.run/errors/DRAFT_ONE_AT_A_TIME","details":{"app":"job-tracker"}}}
+```
+
+## DRAFT_BUILDS_USED
+
+Status: 429 · Surface: api
+
+When: a chat assistant that is not signed in asks for another draft build after the person has
+had every build a draft allows. Signing up lifts the limit.
+
+Fix: Ask the person to sign up to publish the draft and keep building.
+
+```json
+{"error":{"code":"DRAFT_BUILDS_USED","message":"This draft has had its 5 builds.","fix":"Ask the person to sign up at https://whisk.run/drafts/k3x9q2m7 to publish it and keep building.","docs":"https://skill.whisk.run/errors/DRAFT_BUILDS_USED","details":{"limit":5,"claim_url":"https://whisk.run/drafts/k3x9q2m7"}}}
+```
+
+## DRAFTS_BUSY
+
+Status: 429 · Surface: api
+
+When: more drafts were started in the last hour, across everyone not signed in, than Whisk
+builds before people sign up. Drafts already started keep building.
+
+Fix: Ask the person to sign up to Whisk and build the app in their business, or try again in an
+hour.
+
+```json
+{"error":{"code":"DRAFTS_BUSY","message":"Whisk started as many drafts as it builds in an hour.","fix":"Ask the person to sign up to Whisk and build the app in their business, or try again in an hour.","docs":"https://skill.whisk.run/errors/DRAFTS_BUSY","details":{"limit":30}}}
+```
+
+## DRAFT_GONE
+
+Status: 410 · Surface: api
+
+When: a draft's sign-up page was opened after the draft was claimed or deleted. A draft nobody
+claims is deleted three days after it was started.
+
+Fix: Ask the chat assistant to build the app again.
+
+```json
+{"error":{"code":"DRAFT_GONE","message":"This draft was deleted three days after it was started.","fix":"Ask the chat assistant to build the app again.","docs":"https://skill.whisk.run/errors/DRAFT_GONE","details":{}}}
+```
+
 ## PRIVATE_START_ENDED
 
 Status: 402 · Surface: api, git, cli

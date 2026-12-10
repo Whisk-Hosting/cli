@@ -5329,6 +5329,70 @@
       ],
       "type": "object"
     },
+    "apitypes.DraftClaim": {
+      "properties": {
+        "made": {
+          "$ref": "#/$defs/apitypes.Org"
+        },
+        "move": {
+          "type": "string"
+        },
+        "org": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "move",
+        "org"
+      ],
+      "type": "object"
+    },
+    "apitypes.DraftClaimRequest": {
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/apitypes.AccessChoice"
+        }
+      },
+      "required": [
+        "access"
+      ],
+      "type": "object"
+    },
+    "apitypes.DraftInfo": {
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "business": {
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "orgs": {
+          "items": {
+            "$ref": "#/$defs/apitypes.Org"
+          },
+          "type": "array"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "business",
+        "expires_at",
+        "name",
+        "orgs",
+        "url"
+      ],
+      "type": "object"
+    },
     "apitypes.Drift": {
       "properties": {
         "never_ran": {
@@ -13688,6 +13752,11 @@
         "$ref": "#/$defs/apitypes.DeviceInfo"
       }
     },
+    "GET /v1/drafts/{code}": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DraftInfo"
+      }
+    },
     "GET /v1/feedback": {
       "answer": {
         "$ref": "#/$defs/apitypes.OwnFeedbackPage"
@@ -15144,6 +15213,14 @@
       },
       "body": {
         "$ref": "#/$defs/apitypes.DeviceTokenRequest"
+      }
+    },
+    "POST /v1/drafts/{code}/claim": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.DraftClaim"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.DraftClaimRequest"
       }
     },
     "POST /v1/feedback": {
