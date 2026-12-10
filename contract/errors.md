@@ -2349,6 +2349,46 @@ of the business has it, remove it there first (`whisk inbox domains remove <id>`
 {"error":{"code":"INBOX_DOMAIN_TAKEN","message":"results.acme.example cannot receive mail for this app: another app receives mail at it.","fix":"Use a subdomain only this app receives at, such as results.yourbusiness.com. If another app of yours has it, remove it there first.","docs":"https://skill.whisk.run/errors/INBOX_DOMAIN_TAKEN","details":{"domain":"results.acme.example","reason":"another app receives mail at it"}}}
 ```
 
+## INBOX_ADDRESS_INVALID
+
+Status: 400 · Surface: api, cli, stub
+
+When: an address was created for an app's inbox with a name that is not lower-case letters, digits
+and hyphens of up to 40 characters, or a label longer than 100 characters or over more than one
+line.
+
+Fix: Send a name like `northside` or `lab-2`, with no dots, spaces or `@`, and a short label on one
+line.
+
+```json
+{"error":{"code":"INBOX_ADDRESS_INVALID","message":"An address name is lower-case letters, digits and hyphens, up to 40 characters.","fix":"Send a name like northside or lab-2, with no dots, spaces or @.","docs":"https://skill.whisk.run/errors/INBOX_ADDRESS_INVALID","details":{"name":"North Side"}}}
+```
+
+## INBOX_ADDRESS_TAKEN
+
+Status: 409 · Surface: api, cli, stub
+
+When: an address was created with a name the app's inbox already has.
+
+Fix: List the app's addresses and use the one it has, or pick another name.
+
+```json
+{"error":{"code":"INBOX_ADDRESS_TAKEN","message":"This app already has an address named northside.","fix":"List the app's addresses and use the one it has, or pick another name.","docs":"https://skill.whisk.run/errors/INBOX_ADDRESS_TAKEN","details":{"name":"northside"}}}
+```
+
+## INBOX_ADDRESS_LIMIT
+
+Status: 409 · Surface: api, cli, stub
+
+When: an address was created for an app that already has 500.
+
+Fix: Remove addresses the app no longer uses, or tell one address's mail apart by its tag
+(`name+tag@…`).
+
+```json
+{"error":{"code":"INBOX_ADDRESS_LIMIT","message":"An app has at most 500 addresses.","fix":"Remove addresses the app no longer uses, or tell one address's mail apart by its tag (name+tag@…).","docs":"https://skill.whisk.run/errors/INBOX_ADDRESS_LIMIT","details":{"limit":500}}}
+```
+
 ## INBOX_UNAVAILABLE
 
 Status: 503 · Surface: api, cli

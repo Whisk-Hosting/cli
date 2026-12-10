@@ -7114,6 +7114,65 @@
       ],
       "type": "object"
     },
+    "apitypes.InboxAddress": {
+      "properties": {
+        "addresses": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "addresses",
+        "created_at",
+        "id",
+        "label",
+        "name"
+      ],
+      "type": "object"
+    },
+    "apitypes.InboxAddressRequest": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "apitypes.InboxAddresses": {
+      "properties": {
+        "addresses": {
+          "items": {
+            "$ref": "#/$defs/apitypes.InboxAddress"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "addresses"
+      ],
+      "type": "object"
+    },
     "apitypes.InboxDomain": {
       "properties": {
         "created_at": {
@@ -13594,6 +13653,11 @@
         "type": "null"
       }
     },
+    "DELETE /v1/orgs/{org}/apps/{app}/inbox/addresses/{id}": {
+      "answer": {
+        "type": "null"
+      }
+    },
     "DELETE /v1/orgs/{org}/apps/{app}/inbox/domains/{id}": {
       "answer": {
         "type": "null"
@@ -14597,6 +14661,11 @@
         "$ref": "#/$defs/apitypes.Inbox"
       }
     },
+    "GET /v1/orgs/{org}/apps/{app}/inbox/addresses": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.InboxAddresses"
+      }
+    },
     "GET /v1/orgs/{org}/apps/{app}/logs": {
       "answer": {
         "$ref": "#/$defs/apitypes.LogPage"
@@ -15598,6 +15667,14 @@
     "POST /v1/orgs/{org}/apps/{app}/github/sync": {
       "answer": {
         "$ref": "#/$defs/apitypes.SyncQueued"
+      }
+    },
+    "POST /v1/orgs/{org}/apps/{app}/inbox/addresses": {
+      "answer": {
+        "$ref": "#/$defs/apitypes.InboxAddress"
+      },
+      "body": {
+        "$ref": "#/$defs/apitypes.InboxAddressRequest"
       }
     },
     "POST /v1/orgs/{org}/apps/{app}/inbox/domains": {

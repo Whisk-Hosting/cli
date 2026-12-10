@@ -2,7 +2,6 @@ package inbound
 
 import (
 	"net/mail"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -51,40 +50,51 @@ type Target struct {
 	Org, App string
 	Domain   string
 	Tag      string
+	Name     string
+	Label    string
 }
 
-var slug = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
-
 func Route(recipients []string, receiving string) []Target {
-	receiving = strings.ToLower(strings.TrimSuffix(receiving, "."))
+	domain := strings.ToLower(strings.TrimSuffix(receiving, "."))
 	out := []Target{}
 	for _, r := range recipients {
-		addr := bare(r)
-		at := strings.LastIndexByte(addr, '@')
-		if at <= 0 || at == len(addr)-1 {
-			continue
-		}
-		local, domain := addr[:at], addr[at+1:]
-		tag := ""
-		if plus := strings.IndexByte(local, '+'); plus >= 0 {
-			local, tag = local[:plus], local[plus+1:]
-		}
-		t := Target{Address: addr, Tag: tag}
-		if domain == receiving {
-			app, org, ok := strings.Cut(local, ".")
-			if !ok || !slug.MatchString(app) || !slug.MatchString(org) {
-				continue
-			}
-			t.App, t.Org = app, org
-		} else {
-			t.Domain = domain
-		}
-		if slices.ContainsFunc(out, func(o Target) bool { return o.Address == t.Address }) {
+		t, ok := route(addressOf(r), domain)
+		if !ok || slices.ContainsFunc(out, func(o Target) bool { return o.Address == t.Address }) {
 			continue
 		}
 		out = append(out, t)
 	}
 	return out
+}
+
+func route(addr, receiving string) (Target, bool) {
+	at := strings.LastIndexByte(addr, '@')
+	if at <= 0 || at == len(addr)-1 {
+		return Target{}, false
+	}
+	local, domain := addr[:at], addr[at+1:]
+	local, tag, _ := strings.Cut(local, "+")
+	if domain != receiving {
+		return Target{Address: addr, Tag: tag, Domain: domain, Name: local}, true
+	}
+	parts := strings.Split(local, ".")
+	if !slices.ContainsFunc(parts, func(p string) bool { return !IsSlug(p) }) && len(parts) == 2 {
+		return Target{Address: addr, Tag: tag, App: parts[0], Org: parts[1]}, true
+	}
+	if !slices.ContainsFunc(parts, func(p string) bool { return !IsSlug(p) }) && len(parts) == 3 {
+		return Target{Address: addr, Tag: tag, Name: parts[0], App: parts[1], Org: parts[2]}, true
+	}
+	return Target{}, false
+}
+
+func addressOf(s string) string {
+	inside, _, _ := strings.Cut(s[strings.LastIndexByte(s, '<')+1:], ">")
+	return strings.ToLower(strings.TrimSpace(inside))
+}
+
+func IsSlug(s string) bool {
+	return s != "" && !strings.HasPrefix(s, "-") && !strings.HasSuffix(s, "-") &&
+		!strings.ContainsFunc(s, func(r rune) bool { return (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' })
 }
 
 func bare(s string) string {
@@ -173,6 +183,8 @@ type Delivery struct {
 	ReplyTo            string            `json:"reply_to,omitempty"`
 	Recipient          string            `json:"recipient"`
 	Tag                string            `json:"tag,omitempty"`
+	Name               string            `json:"name,omitempty"`
+	Label              string            `json:"label,omitempty"`
 	Subject            string            `json:"subject"`
 	Date               *time.Time        `json:"date,omitempty"`
 	InReplyTo          string            `json:"in_reply_to,omitempty"`
@@ -190,9 +202,10 @@ type Delivery struct {
 
 func Build(m Message, t Target, raw File, files []File, auth map[string]string, receivedAt time.Time) Delivery {
 	d := Delivery{
-		MessageID: m.MessageID, From: m.From, FromAddress: bare(m.From), To: orEmpty(m.To), Cc: orEmpty(m.Cc),
-		ReplyTo: m.ReplyTo, Recipient: t.Address, Tag: t.Tag, Subject: m.Subject, InReplyTo: m.InReplyTo,
-		References: orEmpty(m.References), Raw: raw, Attachments: []AttachmentFile{}, ReceivedAt: receivedAt.UTC(),
+		MessageID: m.MessageID, From: m.From, FromAddress: addressOf(m.From), To: orEmpty(m.To), Cc: orEmpty(m.Cc),
+		ReplyTo: m.ReplyTo, Recipient: t.Address, Tag: t.Tag, Name: t.Name, Label: t.Label, Subject: m.Subject, InReplyTo: m.InReplyTo,
+		References: orEmpty(m.References), Raw: raw, Attachments: attachmentFiles(m.Attachments, files), ReceivedAt: receivedAt.UTC(),
+		AttachmentsOmitted: max(len(m.Attachments)-len(files), 0),
 	}
 	if !m.Date.IsZero() {
 		at := m.Date.UTC()
@@ -200,17 +213,18 @@ func Build(m Message, t Target, raw File, files []File, auth map[string]string, 
 	}
 	d.Text, d.TextTruncated = cut(m.Text, MaxBodyBytes)
 	d.HTML, d.HTMLTruncated = cut(m.HTML, MaxBodyBytes)
-	for i, a := range m.Attachments {
-		if i >= len(files) {
-			d.AttachmentsOmitted = len(m.Attachments) - len(files)
-			break
-		}
-		d.Attachments = append(d.Attachments, AttachmentFile{File: files[i], Filename: a.Filename, ContentID: a.ContentID, Inline: a.Inline})
-	}
 	if len(auth) > 0 {
 		d.Authentication = auth
 	}
 	return d
+}
+
+func attachmentFiles(attachments []Attachment, files []File) []AttachmentFile {
+	out := []AttachmentFile{}
+	for i, a := range attachments[:min(len(attachments), len(files))] {
+		out = append(out, AttachmentFile{File: files[i], Filename: a.Filename, ContentID: a.ContentID, Inline: a.Inline})
+	}
+	return out
 }
 
 func cut(s string, n int) (string, bool) {

@@ -41,6 +41,19 @@ webhooks replay inbox <id>` work on messages as on any source. Locally, with `wh
 `whisk inbox send message.eml` (or `--from`, `--subject`, `--text`, `--attach`) delivers a test
 message the same way.
 
+**An address for each customer.** When mail must say who it is for (one address per agency,
+supplier or customer), the app gives each a named address itself, with its service token, as soon
+as the record is made: `POST /v1/orgs/<org>/apps/<app>/inbox/addresses` with the service token
+and `{"name": "northside", "label": "Northside agency"}`. It answers the address's `id` and every address it receives at: `northside.<app>.<org>@in.whisk.run`
+and `northside@` each verified domain of the business's own. Keep the `id` with the record and show
+the person the address to give out. Each delivery to it carries `"name": "northside"` and
+`"label": "Northside agency"`, so the handler files the message under the right record. `GET` lists
+them; `DELETE .../inbox/addresses/<id>` stops one. A name is lower-case letters, digits and
+hyphens, at most 40 characters and unique in the app (`INBOX_ADDRESS_TAKEN`), and an app has at
+most 500. Once an app has a name, its own domains take mail only for its names, so a domain stops
+collecting mail to addresses nobody gave out. `whisk inbox addresses` (and `add`, `remove`) does the
+same from the CLI, and `whisk dev` answers these routes too.
+
 **Calling another of the business's apps.** When one app needs an answer from another now (the
 website asking the stock app for today's price, a customer portal asking the orders app where
 an order is), call it directly instead of copying its data. Both apps say so. The caller names

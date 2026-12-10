@@ -186,7 +186,7 @@ var baseWire = []any{
 	AppCrawlers{}, CrawlerSummary{}, CrawlerPage{}, CrawlerStatus{}, CrawlerJourney{}, CrawlerJourneyDetail{}, CrawlerRequest{},
 	TraceSummary{}, TraceUsage{}, TraceList{}, TraceSpan{}, TraceEvent{}, TraceDetail{}, Customer{},
 	CustomerList{}, WebhookSource{}, WebhookEvent{}, DeliveryError{},
-	Inbox{}, InboxDomain{}, InboxDomainRequest{}, InboxMessage{},
+	Inbox{}, InboxDomain{}, InboxDomainRequest{}, InboxMessage{}, InboxAddress{}, InboxAddressRequest{}, InboxAddresses{},
 	CdnHostname{}, AppCdn{}, CdnPurgeRequest{}, CdnPurge{},
 	named{"ConnectionSummary", connect.Summary{}}, named{"ConnectionOperationSummary", connect.SummaryOperation{}},
 	named{"ConnectionSecretUse", connect.Use{}}, named{"ConnectionOperation", connect.Operation{}}, GrantNeeded{}, GrantAI{}, ConnectionGrant{}, Connection{}, ConnectionKeypair{},

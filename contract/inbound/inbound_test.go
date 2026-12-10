@@ -10,6 +10,45 @@ import (
 	"github.com/whisk-run/contract/manifest"
 )
 
+func TestResolve(t *testing.T) {
+	named := []Named{{Name: "northside", Label: "Northside agency"}}
+	cases := []struct {
+		name    string
+		in      Target
+		names   []Named
+		want    Target
+		reaches bool
+	}{
+		{"the app's own address", Target{App: "r", Org: "a"}, named, Target{App: "r", Org: "a"}, true},
+		{"a named address", Target{Name: "northside", App: "r", Org: "a"}, named, Target{Name: "northside", Label: "Northside agency", App: "r", Org: "a"}, true},
+		{"a name the app never made", Target{Name: "southside", App: "r", Org: "a"}, named, Target{Name: "southside", App: "r", Org: "a"}, false},
+		{"a name on an app with none", Target{Name: "southside", App: "r", Org: "a"}, nil, Target{Name: "southside", App: "r", Org: "a"}, false},
+		{"an own domain with no names takes anything", Target{Name: "x", Domain: "d.example"}, nil, Target{Name: "x", Domain: "d.example"}, true},
+		{"an own domain with names takes only them", Target{Name: "x", Domain: "d.example"}, named, Target{Name: "x", Domain: "d.example"}, false},
+		{"a name at an own domain", Target{Name: "northside", Domain: "d.example"}, named, Target{Name: "northside", Label: "Northside agency", Domain: "d.example"}, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, ok := Resolve(c.in, c.names)
+			if ok != c.reaches || !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("Resolve = %#v %v, want %#v %v", got, ok, c.want, c.reaches)
+			}
+		})
+	}
+}
+
+func TestNames(t *testing.T) {
+	for name, want := range map[string]bool{"northside": true, "north-side-2": true, "": false, "-a": false, "a-": false, "North": false, "a.b": false, "a_b": false, strings.Repeat("a", MaxNameLength+1): false} {
+		if ValidName(name) != want {
+			t.Errorf("ValidName(%q) = %v", name, !want)
+		}
+	}
+	got := Addresses("northside", "results", "acme", "in.whisk.run", []string{"Results.Example.com"})
+	if !reflect.DeepEqual(got, []string{"northside.results.acme@in.whisk.run", "northside@results.example.com"}) {
+		t.Fatalf("Addresses = %v", got)
+	}
+}
+
 func TestAddress(t *testing.T) {
 	if got := Address("orders", "acme", "In.Whisk.Run"); got != "orders.acme@in.whisk.run" {
 		t.Fatalf("Address = %q", got)
@@ -29,15 +68,17 @@ func TestRoute(t *testing.T) {
 		{"a tag after a plus", []string{"orders.acme+lab-a@in.whisk.run"},
 			[]Target{{Address: "orders.acme+lab-a@in.whisk.run", App: "orders", Org: "acme", Tag: "lab-a"}}},
 		{"a business's own domain", []string{"results@lab.example.com"},
-			[]Target{{Address: "results@lab.example.com", Domain: "lab.example.com"}}},
+			[]Target{{Address: "results@lab.example.com", Domain: "lab.example.com", Name: "results"}}},
 		{"no dot names no app", []string{"orders@in.whisk.run"}, []Target{}},
-		{"two dots name no app", []string{"a.b.c@in.whisk.run"}, []Target{}},
+		{"a named address", []string{"Northside.Results.Acme+x@in.whisk.run"},
+			[]Target{{Address: "northside.results.acme+x@in.whisk.run", Name: "northside", App: "results", Org: "acme", Tag: "x"}}},
+		{"three dots name no app", []string{"a.b.c.d@in.whisk.run"}, []Target{}},
 		{"a slug with a bad character", []string{"or_ders.acme@in.whisk.run"}, []Target{}},
 		{"not an address", []string{"nobody", "@in.whisk.run", "x@"}, []Target{}},
 		{"the same address twice", []string{"orders.acme@in.whisk.run", "Orders.Acme@in.whisk.run"},
 			[]Target{{Address: "orders.acme@in.whisk.run", App: "orders", Org: "acme"}}},
 		{"a subdomain of the receiving domain is another domain", []string{"x@sub.in.whisk.run"},
-			[]Target{{Address: "x@sub.in.whisk.run", Domain: "sub.in.whisk.run"}}},
+			[]Target{{Address: "x@sub.in.whisk.run", Domain: "sub.in.whisk.run", Name: "x"}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

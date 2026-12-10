@@ -41,11 +41,12 @@ type store struct {
 	mails     []*sentMail
 	domains   *domains
 	files     map[string]*stubFile
+	addresses []stubAddress
 	seq       uint64
 }
 
 func newStore() *store {
-	return &store{events: map[string]*webhookEvent{}, approvals: map[string]*approval{}, domains: newDomains(), files: map[string]*stubFile{}}
+	return &store{events: map[string]*webhookEvent{}, approvals: map[string]*approval{}, domains: newDomains(), files: map[string]*stubFile{}, addresses: []stubAddress{}}
 }
 
 func (s *store) putMail(m *sentMail) {

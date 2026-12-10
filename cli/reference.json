@@ -1378,6 +1378,24 @@
     "short": "The app's email address and the messages it received"
    },
    {
+    "usage": "whisk inbox addresses",
+    "short": "Named addresses the app receives at, such as one per customer"
+   },
+   {
+    "usage": "whisk inbox addresses add \u003cname\u003e",
+    "short": "Create a named address, such as northside",
+    "flags": [
+     {
+      "name": "--label string",
+      "usage": "what the address is for, sent with each delivery, such as \"Northside agency\""
+     }
+    ]
+   },
+   {
+    "usage": "whisk inbox addresses remove \u003cid\u003e",
+    "short": "Stop a named address receiving mail (by id, from whisk inbox addresses)"
+   },
+   {
     "usage": "whisk inbox domains add \u003cdomain\u003e",
     "short": "Receive mail at a domain of the business's own, such as results.yourbusiness.com"
    },

@@ -35,52 +35,6 @@ func newAPI(s *stub) *api {
 	return a
 }
 
-func (a *api) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s := a.stub
-	p := r.URL.Path
-	prefix := "/v1/orgs/" + s.orgID + "/apps/" + s.appID
-	switch {
-	case p == prefix+"/events" && r.Method == http.MethodPost:
-		a.enqueue(w, r)
-	case p == prefix+"/flags/on" && r.Method == http.MethodGet:
-		a.flagsOn(w, r)
-	case p == prefix+"/uploads/links" && r.Method == http.MethodPost:
-		a.links(w, r)
-	case p == prefix+"/approvals" && r.Method == http.MethodGet:
-		writeJSON(w, 200, map[string]any{"approvals": s.store.approvalList(r.URL.Query().Get("status"))})
-	case strings.HasPrefix(p, "/approvals/") && r.Method == http.MethodPost:
-		a.decide(w, r, strings.TrimPrefix(p, "/approvals/"))
-	case p == prefix+"/email/send" && r.Method == http.MethodPost:
-		a.sendEmail(w, r)
-	case p == prefix+"/email/sent" && r.Method == http.MethodGet:
-		writeJSON(w, 200, map[string]any{"emails": s.store.mailList()})
-	case strings.HasPrefix(p, prefix+"/email/sends/") && r.Method == http.MethodGet:
-		a.emailSend(w, r, strings.TrimPrefix(p, prefix+"/email/sends/"))
-	case strings.HasPrefix(p, prefix+"/push/"):
-		a.push(w, r, strings.TrimPrefix(p, prefix+"/push"))
-	case p == prefix+"/cdn/purge" && r.Method == http.MethodPost:
-		a.cdnPurge(w, r)
-	case p == prefix+"/domains" || strings.HasPrefix(p, prefix+"/domains/"):
-		a.domains(w, r, strings.TrimPrefix(p, prefix+"/domains"))
-	case p == prefix+"/email/domains" || strings.HasPrefix(p, prefix+"/email/domains/"):
-		a.emailDomains(w, r, strings.TrimPrefix(p, prefix+"/email/domains"))
-	case strings.HasPrefix(p, prefix+"/webhooks/"):
-		a.webhooks(w, r, strings.TrimPrefix(p, prefix+"/webhooks/"))
-	case strings.HasPrefix(p, "/hooks/"):
-		s.hooks.receive(w, r, strings.TrimPrefix(p, "/hooks/"))
-	case p == "/v1/stub/inbox" && r.Method == http.MethodPost:
-		a.receiveMail(w, r)
-	case strings.HasPrefix(p, prefix+"/uploads/") && r.Method == http.MethodGet:
-		a.upload(w, r, strings.TrimPrefix(p, prefix+"/uploads/"))
-	case strings.HasPrefix(p, "/v1/stub/files/") && r.Method == http.MethodGet:
-		a.fileContent(w, r, strings.TrimPrefix(p, "/v1/stub/files/"))
-	case p == "/v1/stub":
-		writeJSON(w, 200, s.describe())
-	default:
-		a.proxyInngest(w, r)
-	}
-}
-
 func (a *api) bearerOK(r *http.Request) bool {
 	return strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ") == a.stub.serviceToken && r.Header.Get("Authorization") != ""
 }
