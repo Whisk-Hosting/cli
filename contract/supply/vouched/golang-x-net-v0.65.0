@@ -1,0 +1,1 @@
+golang.org/x/net@v0.65.0 fixes GO-2026-7051 and GO-2026-7052 (x/net), which no release a week old does; the Go templates take it
