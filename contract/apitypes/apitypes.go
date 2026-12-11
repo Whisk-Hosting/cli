@@ -594,11 +594,6 @@ type RollbackSecretRequest struct {
 	AppID   string `json:"app_id,omitempty"`
 }
 
-type SecretPreviewsRequest struct {
-	Previews bool   `json:"previews"`
-	AppID    string `json:"app_id,omitempty"`
-}
-
 type ShareSecretRequest struct {
 	AppID string `json:"app_id"`
 }

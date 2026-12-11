@@ -10877,20 +10877,6 @@
       ],
       "type": "object"
     },
-    "apitypes.SecretPreviewsRequest": {
-      "properties": {
-        "app_id": {
-          "type": "string"
-        },
-        "previews": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "previews"
-      ],
-      "type": "object"
-    },
     "apitypes.SecretRead": {
       "properties": {
         "read_at": {
@@ -16276,14 +16262,6 @@
     "PUT /v1/orgs/{org}/secrets/{name}/apps/{app}": {
       "answer": {
         "$ref": "#/$defs/apitypes.Secret"
-      }
-    },
-    "PUT /v1/orgs/{org}/secrets/{name}/previews": {
-      "answer": {
-        "$ref": "#/$defs/apitypes.Secret"
-      },
-      "body": {
-        "$ref": "#/$defs/apitypes.SecretPreviewsRequest"
       }
     },
     "PUT /v1/orgs/{org}/secrets/{name}/value": {

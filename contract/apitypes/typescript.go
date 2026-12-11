@@ -162,7 +162,7 @@ var baseWire = []any{
 	CreateOrgRequest{}, PatchOrgRequest{}, ConfirmOrgRequest{}, InviteRequest{}, PersonAppsRequest{}, PatchMemberRequest{},
 	GroupRequest{}, GroupMembersRequest{}, CreateAppRequest{}, PatchAppRequest{}, AlwaysOnRequest{}, AlwaysOnResult{}, RenameAppRequest{}, ValidateRequest{},
 	AccessRequest{}, CreateDeployRequest{}, RollbackWithDataRequest{}, DeclareSecretRequest{}, SecretValueRequest{},
-	RollbackSecretRequest{}, SecretPreviewsRequest{}, ShareSecretRequest{}, SharedSecret{}, DomainRequest{}, DeployKeyResponse{}, DeviceApproveRequest{},
+	RollbackSecretRequest{}, ShareSecretRequest{}, SharedSecret{}, DomainRequest{}, DeployKeyResponse{}, DeviceApproveRequest{},
 	OwnFeedback{}, OwnFeedbackPage{}, FeedbackReceipt{},
 	Plan{}, PricingRow{}, Pricing{}, Invoice{}, NextInvoice{}, Card{}, Trial{}, FreeApp{}, BillingPrivate{}, PlanNext{}, Billing{}, BillingHosting{}, BillingComp{}, BillingPromoted{}, BillingReferrals{}, BillingLicence{},
 	PlanCheckout{}, PlanQuote{}, PayPage{}, PostalAddress{}, CustomerDetails{}, CustomerTaxID{},
