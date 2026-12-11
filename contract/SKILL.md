@@ -208,8 +208,8 @@ Every command takes `--org <slug>` and `--app <slug>` instead of `.whisk/app.jso
 
 Run `whisk login` in the app's folder, or with `--org` (and `--app`): the approval page then
 starts on that app or business, the narrowest login that fits. The person can choose all their
-businesses instead; that login acts as them in every business they belong to, including ones
-they join later: `whisk orgs` lists them and `--org <slug>` picks one when the folder names none.
+businesses instead; that login reaches every business they belong to, including ones they join
+later, with the same limits as a login for one business: `whisk orgs` lists them and `--org <slug>` picks one when the folder names none.
 A computer has one sign-in: do not pass `--profile` to make another, and do not try other
 profiles to find a business. When the business you need is missing, run `whisk whoami`: under
 "Not in this login" (`not_in_login` with `--json`) it names each of the person's businesses the
