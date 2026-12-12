@@ -79,24 +79,24 @@ and the exit codes of `CLI.md §3`:
 - `whisk status`, `whisk open` — the app's state and current deploy; the dashboard page or app
   URL, derived from the API origin (`CLI.md §7`).
 - `whisk scan [--now]` — the live app's known vulnerable packages with the version that fixes
-  each, on the Business plan; `--now` checks again and waits (`CLI.md §5.5`).
+  each, on the Business plan; `--now` checks again and waits.
 - `whisk secrets list/declare/set/link/versions/rollback/delete/reads` — names and metadata only;
   `set` always prints the dashboard link and exits 2.
 - `whisk connections list/show/grant/pause` — the app's connections through Whisk's broker:
   grants by environment, Whisk's summary of what a grant allows and how each key is used;
   `grant` always prints the connections page and exits 2; `pause NAME [--env]` and
-  `pause --all` stop calls at once (`CLI.md §5.6`). A deploy blocked on a grant answers
+  `pause --all` stop calls at once. A deploy blocked on a grant answers
   `GRANT_NEEDED` with that page, exit 2.
 - `whisk domains add/verify/list/remove`, `whisk envs list/delete`.
 - `whisk github` (and `status`), `whisk github repos/link/sync/unlink/install`: the app's
-  optional two-way copy on GitHub; linking and installing are a person's (`CLI.md §5.7`).
+  optional two-way copy on GitHub; linking and installing are a person's.
 - `whisk members list/invite/remove`, `whisk access show/grant/revoke`, `whisk deploy-keys create`,
   `whisk customers list/invite/block/unblock/remove`, `whisk agent-token create`,
   `whisk tokens list/revoke`.
 - `whisk feedback` (and `send`), `whisk feedback list/show`: send feedback to Whisk and check
-  back on your own with the team's note (`CLI.md §5.12`).
+  back on your own with the team's note.
 - `whisk managed list/add/update/channel/merge`: copies of Whisk's apps, which are the business's
-  own code (`CLI.md §5.2`, `FORKS.md`); `whisk apps list` marks a copy `fork` and a paused app
+  own code (`FORKS.md`); `whisk apps list` marks a copy `fork` and a paused app
   `paused`.
 - `whisk runs list/show/replay/cancel`.
 - `whisk db query/schema/shell/url/snapshot`, `whisk restore --at/--before`, `whisk export`.
