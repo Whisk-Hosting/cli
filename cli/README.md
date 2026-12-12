@@ -1,9 +1,7 @@
 # cli
 
-Specification: [docs/CLI.md](../docs/CLI.md). Read it before writing anything here.
-
 `whisk` is the command coding agents drive and humans occasionally type. It is a thin client of
-the control plane API (`CONTROL-PLANE.md §5`) plus the local half that needs no platform: it
+the control plane API plus the local half that needs no platform: it
 reads the contract, checks a repository, and runs an app the way the platform would. MIT,
 published with the contract.
 
@@ -67,7 +65,7 @@ These need no control plane and are the whole of the hard local logic:
 
 ## What works with the platform
 
-The remote half is a thin client of the API (`CONTROL-PLANE.md §5`); every command has `--json`
+The remote half is a thin client of the API; every command has `--json`
 and the exit codes of `CLI.md §3`:
 
 - `whisk deploy` — doctor, `git init` and a `whisk deploy` commit when needed, the `whisk` remote,
@@ -96,7 +94,7 @@ and the exit codes of `CLI.md §3`:
 - `whisk feedback` (and `send`), `whisk feedback list/show`: send feedback to Whisk and check
   back on your own with the team's note.
 - `whisk managed list/add/update/channel/merge`: copies of Whisk's apps, which are the business's
-  own code (`FORKS.md`); `whisk apps list` marks a copy `fork` and a paused app
+  own code; `whisk apps list` marks a copy `fork` and a paused app
   `paused`.
 - `whisk runs list/show/replay/cancel`.
 - `whisk db query/schema/shell/url/snapshot`, `whisk restore --at/--before`, `whisk export`.
@@ -118,8 +116,8 @@ token in the environment, a fake SSE stream ending live with unset secrets and e
 the build log excerpt, pre-receive rejections, rollback's empty body, `secrets set` exiting 2,
 domains, members, access grants and `--json` shapes; `cmd_data_test.go` does the same for
 `db`, `restore`, `customers`, `tokens` and `runs replay/cancel`; `cmd_github_test.go`
-for the `github` commands against the routes of `CONTROL-PLANE.md §6.26`; `cmd_managed_forks_test.go`
-for `managed` against the routes of `FORKS.md`; `mcp_test.go`
+for the `github` commands against their routes; `cmd_managed_forks_test.go`
+for `managed` against its routes; `mcp_test.go`
 drives the MCP server through initialize, resources and tool calls; `cmd_update_test.go` runs
 `whisk update` against a fake release directory, signed and unsigned. `whisk dev`
 itself is exercised against a local Postgres by running a canary app from `templates/canary/`
