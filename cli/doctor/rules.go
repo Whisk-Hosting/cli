@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/samber/lo"
 	"gopkg.in/yaml.v3"
 
 	"github.com/whisk-run/cli/internal/api"
@@ -314,16 +315,19 @@ func w022(r Repo, _ Context) outcome {
 
 var rePlatformName = regexp.MustCompile("`([A-Z][A-Z0-9_]+)`")
 
-var platformSet = func() map[string]bool {
-	set := map[string]bool{"NODE_ENV": true, "NEXT_RUNTIME": true, "PYTHONPATH": true, "HOME": true, "PATH": true, "WHISK_DEV": true}
-	for _, m := range rePlatformName.FindAllStringSubmatch(contract.EnvironmentDoc, -1) {
-		set[m[1]] = true
-	}
-	return set
-}()
+var reFirstCell = regexp.MustCompile("(?m)^\\|([^|\n]+)\\|")
+
+func injectedNames(doc string) []string {
+	return lo.FlatMap(reFirstCell.FindAllStringSubmatch(doc, -1), func(cell []string, _ int) []string {
+		return lo.Map(rePlatformName.FindAllStringSubmatch(cell[1], -1), func(m []string, _ int) string { return m[1] })
+	})
+}
+
+var platformSet = lo.Keyify(slices.Concat([]string{"NODE_ENV", "NEXT_RUNTIME", "PYTHONPATH", "HOME", "PATH", "WHISK_DEV"}, injectedNames(contract.EnvironmentDoc)))
 
 func isPlatformName(n string) bool {
-	return platformSet[n] || strings.HasPrefix(n, "WHISK_") || strings.HasPrefix(n, "INNGEST_")
+	_, injected := platformSet[n]
+	return injected || strings.HasPrefix(n, "WHISK_") || strings.HasPrefix(n, "INNGEST_")
 }
 
 func declaredNames(r Repo) map[string]bool {
